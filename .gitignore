@@ -5,3 +5,6 @@
 
 # Personal Claude Code settings
 .claude/settings.local.json
+
+# Editor settings
+.vscode/
