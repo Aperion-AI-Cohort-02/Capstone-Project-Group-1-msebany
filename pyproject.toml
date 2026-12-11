@@ -1,0 +1,71 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "priorauth"
+version = "0.1.0"
+description = "PriorAuth Intelligence: multi-agent prior-authorization packet preparation (Aperion AI capstone, Group 1)"
+readme = "README.md"
+requires-python = ">=3.11"
+# Core: what every team member needs. Heavier stacks are optional extras below,
+# so each owner installs only what their area uses.
+dependencies = [
+    "pydantic>=2.7",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+# Team member #2: case generator, rendering, intake (OCR, page classifier, extraction)
+data = [
+    "pandas>=2.2",
+    "faker>=25",
+    "jinja2>=3.1",
+    "reportlab>=4.1",
+    "python-docx>=1.1",
+    "pdfplumber>=0.11",
+    "pdf2image>=1.17",
+    "pillow>=10",
+    "opencv-python-headless>=4.9",
+    "pytesseract>=0.3.10",
+    "augraphy>=8.2",
+    "spacy>=3.7",
+]
+# Team member #3: policy search, rules, return-risk model
+ml = [
+    "scikit-learn>=1.4",
+    "xgboost>=2.0",
+    "shap>=0.45",
+    "sentence-transformers>=3.0",
+    "chromadb>=0.5",
+    "rank-bm25>=0.2.2",
+]
+# Page-type classifier (DistilBERT). Large install; only for whoever trains it.
+dl = [
+    "torch>=2.3",
+    "transformers>=4.41",
+]
+# Team member #4: agents, API, review screen
+agents = [
+    "anthropic>=0.40",
+    "langgraph>=0.2",
+    "langsmith>=0.1",
+    "fastapi>=0.111",
+    "uvicorn>=0.30",
+    "streamlit>=1.36",
+]
+dev = [
+    "pytest>=8.2",
+    "ruff>=0.5",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

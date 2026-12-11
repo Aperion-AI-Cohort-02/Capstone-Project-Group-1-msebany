@@ -1,1 +1,40 @@
-# Capstone-Project-Group-1
+# PriorAuth Intelligence (Capstone Project, Group 1)
+
+A multi-agent system that prepares prior-authorization packets for a lumbar spine MRI
+(CPT 72148) under a fictional payer policy, CRHP-RAD-014. It is administrative only: it
+does not diagnose, decide medical necessity or submit anything to a payer. See
+[docs/proposal.docx](docs/proposal.docx).
+
+## Setup
+
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
+pip install -e ".[dev]"            # core + tests
+pip install -e ".[dev,data]"       # add the extras for your area: data, ml, dl, agents
+cp .env.example .env               # then fill in API keys
+pytest
+```
+
+## Layout
+
+| Path | Contents | Owner |
+|---|---|---|
+| `data/policy/CRHP-RAD-014.md` | The payer policy, clauses C1.1–C7.3 | #3 |
+| `data/cases/` | Generated cases, one folder each, with `gold.json` | #2 |
+| `src/priorauth/schemas.py` | Shared data contracts (facts, criteria, packet, `CaseState`, `GoldCase`) | #1 |
+| `src/priorauth/generator/` | Synthetic case generator | #2 |
+| `src/priorauth/intake/` | `intake_documents` tool: OCR, page classifier, extraction | #2 |
+| `src/priorauth/policy/` | Policy loader and `search_policy` tool | #3 |
+| `src/priorauth/rules/` | Deterministic rules for C1–C7 | #3 |
+| `src/priorauth/risk/` | Return-risk model | #3 |
+| `src/priorauth/agents/` | Coordinator, Readiness & Risk, Packet & QA (LangGraph) | #4 |
+| `src/priorauth/api/`, `ui/` | FastAPI service, Streamlit review screen | #4 |
+| `src/priorauth/evaluation/` | Metrics, baselines, ablations | #1 |
+
+Changes to `schemas.py` or the policy's clause IDs affect every area, so agree on them
+as a team first.
+
+## Data and licenses
+
+All data is synthetic or public. Cedar Ridge Health Plan and CRHP-RAD-014 are fictional.
