@@ -365,6 +365,10 @@ class GoldCase(_Model):
     criteria: dict[CriterionId, CriterionStatus]
     missing_documents: list[DocumentType] = Field(default_factory=list)
     route: Route
+    details: dict[str, Any] = Field(
+        default_factory=dict,
+        description="Ungraded scenario detail for rendering: clinic names, exam findings, etc.",
+    )
 
     @field_validator("facts")
     @classmethod
