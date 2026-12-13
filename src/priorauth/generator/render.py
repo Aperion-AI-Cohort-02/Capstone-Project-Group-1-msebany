@@ -22,6 +22,7 @@ from __future__ import annotations
 import json
 import sys
 import textwrap
+import zlib
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -373,10 +374,25 @@ def render_case(case_dir: Path, out_dir: Path | None = None) -> dict[str, list[S
     docs_dir = out_dir / "documents"
     docs_dir.mkdir(parents=True, exist_ok=True)
 
+    scanned: dict[str, str] = gold.details.get("scanned_files", {})
+    for file_name in scanned:
+        if Path(file_name).suffix != ".pdf":
+            raise ValueError(f"only PDF files can be scanned, got {file_name}")
+
     sources: dict[str, list[SourceRef]] = {}
     for file_name, doc_type in gold.document_types.items():
         lines = BUILDERS[doc_type](gold)
-        placed = WRITERS[Path(file_name).suffix](lines, docs_dir / file_name)
+        if file_name in scanned:
+            # Write the clean PDF outside documents/, then degrade it into documents/.
+            from priorauth.generator.scan import degrade_pdf
+
+            clean = out_dir / "clean" / file_name
+            clean.parent.mkdir(exist_ok=True)
+            placed = write_pdf(lines, clean)
+            seed = zlib.crc32(f"{gold.case_id}/{file_name}".encode())
+            degrade_pdf(clean, docs_dir / file_name, scanned[file_name], seed)
+        else:
+            placed = WRITERS[Path(file_name).suffix](lines, docs_dir / file_name)
         for p in placed:
             for fact in p.facts:
                 sources.setdefault(fact, []).append(
