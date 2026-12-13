@@ -60,6 +60,9 @@
     "member_sex": "M",
     "group_number": "GRP-90044",
     "pain_score": "9/10",
+    "red_flag_phrases": {
+      "neuro_deficit": "progressive left foot drop, dorsiflexion 3/5"
+    },
     "therapy_clinic": "North Jason Physical Therapy",
     "therapist_name": "Robert Burton, DPT",
     "symptom_onset": "2026-09-02",

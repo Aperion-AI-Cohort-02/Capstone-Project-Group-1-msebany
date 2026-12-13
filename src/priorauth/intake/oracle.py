@@ -8,17 +8,16 @@ tool (owner #2), which reads only the files in documents/. Never use it in evalu
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
-from priorauth.schemas import CaseDocument, DocumentType, Fact, GoldCase, SourceRef
+from priorauth.evaluation.gold import expected_facts
+from priorauth.schemas import CaseDocument, DocumentType, Fact, GoldCase
 
 
 def oracle_intake(documents_dir: str | Path) -> tuple[list[CaseDocument], list[Fact]]:
     docs_dir = Path(documents_dir)
     case_dir = docs_dir.parent
     gold = GoldCase.model_validate_json((case_dir / "gold.json").read_text(encoding="utf-8"))
-    sources = json.loads((case_dir / "sources.json").read_text(encoding="utf-8"))
 
     documents = [
         CaseDocument(
@@ -29,21 +28,4 @@ def oracle_intake(documents_dir: str | Path) -> tuple[list[CaseDocument], list[F
         for p in sorted(docs_dir.iterdir())
         if p.is_file()
     ]
-    present = {d.file for d in documents}
-
-    # Conflicting-dates cases: the clinical note states its own values for some facts.
-    note_overrides = gold.details.get("note_overrides", {})
-
-    facts: list[Fact] = []
-    for name, value in gold.facts.items():
-        # One Fact per place the value was written, skipping files that are absent.
-        for ref in sources.get(name, []):
-            if ref["file"] in present:
-                if (name in note_overrides
-                        and gold.document_types.get(ref["file"]) is DocumentType.CLINICAL_NOTE):
-                    value_here = note_overrides[name]
-                else:
-                    value_here = value
-                facts.append(Fact(name=name, value=value_here, source=SourceRef(**ref),
-                                  confidence=1.0))
-    return documents, facts
+    return documents, expected_facts(case_dir)

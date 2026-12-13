@@ -40,12 +40,12 @@
       "file": "referral_order.pdf",
       "page": 1,
       "line": 11,
-      "quote": "Diagnosis: M54.59 Other low back pain"
+      "quote": "Diagnosis: M54.50 Low back pain, unspecified"
     },
     {
       "file": "clinical_note.docx",
       "line": 16,
-      "quote": "Assessment: M54.59 Other low back pain."
+      "quote": "Assessment: M54.50 Low back pain, unspecified."
     }
   ],
   "member_dob": [
@@ -174,7 +174,7 @@
     {
       "file": "clinical_note.docx",
       "line": 13,
-      "quote": "Red flags: history of breast cancer with night pain."
+      "quote": "Red flags: unexplained 9 kg weight loss and pain worse at night."
     }
   ],
   "surgery_planned": [

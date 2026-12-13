@@ -31,7 +31,7 @@
       "cauda_equina"
     ],
     "prior_lumbar_mri_date": null,
-    "new_neuro_findings": false,
+    "new_neuro_findings": true,
     "surgery_planned": false
   },
   "document_types": {

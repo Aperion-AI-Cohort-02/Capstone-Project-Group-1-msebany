@@ -59,6 +59,9 @@
     "member_sex": "F",
     "group_number": "GRP-42137",
     "pain_score": "9/10",
+    "red_flag_phrases": {
+      "neuro_deficit": "progressive right foot drop, dorsiflexion 3/5"
+    },
     "symptom_onset": "2026-11-22",
     "history": "39-year-old woman with low back pain radiating down the right leg since November without a clear injury.",
     "exam_findings": [

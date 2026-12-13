@@ -59,6 +59,9 @@
     "member_sex": "M",
     "group_number": "GRP-25073",
     "pain_score": "9/10",
+    "red_flag_phrases": {
+      "neuro_deficit": "progressive left foot drop, dorsiflexion 3/5"
+    },
     "symptom_onset": "2026-11-16",
     "history": "78-year-old man with low back pain worse with standing and extension, with intermittent left buttock pain since November without a clear injury.",
     "exam_findings": [

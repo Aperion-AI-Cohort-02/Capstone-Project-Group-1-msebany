@@ -19,7 +19,7 @@
     "order_date": "2026-10-26",
     "planned_service_date": "2026-11-23",
     "icd10_codes": [
-      "M54.59"
+      "M54.50"
     ],
     "clinical_note_date": "2026-10-26",
     "conservative_care_type": null,
@@ -59,8 +59,11 @@
     "member_sex": "M",
     "group_number": "GRP-63393",
     "pain_score": "8/10",
-    "symptom_onset": "2026-10-14",
-    "history": "51-year-old man with low back pain without clear radiation since October after yard work.",
+    "red_flag_phrases": {
+      "malignancy": "unexplained 9 kg weight loss and pain worse at night"
+    },
+    "symptom_onset": "2026-10-08",
+    "history": "51-year-old man with low back pain without clear radiation since October without a clear injury.",
     "exam_findings": [
       "Paraspinal tenderness in the lower lumbar region.",
       "Strength 5/5 in both lower extremities.",

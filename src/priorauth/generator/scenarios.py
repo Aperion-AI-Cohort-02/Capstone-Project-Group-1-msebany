@@ -51,6 +51,13 @@ NONSPECIFIC = ["M54.50", "M54.59"]
 PLANS = [("CRHP Choice PPO", "commercial"), ("CRHP Select HMO", "commercial")]
 MEDICARE_PLAN = ("CRHP Medicare Advantage", "medicare_advantage")
 
+# Red-flag wording per policy C5.1 item; malignancy depends on sex, neuro deficit on side.
+MALIGNANCY_PHRASES = {
+    "F": ["history of breast cancer with night pain",
+          "unexplained 9 kg weight loss and pain worse at night"],
+    "M": ["history of prostate cancer with night pain",
+          "unexplained 9 kg weight loss and pain worse at night"],
+}
 CLINIC_SUFFIXES = ["Family & Spine Clinic", "Family Medicine", "Primary Care Associates",
                    "Spine Center"]
 IMAGING_SUFFIXES = ["Outpatient Imaging", "Imaging Center", "Radiology"]
@@ -204,6 +211,8 @@ class Draft:
         who = f"{self.age}-year-old {'woman' if self.sex == 'F' else 'man'}"
         trigger = r.choice(["after lifting a heavy box", "after yard work",
                             "without a clear injury", "after a long drive"])
+        if RedFlag.FRACTURE in flags:
+            trigger = "after a fall at home"
         family = "nonspecific" if f["icd10_codes"][0] in NONSPECIFIC else self.family
         pattern = {
             "radiculopathy": f"low back pain radiating down the {self.side} leg",
@@ -301,7 +310,14 @@ def apply(dr: Draft, recipe: Recipe) -> None:
     elif v == "red_flag":
         flag = RedFlag(o["flag"])
         f["red_flags"] = [flag.value]
-        f["new_neuro_findings"] = flag is RedFlag.NEURO_DEFICIT
+        # Both cauda equina and a progressive deficit are new neurologic findings.
+        f["new_neuro_findings"] = flag in (RedFlag.NEURO_DEFICIT, RedFlag.CAUDA_EQUINA)
+        if flag is RedFlag.NEURO_DEFICIT:
+            dr.details["red_flag_phrases"] = {
+                flag.value: f"progressive {dr.side} foot drop, dorsiflexion 3/5"}
+        elif flag is RedFlag.MALIGNANCY:
+            dr.details["red_flag_phrases"] = {
+                flag.value: dr.rng.choice(MALIGNANCY_PHRASES[dr.sex])}
         if o["short_pt"]:
             dr.care("physical_therapy", min_days=14, max_days=28)
         else:

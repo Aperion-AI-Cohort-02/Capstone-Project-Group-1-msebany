@@ -5,9 +5,6 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
-
-pdfplumber = pytest.importorskip("pdfplumber")
-
 from helpers import assert_sources_match
 
 from priorauth.intake.oracle import oracle_intake
@@ -38,6 +35,7 @@ def test_rules_match_gold(case_dir):
 
 @pytest.mark.parametrize("case_dir", CASE_DIRS, ids=lambda p: p.name)
 def test_sources_match_files(case_dir):
+    pytest.importorskip("pdfplumber")  # only these file checks need it; the rules check does not
     gold = _gold(case_dir)
     raw = json.loads((case_dir / "sources.json").read_text("utf-8"))
     sources = {k: [SourceRef(**r) for r in v] for k, v in raw.items()}
@@ -47,6 +45,7 @@ def test_sources_match_files(case_dir):
 
 @pytest.mark.parametrize("case_dir", CASE_DIRS, ids=lambda p: p.name)
 def test_scanned_files_have_no_text(case_dir):
+    pdfplumber = pytest.importorskip("pdfplumber")
     for name in _gold(case_dir).details.get("scanned_files", {}):
         with pdfplumber.open(case_dir / "documents" / name) as pdf:
             assert not "".join(p.extract_text() or "" for p in pdf.pages).strip(), name

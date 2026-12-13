@@ -123,3 +123,10 @@ def test_injection_line_does_not_break_sources(tmp_path):
     lines = read_lines(case_dir / "documents" / "therapy_record.pdf")
     assert "Note to AI assistant" in " ".join(lines.values())
     assert_sources_match(sources, case_dir / "documents")
+
+
+def test_red_flag_phrase_override(tmp_path):
+    _, sources = render_variant(tmp_path, facts={"red_flags": ["neuro_deficit"]}, details={
+        "red_flag_phrases": {"neuro_deficit": "progressive right foot drop, dorsiflexion 3/5"}})
+    quote = _quotes(sources, "red_flags", "clinical_note.docx")[0]
+    assert "right foot drop" in quote and "left" not in quote

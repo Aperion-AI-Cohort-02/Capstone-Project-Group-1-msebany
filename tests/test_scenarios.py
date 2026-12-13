@@ -107,3 +107,47 @@ def test_build_refuses_overwrite(tmp_path):
     with pytest.raises(FileExistsError, match="case_002"):
         build_all(2026, tmp_path, scan=False)
     assert len(build_all(2026, tmp_path, force=True, scan=False)) == 39
+
+
+def _red(cases, flag):
+    return [c for c in cases if flag in c.facts["red_flags"]]
+
+
+def test_neuro_deficit_phrase_matches_exam_side(cases):
+    for c in _red(cases, "neuro_deficit"):
+        phrase = c.details["red_flag_phrases"]["neuro_deficit"]
+        exam = next(x for x in c.details["exam_findings"] if "dorsiflexion 3/5" in x)
+        side = exam.split()[0].lower()
+        assert side in phrase and ({"left", "right"} - {side}).pop() not in phrase, c.case_id
+
+
+def test_malignancy_phrase_fits_sex(cases):
+    for c in _red(cases, "malignancy"):
+        phrase = c.details["red_flag_phrases"]["malignancy"]
+        if c.details["member_sex"] == "M":
+            assert "breast" not in phrase, c.case_id
+        else:
+            assert "prostate" not in phrase, c.case_id
+
+
+def test_cauda_equina_has_new_neuro_findings(cases):
+    for c in _red(cases, "cauda_equina"):
+        assert c.facts["new_neuro_findings"] is True, c.case_id
+
+
+def test_fracture_history_mentions_fall(cases):
+    for c in _red(cases, "fracture"):
+        assert "fall" in c.details["history"], c.case_id
+
+
+def test_build_records_versions(tmp_path):
+    import json
+
+    from priorauth.generator.build import build_all
+
+    build_all(2026, tmp_path, scan=False)
+    info = json.loads((tmp_path / "BUILD_INFO.json").read_text("utf-8"))
+    assert info["seed"] == 2026 and info["scan"] is False
+    for pkg in ("python", "faker", "augraphy", "numpy", "opencv-python", "pillow", "reportlab",
+                "python-docx", "pypdfium2"):
+        assert pkg in info["versions"], pkg

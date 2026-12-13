@@ -171,7 +171,8 @@ def build_clinical_note(g: GoldCase) -> list[Line]:
     lines.append(Line("Examination", style="heading"))
     lines += [Line(x) for x in d.get("exam_findings", [])]
     if f.get("red_flags"):
-        phrases = [RED_FLAG_PHRASES[RedFlag(x)] for x in f["red_flags"]]
+        custom = d.get("red_flag_phrases", {})  # case-specific wording, if any
+        phrases = [custom.get(x, RED_FLAG_PHRASES[RedFlag(x)]) for x in f["red_flags"]]
         lines.append(Line("Red flags: " + "; ".join(phrases) + ".", ("red_flags",)))
     else:
         lines.append(Line("Red flags: none identified.", ("red_flags",)))

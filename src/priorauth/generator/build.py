@@ -11,8 +11,11 @@ never touched.
 from __future__ import annotations
 
 import argparse
+import json
+import platform
 import random
 import shutil
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 from priorauth.generator.render import render_case
@@ -49,6 +52,28 @@ def choose_scans(cases: list[GoldCase], seed: int, share: float = 0.40) -> list[
     return out
 
 
+# Rebuilds are identical only with the same library versions (Faker names, Augraphy
+# noise), so each build records them in BUILD_INFO.json.
+VERSIONED = {"faker": ["faker"], "augraphy": ["augraphy"], "numpy": ["numpy"],
+             "opencv-python": ["opencv-python", "opencv-python-headless"],
+             "pillow": ["pillow"], "reportlab": ["reportlab"],
+             "python-docx": ["python-docx"], "pypdfium2": ["pypdfium2"]}
+
+
+def build_info(seed: int, scan: bool) -> dict:
+    versions = {"python": platform.python_version()}
+    for key, dists in VERSIONED.items():
+        for dist in dists:
+            try:
+                versions[key] = version(dist)
+                break
+            except PackageNotFoundError:
+                continue
+        else:
+            versions[key] = None
+    return {"seed": seed, "scan": scan, "versions": versions}
+
+
 def build_all(seed: int, out_dir: Path, force: bool = False, scan: bool = True) -> list[Path]:
     """Write case_002..case_040 under out_dir. Returns the case folders written."""
     cases = make_cases(seed)
@@ -69,6 +94,9 @@ def build_all(seed: int, out_dir: Path, force: bool = False, scan: bool = True) 
                                             encoding="utf-8")
         render_case(case_dir)
         written.append(case_dir)
+    info = build_info(seed, scan)
+    (out_dir / "BUILD_INFO.json").write_text(json.dumps(info, indent=2) + "\n",
+                                         encoding="utf-8")
     return written
 
 

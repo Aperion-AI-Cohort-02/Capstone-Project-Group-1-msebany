@@ -48,9 +48,17 @@ Each case folder has:
 - `clean/`: clean copies of the ~40% of files that are scanned or faxed (image-only
   PDFs in `documents/`), for checking OCR; never read by intake
 
-Rebuild with `python -m priorauth.generator.build --force` (seed 2026 by default; the
-same seed gives the same cases). `tests/test_cases.py` runs the rules engine over every
-case and fails on any disagreement with gold. Patient details come from Faker rather
+Rebuild with `python -m priorauth.generator.build --force` (seed 2026 by default).
+The same seed always gives the same labels and dates; names, addresses and scan noise
+are identical only with the library versions recorded in `data/cases/BUILD_INFO.json`,
+so don't rebuild casually: it rewrites every case. `tests/test_cases.py` runs the rules
+engine over every case and fails on any disagreement with gold.
+
+**Scoring intake against gold:** don't compare extracted facts with `gold.json`'s
+`facts` directly. Gold keeps each fact's true value even when the document stating it
+is missing, and in conflicting-dates cases the clinical note gives its own therapy
+dates (`details.note_overrides`). Use `priorauth.evaluation.gold.expected_facts(case_dir)`:
+one entry per place a fact is written in `documents/`, with the value as written there. Patient details come from Faker rather
 than Synthea: the scenarios need prior-authorization situations Synthea does not model.
 
 ## Data and licenses
