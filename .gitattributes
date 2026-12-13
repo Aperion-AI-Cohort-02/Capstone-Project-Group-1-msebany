@@ -1,0 +1,5 @@
+# Document files are binary: never convert line endings (it corrupts PDF offsets).
+*.pdf binary
+*.png binary
+*.docx binary
+*.jpg binary
