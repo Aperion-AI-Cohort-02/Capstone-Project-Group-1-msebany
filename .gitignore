@@ -18,3 +18,6 @@ __pycache__/
 
 # Approved packets written by local runs
 runs/
+
+# Scratch images Augraphy writes while generating scans
+augraphy_cache/
