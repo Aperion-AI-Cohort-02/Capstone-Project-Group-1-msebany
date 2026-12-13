@@ -31,10 +31,19 @@ def oracle_intake(documents_dir: str | Path) -> tuple[list[CaseDocument], list[F
     ]
     present = {d.file for d in documents}
 
+    # Conflicting-dates cases: the clinical note states its own values for some facts.
+    note_overrides = gold.details.get("note_overrides", {})
+
     facts: list[Fact] = []
     for name, value in gold.facts.items():
         # One Fact per place the value was written, skipping files that are absent.
         for ref in sources.get(name, []):
             if ref["file"] in present:
-                facts.append(Fact(name=name, value=value, source=SourceRef(**ref), confidence=1.0))
+                if (name in note_overrides
+                        and gold.document_types.get(ref["file"]) is DocumentType.CLINICAL_NOTE):
+                    value_here = note_overrides[name]
+                else:
+                    value_here = value
+                facts.append(Fact(name=name, value=value_here, source=SourceRef(**ref),
+                                  confidence=1.0))
     return documents, facts

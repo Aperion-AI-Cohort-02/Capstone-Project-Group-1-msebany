@@ -125,3 +125,18 @@ def test_npi_check_digit():
     assert not npi_is_valid("1234567890")
     assert not npi_is_valid("12345")
     assert not npi_is_valid(None)
+
+
+def test_oracle_applies_note_overrides(tmp_path):
+    from test_render import render_variant
+
+    from priorauth.intake.oracle import oracle_intake
+
+    case_dir, _ = render_variant(
+        tmp_path, details={"note_overrides": {"therapy_end_date": "2026-11-20"}})
+    documents, facts = oracle_intake(case_dir / "documents")
+    ends = {f.source.file: f.value for f in facts if f.name == "therapy_end_date"}
+    assert ends["clinical_note.docx"] == "2026-11-20"
+    assert ends["therapy_record.pdf"] == "2026-11-07"
+    c4 = next(c for c in assess(facts, documents, AS_OF).criteria if c.criterion == "C4")
+    assert c4.conflicts
