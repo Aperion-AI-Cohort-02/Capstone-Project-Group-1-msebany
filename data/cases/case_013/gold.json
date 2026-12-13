@@ -1,0 +1,80 @@
+{
+  "case_id": "case_013",
+  "category": "complete",
+  "split": "test",
+  "has_prompt_injection": false,
+  "as_of": "2026-11-04",
+  "facts": {
+    "member_id": "CRH684552445",
+    "member_name": "Robin Wheeler",
+    "member_dob": "1995-05-18",
+    "plan_name": "CRHP Select HMO",
+    "plan_type": "commercial",
+    "coverage_start": "2026-01-01",
+    "coverage_end": "2026-12-31",
+    "cpt_code": "72148",
+    "ordering_provider_name": "Brad Holt, DO",
+    "ordering_provider_npi": "4797510250",
+    "order_signed": true,
+    "order_date": "2026-10-29",
+    "planned_service_date": "2026-11-22",
+    "icd10_codes": [
+      "M51.16"
+    ],
+    "clinical_note_date": "2026-10-29",
+    "conservative_care_type": "physical_therapy",
+    "therapy_start_date": "2026-07-02",
+    "therapy_end_date": "2026-09-24",
+    "therapy_visit_count": 16,
+    "symptoms_persist": true,
+    "red_flags": [],
+    "prior_lumbar_mri_date": "2026-02-15",
+    "new_neuro_findings": false,
+    "surgery_planned": true
+  },
+  "document_types": {
+    "referral_order.pdf": "referral_order",
+    "clinical_note.docx": "clinical_note",
+    "insurance_card.png": "insurance_card",
+    "therapy_record.pdf": "therapy_record",
+    "prior_imaging_report.pdf": "prior_imaging_report"
+  },
+  "criteria": {
+    "C1": "met",
+    "C2": "met",
+    "C3": "met",
+    "C4": "met",
+    "C5": "not_applicable",
+    "C6": "met",
+    "C7": "met"
+  },
+  "missing_documents": [],
+  "route": "standard",
+  "details": {
+    "clinic_name": "Matthews Family Medicine",
+    "clinic_address": "53168 Watson Drive, Kevinport, OR 97186",
+    "clinic_phone": "(503) 555-0124",
+    "clinic_fax": "(503) 555-0176",
+    "imaging_center": "Chapmanmouth Outpatient Imaging",
+    "member_sex": "F",
+    "group_number": "GRP-63870",
+    "pain_score": "5/10",
+    "therapy_clinic": "Reneeland Rehab & Sports PT",
+    "therapist_name": "Denise Williams, DPT",
+    "symptom_onset": "2026-05-19",
+    "prior_mri_impression": "Small central disc protrusion at L5-S1 without nerve root compression.",
+    "history": "31-year-old woman with low back pain radiating down the left leg since May after yard work.",
+    "exam_findings": [
+      "Positive straight-leg raise on the left at 40 degrees.",
+      "Decreased sensation over the left lateral foot.",
+      "Strength 5/5 in both lower extremities.",
+      "No saddle anesthesia; no bladder or bowel changes reported."
+    ],
+    "assessment": "Left lumbar radiculopathy, persisting despite physical therapy.",
+    "therapy_discharge_note": "Patient attended 16 of 16 scheduled visits. Little change in pain; function slightly improved. Discharged to home exercise program; recommend physician follow-up.",
+    "scanned_files": {
+      "prior_imaging_report.pdf": "fax",
+      "therapy_record.pdf": "scan"
+    }
+  }
+}

@@ -1,0 +1,196 @@
+{
+  "clinical_note_date": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 4,
+      "quote": "Date of visit: 12/05/2026"
+    }
+  ],
+  "coverage_end": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 8,
+      "quote": "Coverage through: 12/31/2026"
+    }
+  ],
+  "coverage_start": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 7,
+      "quote": "Effective: 01/01/2026"
+    }
+  ],
+  "cpt_code": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 10,
+      "quote": "Requested study: MRI lumbar spine without contrast (CPT 72148)"
+    },
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 20,
+      "quote": "Plan: MRI lumbar spine without contrast (CPT 72148)."
+    }
+  ],
+  "icd10_codes": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 11,
+      "quote": "Diagnosis: M51.16 Intervertebral disc disorders with radiculopathy, lumbar region"
+    },
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 18,
+      "quote": "Assessment: M51.16 Intervertebral disc disorders with radiculopathy, lumbar region."
+    }
+  ],
+  "member_dob": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 7,
+      "quote": "Date of birth: 09/14/1987   Sex: F"
+    },
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 3,
+      "quote": "Patient: Rachel Levine   DOB: 09/14/1987"
+    }
+  ],
+  "member_id": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Insurance: CRHP Select HMO   Member ID: CRH695218927"
+    },
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 4,
+      "quote": "Member ID: CRH695218927"
+    }
+  ],
+  "member_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Patient: Rachel Levine"
+    },
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 3,
+      "quote": "Patient: Rachel Levine   DOB: 09/14/1987"
+    },
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 3,
+      "quote": "Member: Rachel Levine"
+    }
+  ],
+  "new_neuro_findings": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 16,
+      "quote": "New neurologic findings since prior evaluation: yes."
+    }
+  ],
+  "order_date": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 5,
+      "quote": "Date of order: 12/05/2026"
+    }
+  ],
+  "order_signed": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 16,
+      "quote": "Signature: /s/ Beth Smith, MD   Signed 12/05/2026"
+    }
+  ],
+  "ordering_provider_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 15,
+      "quote": "Ordering provider: Beth Smith, MD   NPI: 3342704624"
+    }
+  ],
+  "ordering_provider_npi": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 15,
+      "quote": "Ordering provider: Beth Smith, MD   NPI: 3342704624"
+    }
+  ],
+  "plan_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Insurance: CRHP Select HMO   Member ID: CRH695218927"
+    },
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 2,
+      "quote": "CRHP Select HMO"
+    }
+  ],
+  "plan_type": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan type: Commercial"
+    }
+  ],
+  "planned_service_date": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 12,
+      "quote": "Requested date of service: 12/18/2026"
+    }
+  ],
+  "prior_lumbar_mri_date": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 9,
+      "quote": "Prior imaging: no prior MRI of the lumbar spine."
+    }
+  ],
+  "red_flags": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 15,
+      "quote": "Red flags: progressive left foot drop, dorsiflexion 3/5."
+    }
+  ],
+  "surgery_planned": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 21,
+      "quote": "Surgery: not planned at this time."
+    }
+  ]
+}

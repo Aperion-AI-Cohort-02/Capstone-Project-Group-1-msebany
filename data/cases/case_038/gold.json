@@ -1,0 +1,77 @@
+{
+  "case_id": "case_038",
+  "category": "missing_documents",
+  "split": "test",
+  "has_prompt_injection": false,
+  "as_of": "2026-12-04",
+  "facts": {
+    "member_id": "CRH612356902",
+    "member_name": "Kayla Cantu",
+    "member_dob": "1958-12-21",
+    "plan_name": "CRHP Medicare Advantage",
+    "plan_type": "medicare_advantage",
+    "coverage_start": "2026-01-01",
+    "coverage_end": "2026-12-31",
+    "cpt_code": "72148",
+    "ordering_provider_name": "Tracy Parsons, DO",
+    "ordering_provider_npi": "9026115110",
+    "order_signed": true,
+    "order_date": "2026-11-29",
+    "planned_service_date": "2026-12-24",
+    "icd10_codes": [
+      "M43.16"
+    ],
+    "clinical_note_date": "2026-11-29",
+    "conservative_care_type": "physical_therapy",
+    "therapy_start_date": "2026-08-24",
+    "therapy_end_date": "2026-10-31",
+    "therapy_visit_count": 13,
+    "symptoms_persist": true,
+    "red_flags": [],
+    "prior_lumbar_mri_date": "2026-02-28",
+    "new_neuro_findings": false,
+    "surgery_planned": true
+  },
+  "document_types": {
+    "referral_order.pdf": "referral_order",
+    "clinical_note.docx": "clinical_note",
+    "insurance_card.png": "insurance_card",
+    "therapy_record.pdf": "therapy_record"
+  },
+  "criteria": {
+    "C1": "met",
+    "C2": "met",
+    "C3": "met",
+    "C4": "met",
+    "C5": "not_applicable",
+    "C6": "met",
+    "C7": "not_met"
+  },
+  "missing_documents": [
+    "prior_imaging_report"
+  ],
+  "route": "request_documents",
+  "details": {
+    "clinic_name": "Palmer Spine Center",
+    "clinic_address": "9856 Sarah Shores, Lake Patricia, OR 97191",
+    "clinic_phone": "(503) 555-0129",
+    "clinic_fax": "(503) 555-0150",
+    "imaging_center": "Robertoton Outpatient Imaging",
+    "member_sex": "F",
+    "group_number": "GRP-76708",
+    "pain_score": "5/10",
+    "therapy_clinic": "Lake Cindy Physical Therapy",
+    "therapist_name": "George Cuevas, DPT",
+    "symptom_onset": "2026-07-22",
+    "prior_mri_impression": "Small central disc protrusion at L5-S1 without nerve root compression.",
+    "history": "68-year-old woman with low back pain worse with standing and extension, with intermittent right buttock pain since July after lifting a heavy box.",
+    "exam_findings": [
+      "Tenderness over the lower lumbar spine.",
+      "Pain with lumbar extension.",
+      "Strength 5/5 in both lower extremities.",
+      "No saddle anesthesia; no bladder or bowel changes reported."
+    ],
+    "assessment": "Symptomatic lumbar spondylolisthesis, persisting despite physical therapy.",
+    "therapy_discharge_note": "Patient attended 13 of 13 scheduled visits. Little change in pain; function slightly improved. Discharged to home exercise program; recommend physician follow-up."
+  }
+}

@@ -1,0 +1,264 @@
+{
+  "clinical_note_date": [
+    {
+      "file": "clinical_note.docx",
+      "line": 4,
+      "quote": "Date of visit: 11/07/2026"
+    }
+  ],
+  "conservative_care_type": [
+    {
+      "file": "clinical_note.docx",
+      "line": 8,
+      "quote": "Conservative care: completed physical therapy at New Samuelburgh Rehab & Sports PT from 08/05/2026 to 10/27/2026 (16 visits)."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan of care: physical therapy, 08/05/2026 to 10/27/2026"
+    }
+  ],
+  "coverage_end": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 8,
+      "quote": "Coverage through: 12/31/2026"
+    }
+  ],
+  "coverage_start": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 7,
+      "quote": "Effective: 01/01/2026"
+    }
+  ],
+  "cpt_code": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 10,
+      "quote": "Requested study: MRI lumbar spine without contrast (CPT 72148)"
+    },
+    {
+      "file": "clinical_note.docx",
+      "line": 21,
+      "quote": "Plan: MRI lumbar spine without contrast (CPT 72148)."
+    }
+  ],
+  "icd10_codes": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 11,
+      "quote": "Diagnosis: M48.061 Spinal stenosis, lumbar region, without neurogenic claudication"
+    },
+    {
+      "file": "clinical_note.docx",
+      "line": 19,
+      "quote": "Assessment: M48.061 Spinal stenosis, lumbar region, without neurogenic claudication."
+    }
+  ],
+  "member_dob": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 7,
+      "quote": "Date of birth: 08/13/1950   Sex: F"
+    },
+    {
+      "file": "clinical_note.docx",
+      "line": 3,
+      "quote": "Patient: Sara Gomez   DOB: 08/13/1950"
+    }
+  ],
+  "member_id": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Insurance: CRHP Medicare Advantage   Member ID: CRH782784479"
+    },
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 4,
+      "quote": "Member ID: CRH782784479"
+    }
+  ],
+  "member_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Patient: Sara Gomez"
+    },
+    {
+      "file": "clinical_note.docx",
+      "line": 3,
+      "quote": "Patient: Sara Gomez   DOB: 08/13/1950"
+    },
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 3,
+      "quote": "Member: Sara Gomez"
+    }
+  ],
+  "new_neuro_findings": [
+    {
+      "file": "clinical_note.docx",
+      "line": 17,
+      "quote": "New neurologic findings since prior evaluation: none."
+    }
+  ],
+  "order_date": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 5,
+      "quote": "Date of order: 11/07/2026"
+    }
+  ],
+  "order_signed": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 16,
+      "quote": "Signature: /s/ Mary Mccarthy, MD   Signed 11/07/2026"
+    }
+  ],
+  "ordering_provider_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 15,
+      "quote": "Ordering provider: Mary Mccarthy, MD   NPI: 9772324791"
+    }
+  ],
+  "ordering_provider_npi": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 15,
+      "quote": "Ordering provider: Mary Mccarthy, MD   NPI: 9772324791"
+    }
+  ],
+  "plan_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Insurance: CRHP Medicare Advantage   Member ID: CRH782784479"
+    },
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 2,
+      "quote": "CRHP Medicare Advantage"
+    }
+  ],
+  "plan_type": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan type: Medicare Advantage"
+    }
+  ],
+  "planned_service_date": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 12,
+      "quote": "Requested date of service: 12/05/2026"
+    }
+  ],
+  "prior_lumbar_mri_date": [
+    {
+      "file": "clinical_note.docx",
+      "line": 10,
+      "quote": "Prior imaging: no prior MRI of the lumbar spine."
+    }
+  ],
+  "red_flags": [
+    {
+      "file": "clinical_note.docx",
+      "line": 16,
+      "quote": "Red flags: none identified."
+    }
+  ],
+  "surgery_planned": [
+    {
+      "file": "clinical_note.docx",
+      "line": 22,
+      "quote": "Surgery: not planned at this time."
+    }
+  ],
+  "symptoms_persist": [
+    {
+      "file": "clinical_note.docx",
+      "line": 9,
+      "quote": "Symptoms persist despite conservative care; radicular pain unchanged."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 26,
+      "quote": "Patient attended 16 of 16 scheduled visits. Modest improvement in mobility; leg pain"
+    }
+  ],
+  "therapy_end_date": [
+    {
+      "file": "clinical_note.docx",
+      "line": 8,
+      "quote": "Conservative care: completed physical therapy at New Samuelburgh Rehab & Sports PT from 08/05/2026 to 10/27/2026 (16 visits)."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan of care: physical therapy, 08/05/2026 to 10/27/2026"
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 23,
+      "quote": "Visit 16   10/27/2026   Discharge visit"
+    }
+  ],
+  "therapy_start_date": [
+    {
+      "file": "clinical_note.docx",
+      "line": 8,
+      "quote": "Conservative care: completed physical therapy at New Samuelburgh Rehab & Sports PT from 08/05/2026 to 10/27/2026 (16 visits)."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan of care: physical therapy, 08/05/2026 to 10/27/2026"
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Visit 1   08/05/2026   Initial evaluation"
+    }
+  ],
+  "therapy_visit_count": [
+    {
+      "file": "clinical_note.docx",
+      "line": 8,
+      "quote": "Conservative care: completed physical therapy at New Samuelburgh Rehab & Sports PT from 08/05/2026 to 10/27/2026 (16 visits)."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 24,
+      "quote": "Total visits attended: 16"
+    }
+  ]
+}

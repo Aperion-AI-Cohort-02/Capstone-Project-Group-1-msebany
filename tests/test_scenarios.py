@@ -81,3 +81,29 @@ def test_conflict_cases_have_note_overrides(cases):
     for c in cases:
         has = bool(c.details.get("note_overrides"))
         assert has == (c.category is CaseCategory.CONFLICTING_DATES), c.case_id
+
+
+def test_choose_scans_share(cases):
+    from priorauth.generator.build import choose_scans
+
+    scanned_cases = choose_scans(cases, 2026)
+    total = len(GOLD_001.document_types) + sum(len(c.document_types) for c in scanned_cases)
+    scanned = [(c, f) for c in scanned_cases for f in c.details.get("scanned_files", {})]
+    assert 0.35 <= len(scanned) / total <= 0.45
+    assert not any(f.endswith(".png") for _, f in scanned)
+    for c, f in scanned:
+        assert f in c.document_types
+        assert f.endswith(".pdf")
+    assert not any(f == "clinical_note.docx" for c in scanned_cases
+                   for f in c.details.get("scanned_files", {}))
+    assert choose_scans(cases, 2026) == scanned_cases
+
+
+def test_build_refuses_overwrite(tmp_path):
+    from priorauth.generator.build import build_all
+
+    written = build_all(2026, tmp_path, scan=False)
+    assert len(written) == 39 and not (tmp_path / "case_001").exists()
+    with pytest.raises(FileExistsError, match="case_002"):
+        build_all(2026, tmp_path, scan=False)
+    assert len(build_all(2026, tmp_path, force=True, scan=False)) == 39

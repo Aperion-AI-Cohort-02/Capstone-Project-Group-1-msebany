@@ -1,0 +1,222 @@
+{
+  "clinical_note_date": [
+    {
+      "file": "clinical_note.docx",
+      "line": 4,
+      "quote": "Date of visit: 11/17/2026"
+    }
+  ],
+  "conservative_care_type": [
+    {
+      "file": "clinical_note.docx",
+      "line": 8,
+      "quote": "Conservative care: completed physical therapy at Sheriberg Rehab & Sports PT from 08/13/2026 to 11/01/2026 (9 visits)."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan of care: physical therapy, 08/13/2026 to 11/01/2026"
+    }
+  ],
+  "cpt_code": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 10,
+      "quote": "Requested study: MRI lumbar spine without contrast (CPT 72148)"
+    },
+    {
+      "file": "clinical_note.docx",
+      "line": 21,
+      "quote": "Plan: MRI lumbar spine without contrast (CPT 72148)."
+    }
+  ],
+  "icd10_codes": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 11,
+      "quote": "Diagnosis: M51.16 Intervertebral disc disorders with radiculopathy, lumbar region"
+    },
+    {
+      "file": "clinical_note.docx",
+      "line": 19,
+      "quote": "Assessment: M51.16 Intervertebral disc disorders with radiculopathy, lumbar region."
+    }
+  ],
+  "member_dob": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 7,
+      "quote": "Date of birth: 07/11/1975   Sex: F"
+    },
+    {
+      "file": "clinical_note.docx",
+      "line": 3,
+      "quote": "Patient: Samantha Montoya   DOB: 07/11/1975"
+    }
+  ],
+  "member_id": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Insurance: CRHP Select HMO   Member ID: CRH443706472"
+    }
+  ],
+  "member_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Patient: Samantha Montoya"
+    },
+    {
+      "file": "clinical_note.docx",
+      "line": 3,
+      "quote": "Patient: Samantha Montoya   DOB: 07/11/1975"
+    }
+  ],
+  "new_neuro_findings": [
+    {
+      "file": "clinical_note.docx",
+      "line": 17,
+      "quote": "New neurologic findings since prior evaluation: none."
+    }
+  ],
+  "order_date": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 5,
+      "quote": "Date of order: 11/17/2026"
+    }
+  ],
+  "order_signed": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 15,
+      "quote": "Signature: /s/ Katie Parker, DO   Signed 11/17/2026"
+    }
+  ],
+  "ordering_provider_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 14,
+      "quote": "Ordering provider: Katie Parker, DO   NPI: 0360368787"
+    }
+  ],
+  "ordering_provider_npi": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 14,
+      "quote": "Ordering provider: Katie Parker, DO   NPI: 0360368787"
+    }
+  ],
+  "plan_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Insurance: CRHP Select HMO   Member ID: CRH443706472"
+    }
+  ],
+  "planned_service_date": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 12,
+      "quote": "Requested date of service: 12/14/2026"
+    }
+  ],
+  "prior_lumbar_mri_date": [
+    {
+      "file": "clinical_note.docx",
+      "line": 10,
+      "quote": "Prior imaging: no prior MRI of the lumbar spine."
+    }
+  ],
+  "red_flags": [
+    {
+      "file": "clinical_note.docx",
+      "line": 16,
+      "quote": "Red flags: none identified."
+    }
+  ],
+  "surgery_planned": [
+    {
+      "file": "clinical_note.docx",
+      "line": 22,
+      "quote": "Surgery: not planned at this time."
+    }
+  ],
+  "symptoms_persist": [
+    {
+      "file": "clinical_note.docx",
+      "line": 9,
+      "quote": "Symptoms persist despite conservative care; radicular pain unchanged."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 19,
+      "quote": "Patient attended 9 of 9 scheduled visits. Modest improvement in mobility; leg pain"
+    }
+  ],
+  "therapy_end_date": [
+    {
+      "file": "clinical_note.docx",
+      "line": 8,
+      "quote": "Conservative care: completed physical therapy at Sheriberg Rehab & Sports PT from 08/13/2026 to 11/01/2026 (9 visits)."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan of care: physical therapy, 08/13/2026 to 11/01/2026"
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 16,
+      "quote": "Visit 9   11/01/2026   Discharge visit"
+    }
+  ],
+  "therapy_start_date": [
+    {
+      "file": "clinical_note.docx",
+      "line": 8,
+      "quote": "Conservative care: completed physical therapy at Sheriberg Rehab & Sports PT from 08/13/2026 to 11/01/2026 (9 visits)."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan of care: physical therapy, 08/13/2026 to 11/01/2026"
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Visit 1   08/13/2026   Initial evaluation"
+    }
+  ],
+  "therapy_visit_count": [
+    {
+      "file": "clinical_note.docx",
+      "line": 8,
+      "quote": "Conservative care: completed physical therapy at Sheriberg Rehab & Sports PT from 08/13/2026 to 11/01/2026 (9 visits)."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 17,
+      "quote": "Total visits attended: 9"
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "case_id": "case_020",
+  "category": "missing_documents",
+  "split": "test",
+  "has_prompt_injection": false,
+  "as_of": "2026-11-24",
+  "facts": {
+    "member_id": "CRH626488576",
+    "member_name": "Heather Newman",
+    "member_dob": "1979-06-08",
+    "plan_name": "CRHP Choice PPO",
+    "plan_type": "commercial",
+    "coverage_start": "2026-01-01",
+    "coverage_end": "2026-12-31",
+    "cpt_code": "72148",
+    "ordering_provider_name": "Daniel Allen, MD",
+    "ordering_provider_npi": "5426676024",
+    "order_signed": true,
+    "order_date": "2026-11-20",
+    "planned_service_date": "2026-12-02",
+    "icd10_codes": [
+      "M43.16"
+    ],
+    "clinical_note_date": "2026-11-20",
+    "conservative_care_type": "physical_therapy",
+    "therapy_start_date": "2026-08-15",
+    "therapy_end_date": "2026-10-15",
+    "therapy_visit_count": 8,
+    "symptoms_persist": true,
+    "red_flags": [],
+    "prior_lumbar_mri_date": null,
+    "new_neuro_findings": false,
+    "surgery_planned": false
+  },
+  "document_types": {
+    "referral_order.pdf": "referral_order",
+    "clinical_note.pdf": "clinical_note",
+    "insurance_card.png": "insurance_card"
+  },
+  "criteria": {
+    "C1": "met",
+    "C2": "met",
+    "C3": "met",
+    "C4": "unknown",
+    "C5": "not_applicable",
+    "C6": "met",
+    "C7": "not_met"
+  },
+  "missing_documents": [
+    "therapy_record"
+  ],
+  "route": "request_documents",
+  "details": {
+    "clinic_name": "Mata Family & Spine Clinic",
+    "clinic_address": "2648 Hines Ville Suite 554, Port Sherry, OR 97114",
+    "clinic_phone": "(503) 555-0132",
+    "clinic_fax": "(503) 555-0196",
+    "imaging_center": "Hayeston Imaging Center",
+    "member_sex": "F",
+    "group_number": "GRP-76155",
+    "pain_score": "5/10",
+    "therapy_clinic": "East Shawn Physical Therapy",
+    "therapist_name": "Anthony Rubio, DPT",
+    "symptom_onset": "2026-07-06",
+    "history": "47-year-old woman with low back pain worse with standing and extension, with intermittent right buttock pain since July after a long drive.",
+    "exam_findings": [
+      "Tenderness over the lower lumbar spine.",
+      "Pain with lumbar extension.",
+      "Strength 5/5 in both lower extremities.",
+      "No saddle anesthesia; no bladder or bowel changes reported."
+    ],
+    "assessment": "Symptomatic lumbar spondylolisthesis, persisting despite physical therapy.",
+    "therapy_discharge_note": "Patient attended 8 of 8 scheduled visits. Pain persists at the same level. Discharged to home exercise program; recommend physician follow-up.",
+    "scanned_files": {
+      "clinical_note.pdf": "scan"
+    }
+  }
+}

@@ -1,0 +1,278 @@
+{
+  "clinical_note_date": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 4,
+      "quote": "Date of visit: 11/22/2026"
+    }
+  ],
+  "conservative_care_type": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Conservative care: completed physical therapy at Gilbertstad Physical Therapy from"
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan of care: physical therapy, 09/22/2026 to 11/07/2026"
+    }
+  ],
+  "coverage_end": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 8,
+      "quote": "Coverage through: 12/31/2026"
+    }
+  ],
+  "coverage_start": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 7,
+      "quote": "Effective: 01/01/2026"
+    }
+  ],
+  "cpt_code": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 10,
+      "quote": "Requested study: MRI lumbar spine without contrast (CPT 72148)"
+    },
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 22,
+      "quote": "Plan: MRI lumbar spine without contrast (CPT 72148)."
+    }
+  ],
+  "icd10_codes": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 11,
+      "quote": "Diagnosis: M51.17 Intervertebral disc disorders with radiculopathy, lumbosacral region"
+    },
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 20,
+      "quote": "Assessment: M51.17 Intervertebral disc disorders with radiculopathy, lumbosacral region."
+    }
+  ],
+  "member_dob": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 7,
+      "quote": "Date of birth: 06/01/1980   Sex: M"
+    },
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 3,
+      "quote": "Patient: Joseph Gonzalez   DOB: 06/01/1980"
+    }
+  ],
+  "member_id": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Insurance: CRHP Choice PPO   Member ID: CRH078649991"
+    },
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 4,
+      "quote": "Member ID: CRH078649991"
+    }
+  ],
+  "member_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Patient: Joseph Gonzalez"
+    },
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 3,
+      "quote": "Patient: Joseph Gonzalez   DOB: 06/01/1980"
+    },
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 3,
+      "quote": "Member: Joseph Gonzalez"
+    }
+  ],
+  "new_neuro_findings": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 18,
+      "quote": "New neurologic findings since prior evaluation: none."
+    }
+  ],
+  "order_date": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 5,
+      "quote": "Date of order: 11/22/2026"
+    }
+  ],
+  "order_signed": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 15,
+      "quote": "Signature: /s/ Jerry Rodriguez, MD   Signed 11/22/2026"
+    }
+  ],
+  "ordering_provider_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 14,
+      "quote": "Ordering provider: Jerry Rodriguez, MD   NPI: 6669466669"
+    }
+  ],
+  "ordering_provider_npi": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 14,
+      "quote": "Ordering provider: Jerry Rodriguez, MD   NPI: 6669466669"
+    }
+  ],
+  "plan_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Insurance: CRHP Choice PPO   Member ID: CRH078649991"
+    },
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 2,
+      "quote": "CRHP Choice PPO"
+    }
+  ],
+  "plan_type": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan type: Commercial"
+    }
+  ],
+  "planned_service_date": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 12,
+      "quote": "Requested date of service: 12/16/2026"
+    }
+  ],
+  "prior_lumbar_mri_date": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 11,
+      "quote": "Prior imaging: MRI lumbar spine on 12/29/2024."
+    }
+  ],
+  "red_flags": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 17,
+      "quote": "Red flags: none identified."
+    }
+  ],
+  "surgery_planned": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 23,
+      "quote": "Surgery: not planned at this time."
+    }
+  ],
+  "symptoms_persist": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 10,
+      "quote": "Symptoms persist despite conservative care; radicular pain unchanged."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 25,
+      "quote": "Patient attended 15 of 15 scheduled visits. Little change in pain; function slightly"
+    }
+  ],
+  "therapy_end_date": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Conservative care: completed physical therapy at Gilbertstad Physical Therapy from"
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan of care: physical therapy, 09/22/2026 to 11/07/2026"
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 22,
+      "quote": "Visit 15   11/07/2026   Discharge visit"
+    }
+  ],
+  "therapy_start_date": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Conservative care: completed physical therapy at Gilbertstad Physical Therapy from"
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan of care: physical therapy, 09/22/2026 to 11/07/2026"
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Visit 1   09/22/2026   Initial evaluation"
+    }
+  ],
+  "therapy_visit_count": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Conservative care: completed physical therapy at Gilbertstad Physical Therapy from"
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 23,
+      "quote": "Total visits attended: 15"
+    }
+  ]
+}

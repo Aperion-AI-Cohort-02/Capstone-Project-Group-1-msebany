@@ -1,0 +1,78 @@
+{
+  "case_id": "case_027",
+  "category": "complete",
+  "split": "test",
+  "has_prompt_injection": false,
+  "as_of": "2026-11-28",
+  "facts": {
+    "member_id": "CRH868425229",
+    "member_name": "Jennifer Brown",
+    "member_dob": "1964-02-06",
+    "plan_name": "CRHP Select HMO",
+    "plan_type": "commercial",
+    "coverage_start": "2026-01-01",
+    "coverage_end": "2026-12-31",
+    "cpt_code": "72148",
+    "ordering_provider_name": "Heather Brown, MD",
+    "ordering_provider_npi": "7419661856",
+    "order_signed": true,
+    "order_date": "2026-11-22",
+    "planned_service_date": "2026-12-05",
+    "icd10_codes": [
+      "M48.062"
+    ],
+    "clinical_note_date": "2026-11-22",
+    "conservative_care_type": "physical_therapy",
+    "therapy_start_date": "2026-08-14",
+    "therapy_end_date": "2026-10-22",
+    "therapy_visit_count": 12,
+    "symptoms_persist": true,
+    "red_flags": [],
+    "prior_lumbar_mri_date": null,
+    "new_neuro_findings": false,
+    "surgery_planned": false
+  },
+  "document_types": {
+    "referral_order.pdf": "referral_order",
+    "clinical_note.pdf": "clinical_note",
+    "insurance_card.png": "insurance_card",
+    "therapy_record.pdf": "therapy_record"
+  },
+  "criteria": {
+    "C1": "met",
+    "C2": "met",
+    "C3": "met",
+    "C4": "met",
+    "C5": "not_applicable",
+    "C6": "met",
+    "C7": "met"
+  },
+  "missing_documents": [],
+  "route": "standard",
+  "details": {
+    "clinic_name": "Chavez Primary Care Associates",
+    "clinic_address": "684 Luke Falls Apt. 741, Davidsonville, OR 97204",
+    "clinic_phone": "(971) 555-0142",
+    "clinic_fax": "(971) 555-0169",
+    "imaging_center": "Annashire Outpatient Imaging",
+    "member_sex": "F",
+    "group_number": "GRP-70505",
+    "pain_score": "7/10",
+    "therapy_clinic": "Jamesport Rehab & Sports PT",
+    "therapist_name": "Christopher Hickman, DPT",
+    "symptom_onset": "2026-07-19",
+    "history": "62-year-old woman with low back pain with heaviness in both legs when walking more than two blocks, relieved by sitting since July without a clear injury.",
+    "exam_findings": [
+      "Lumbar extension reproduces leg symptoms.",
+      "Distal pulses intact.",
+      "Strength 5/5 in both lower extremities.",
+      "No saddle anesthesia; no bladder or bowel changes reported."
+    ],
+    "assessment": "Lumbar spinal stenosis with neurogenic symptoms, persisting despite physical therapy.",
+    "therapy_discharge_note": "Patient attended 12 of 12 scheduled visits. Modest improvement in mobility; leg pain unchanged. Discharged to home exercise program; recommend physician follow-up.",
+    "scanned_files": {
+      "clinical_note.pdf": "scan",
+      "therapy_record.pdf": "fax"
+    }
+  }
+}

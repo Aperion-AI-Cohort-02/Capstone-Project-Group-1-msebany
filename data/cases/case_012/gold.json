@@ -1,0 +1,80 @@
+{
+  "case_id": "case_012",
+  "category": "missing_documents",
+  "split": "dev",
+  "has_prompt_injection": false,
+  "as_of": "2026-11-28",
+  "facts": {
+    "member_id": "CRH258792067",
+    "member_name": "Jennifer Carter",
+    "member_dob": "1965-02-08",
+    "plan_name": "CRHP Select HMO",
+    "plan_type": "commercial",
+    "coverage_start": "2026-01-01",
+    "coverage_end": "2026-12-31",
+    "cpt_code": "72148",
+    "ordering_provider_name": "Michelle Bautista, MD",
+    "ordering_provider_npi": "9922082893",
+    "order_signed": true,
+    "order_date": "2026-11-09",
+    "planned_service_date": "2026-12-12",
+    "icd10_codes": [
+      "M48.061"
+    ],
+    "clinical_note_date": "2026-11-09",
+    "conservative_care_type": "physical_therapy",
+    "therapy_start_date": "2026-08-23",
+    "therapy_end_date": "2026-11-01",
+    "therapy_visit_count": 11,
+    "symptoms_persist": true,
+    "red_flags": [],
+    "prior_lumbar_mri_date": null,
+    "new_neuro_findings": false,
+    "surgery_planned": false
+  },
+  "document_types": {
+    "referral_order.pdf": "referral_order",
+    "clinical_note.pdf": "clinical_note",
+    "therapy_record.pdf": "therapy_record"
+  },
+  "criteria": {
+    "C1": "unknown",
+    "C2": "met",
+    "C3": "met",
+    "C4": "met",
+    "C5": "not_applicable",
+    "C6": "met",
+    "C7": "not_met"
+  },
+  "missing_documents": [
+    "insurance_card"
+  ],
+  "route": "request_documents",
+  "details": {
+    "clinic_name": "Ross Family & Spine Clinic",
+    "clinic_address": "2258 Riley Avenue Suite 739, East Brett, OR 97255",
+    "clinic_phone": "(971) 555-0145",
+    "clinic_fax": "(971) 555-0160",
+    "imaging_center": "New Carla Radiology",
+    "member_sex": "F",
+    "group_number": "GRP-97696",
+    "pain_score": "9/10",
+    "therapy_clinic": "New Jessicaport Rehab & Sports PT",
+    "therapist_name": "Andrea Hansen, DPT",
+    "symptom_onset": "2026-07-31",
+    "history": "61-year-old woman with low back pain with heaviness in both legs when walking more than two blocks, relieved by sitting since July after a long drive.",
+    "exam_findings": [
+      "Lumbar extension reproduces leg symptoms.",
+      "Distal pulses intact.",
+      "Strength 5/5 in both lower extremities.",
+      "No saddle anesthesia; no bladder or bowel changes reported."
+    ],
+    "assessment": "Lumbar spinal stenosis with neurogenic symptoms, persisting despite physical therapy.",
+    "therapy_discharge_note": "Patient attended 11 of 11 scheduled visits. Little change in pain; function slightly improved. Discharged to home exercise program; recommend physician follow-up.",
+    "scanned_files": {
+      "clinical_note.pdf": "scan",
+      "referral_order.pdf": "fax",
+      "therapy_record.pdf": "scan"
+    }
+  }
+}

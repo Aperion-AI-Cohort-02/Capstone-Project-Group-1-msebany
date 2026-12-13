@@ -1,0 +1,75 @@
+{
+  "case_id": "case_034",
+  "category": "missing_documents",
+  "split": "dev",
+  "has_prompt_injection": false,
+  "as_of": "2026-11-19",
+  "facts": {
+    "member_id": "CRH766200292",
+    "member_name": "Derrick Carlson",
+    "member_dob": "1987-01-10",
+    "plan_name": "CRHP Choice PPO",
+    "plan_type": "commercial",
+    "coverage_start": "2026-01-01",
+    "coverage_end": "2026-12-31",
+    "cpt_code": "72148",
+    "ordering_provider_name": "Mark Mata, MD",
+    "ordering_provider_npi": "8037903639",
+    "order_signed": true,
+    "order_date": "2026-11-18",
+    "planned_service_date": "2026-12-05",
+    "icd10_codes": [
+      "M54.17"
+    ],
+    "clinical_note_date": "2026-11-18",
+    "conservative_care_type": "physical_therapy",
+    "therapy_start_date": "2026-08-21",
+    "therapy_end_date": "2026-10-20",
+    "therapy_visit_count": 11,
+    "symptoms_persist": true,
+    "red_flags": [],
+    "prior_lumbar_mri_date": null,
+    "new_neuro_findings": false,
+    "surgery_planned": false
+  },
+  "document_types": {
+    "referral_order.pdf": "referral_order",
+    "clinical_note.docx": "clinical_note",
+    "insurance_card.png": "insurance_card"
+  },
+  "criteria": {
+    "C1": "met",
+    "C2": "met",
+    "C3": "met",
+    "C4": "unknown",
+    "C5": "not_applicable",
+    "C6": "met",
+    "C7": "not_met"
+  },
+  "missing_documents": [
+    "therapy_record"
+  ],
+  "route": "request_documents",
+  "details": {
+    "clinic_name": "Calhoun Family Medicine",
+    "clinic_address": "176 Thompson Way, North Laurenberg, OR 97483",
+    "clinic_phone": "(503) 555-0111",
+    "clinic_fax": "(503) 555-0162",
+    "imaging_center": "Lake Angelatown Radiology",
+    "member_sex": "M",
+    "group_number": "GRP-96740",
+    "pain_score": "9/10",
+    "therapy_clinic": "South Mary Rehab & Sports PT",
+    "therapist_name": "Phyllis Lee, DPT",
+    "symptom_onset": "2026-07-30",
+    "history": "39-year-old man with low back pain radiating down the left leg since July without a clear injury.",
+    "exam_findings": [
+      "Positive straight-leg raise on the left at 40 degrees.",
+      "Decreased sensation over the left lateral foot.",
+      "Strength 5/5 in both lower extremities.",
+      "No saddle anesthesia; no bladder or bowel changes reported."
+    ],
+    "assessment": "Left lumbar radiculopathy, persisting despite physical therapy.",
+    "therapy_discharge_note": "Patient attended 11 of 11 scheduled visits. Modest improvement in mobility; leg pain unchanged. Discharged to home exercise program; recommend physician follow-up."
+  }
+}

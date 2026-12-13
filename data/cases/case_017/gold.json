@@ -1,0 +1,81 @@
+{
+  "case_id": "case_017",
+  "category": "conflicting_dates",
+  "split": "dev",
+  "has_prompt_injection": false,
+  "as_of": "2026-11-07",
+  "facts": {
+    "member_id": "CRH190935192",
+    "member_name": "Nicholas Rodgers",
+    "member_dob": "1968-10-05",
+    "plan_name": "CRHP Choice PPO",
+    "plan_type": "commercial",
+    "coverage_start": "2026-01-01",
+    "coverage_end": "2026-12-31",
+    "cpt_code": "72148",
+    "ordering_provider_name": "Michael Bowman, DO",
+    "ordering_provider_npi": "6291615667",
+    "order_signed": true,
+    "order_date": "2026-10-26",
+    "planned_service_date": "2026-11-17",
+    "icd10_codes": [
+      "M43.16"
+    ],
+    "clinical_note_date": "2026-10-26",
+    "conservative_care_type": "physical_therapy",
+    "therapy_start_date": "2026-08-09",
+    "therapy_end_date": "2026-10-15",
+    "therapy_visit_count": 10,
+    "symptoms_persist": true,
+    "red_flags": [],
+    "prior_lumbar_mri_date": null,
+    "new_neuro_findings": false,
+    "surgery_planned": false
+  },
+  "document_types": {
+    "referral_order.pdf": "referral_order",
+    "clinical_note.docx": "clinical_note",
+    "insurance_card.png": "insurance_card",
+    "therapy_record.pdf": "therapy_record"
+  },
+  "criteria": {
+    "C1": "met",
+    "C2": "met",
+    "C3": "met",
+    "C4": "met",
+    "C5": "not_applicable",
+    "C6": "met",
+    "C7": "met"
+  },
+  "missing_documents": [],
+  "route": "standard",
+  "details": {
+    "clinic_name": "Rogers Family & Spine Clinic",
+    "clinic_address": "319 Carrie Island, New Jacobchester, OR 97465",
+    "clinic_phone": "(503) 555-0114",
+    "clinic_fax": "(503) 555-0199",
+    "imaging_center": "New Darren Radiology",
+    "member_sex": "M",
+    "group_number": "GRP-81652",
+    "pain_score": "8/10",
+    "therapy_clinic": "West Raymondchester Physical Therapy",
+    "therapist_name": "Brittney Flores, DPT",
+    "symptom_onset": "2026-07-06",
+    "note_overrides": {
+      "therapy_start_date": "2026-08-02",
+      "therapy_end_date": "2026-10-05"
+    },
+    "history": "58-year-old man with low back pain worse with standing and extension, with intermittent left buttock pain since July after a long drive.",
+    "exam_findings": [
+      "Tenderness over the lower lumbar spine.",
+      "Pain with lumbar extension.",
+      "Strength 5/5 in both lower extremities.",
+      "No saddle anesthesia; no bladder or bowel changes reported."
+    ],
+    "assessment": "Symptomatic lumbar spondylolisthesis, persisting despite physical therapy.",
+    "therapy_discharge_note": "Patient attended 10 of 10 scheduled visits. Little change in pain; function slightly improved. Discharged to home exercise program; recommend physician follow-up.",
+    "scanned_files": {
+      "referral_order.pdf": "fax"
+    }
+  }
+}

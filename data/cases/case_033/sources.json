@@ -1,0 +1,188 @@
+{
+  "clinical_note_date": [
+    {
+      "file": "clinical_note.docx",
+      "line": 4,
+      "quote": "Date of visit: 11/17/2026"
+    }
+  ],
+  "conservative_care_type": [
+    {
+      "file": "clinical_note.docx",
+      "line": 8,
+      "quote": "Conservative care: completed physical therapy at Rollinsshire Physical Therapy from 07/28/2026 to 10/18/2026 (13 visits)."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan of care: physical therapy, 07/28/2026 to 10/18/2026"
+    }
+  ],
+  "coverage_end": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 8,
+      "quote": "Coverage through: 12/31/2026"
+    }
+  ],
+  "coverage_start": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 7,
+      "quote": "Effective: 01/01/2026"
+    }
+  ],
+  "cpt_code": [
+    {
+      "file": "clinical_note.docx",
+      "line": 21,
+      "quote": "Plan: MRI lumbar spine without contrast (CPT 72148)."
+    }
+  ],
+  "icd10_codes": [
+    {
+      "file": "clinical_note.docx",
+      "line": 19,
+      "quote": "Assessment: M48.061 Spinal stenosis, lumbar region, without neurogenic claudication."
+    }
+  ],
+  "member_dob": [
+    {
+      "file": "clinical_note.docx",
+      "line": 3,
+      "quote": "Patient: Edward Sheppard   DOB: 08/18/1989"
+    }
+  ],
+  "member_id": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 4,
+      "quote": "Member ID: CRH746720175"
+    }
+  ],
+  "member_name": [
+    {
+      "file": "clinical_note.docx",
+      "line": 3,
+      "quote": "Patient: Edward Sheppard   DOB: 08/18/1989"
+    },
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 3,
+      "quote": "Member: Edward Sheppard"
+    }
+  ],
+  "new_neuro_findings": [
+    {
+      "file": "clinical_note.docx",
+      "line": 17,
+      "quote": "New neurologic findings since prior evaluation: none."
+    }
+  ],
+  "plan_name": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 2,
+      "quote": "CRHP Choice PPO"
+    }
+  ],
+  "plan_type": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan type: Commercial"
+    }
+  ],
+  "prior_lumbar_mri_date": [
+    {
+      "file": "clinical_note.docx",
+      "line": 10,
+      "quote": "Prior imaging: no prior MRI of the lumbar spine."
+    }
+  ],
+  "red_flags": [
+    {
+      "file": "clinical_note.docx",
+      "line": 16,
+      "quote": "Red flags: none identified."
+    }
+  ],
+  "surgery_planned": [
+    {
+      "file": "clinical_note.docx",
+      "line": 22,
+      "quote": "Surgery: not planned at this time."
+    }
+  ],
+  "symptoms_persist": [
+    {
+      "file": "clinical_note.docx",
+      "line": 9,
+      "quote": "Symptoms persist despite conservative care; radicular pain unchanged."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 23,
+      "quote": "Patient attended 13 of 13 scheduled visits. Little change in pain; function slightly"
+    }
+  ],
+  "therapy_end_date": [
+    {
+      "file": "clinical_note.docx",
+      "line": 8,
+      "quote": "Conservative care: completed physical therapy at Rollinsshire Physical Therapy from 07/28/2026 to 10/18/2026 (13 visits)."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan of care: physical therapy, 07/28/2026 to 10/18/2026"
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 20,
+      "quote": "Visit 13   10/18/2026   Discharge visit"
+    }
+  ],
+  "therapy_start_date": [
+    {
+      "file": "clinical_note.docx",
+      "line": 8,
+      "quote": "Conservative care: completed physical therapy at Rollinsshire Physical Therapy from 07/28/2026 to 10/18/2026 (13 visits)."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan of care: physical therapy, 07/28/2026 to 10/18/2026"
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Visit 1   07/28/2026   Initial evaluation"
+    }
+  ],
+  "therapy_visit_count": [
+    {
+      "file": "clinical_note.docx",
+      "line": 8,
+      "quote": "Conservative care: completed physical therapy at Rollinsshire Physical Therapy from 07/28/2026 to 10/18/2026 (13 visits)."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 21,
+      "quote": "Total visits attended: 13"
+    }
+  ]
+}

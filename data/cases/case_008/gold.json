@@ -1,0 +1,75 @@
+{
+  "case_id": "case_008",
+  "category": "missing_documents",
+  "split": "test",
+  "has_prompt_injection": false,
+  "as_of": "2026-11-30",
+  "facts": {
+    "member_id": "CRH443706472",
+    "member_name": "Samantha Montoya",
+    "member_dob": "1975-07-11",
+    "plan_name": "CRHP Select HMO",
+    "plan_type": "commercial",
+    "coverage_start": "2026-01-01",
+    "coverage_end": "2026-12-31",
+    "cpt_code": "72148",
+    "ordering_provider_name": "Katie Parker, DO",
+    "ordering_provider_npi": "0360368787",
+    "order_signed": true,
+    "order_date": "2026-11-17",
+    "planned_service_date": "2026-12-14",
+    "icd10_codes": [
+      "M51.16"
+    ],
+    "clinical_note_date": "2026-11-17",
+    "conservative_care_type": "physical_therapy",
+    "therapy_start_date": "2026-08-13",
+    "therapy_end_date": "2026-11-01",
+    "therapy_visit_count": 9,
+    "symptoms_persist": true,
+    "red_flags": [],
+    "prior_lumbar_mri_date": null,
+    "new_neuro_findings": false,
+    "surgery_planned": false
+  },
+  "document_types": {
+    "referral_order.pdf": "referral_order",
+    "clinical_note.docx": "clinical_note",
+    "therapy_record.pdf": "therapy_record"
+  },
+  "criteria": {
+    "C1": "unknown",
+    "C2": "met",
+    "C3": "met",
+    "C4": "met",
+    "C5": "not_applicable",
+    "C6": "met",
+    "C7": "not_met"
+  },
+  "missing_documents": [
+    "insurance_card"
+  ],
+  "route": "request_documents",
+  "details": {
+    "clinic_name": "Spears Spine Center",
+    "clinic_address": "24437 Robert Mission Apt. 903, Smithborough, OR 97165",
+    "clinic_phone": "(541) 555-0141",
+    "clinic_fax": "(541) 555-0162",
+    "imaging_center": "Petershaven Outpatient Imaging",
+    "member_sex": "F",
+    "group_number": "GRP-47932",
+    "pain_score": "5/10",
+    "therapy_clinic": "Sheriberg Rehab & Sports PT",
+    "therapist_name": "Linda Gilbert, DPT",
+    "symptom_onset": "2026-07-23",
+    "history": "51-year-old woman with low back pain radiating down the left leg since July without a clear injury.",
+    "exam_findings": [
+      "Positive straight-leg raise on the left at 50 degrees.",
+      "Decreased sensation over the left lateral foot.",
+      "Strength 5/5 in both lower extremities.",
+      "No saddle anesthesia; no bladder or bowel changes reported."
+    ],
+    "assessment": "Left lumbar radiculopathy, persisting despite physical therapy.",
+    "therapy_discharge_note": "Patient attended 9 of 9 scheduled visits. Modest improvement in mobility; leg pain unchanged. Discharged to home exercise program; recommend physician follow-up."
+  }
+}

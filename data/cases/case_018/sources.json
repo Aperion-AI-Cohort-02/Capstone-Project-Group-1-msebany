@@ -1,0 +1,215 @@
+{
+  "clinical_note_date": [
+    {
+      "file": "clinical_note.docx",
+      "line": 4,
+      "quote": "Date of visit: 11/12/2026"
+    }
+  ],
+  "conservative_care_type": [
+    {
+      "file": "clinical_note.docx",
+      "line": 8,
+      "quote": "Conservative care: completed a provider-directed home exercise program from 07/16/2026 to 10/05/2026."
+    }
+  ],
+  "coverage_end": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 8,
+      "quote": "Coverage through: 12/31/2026"
+    }
+  ],
+  "coverage_start": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 7,
+      "quote": "Effective: 01/01/2026"
+    }
+  ],
+  "cpt_code": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 10,
+      "quote": "Requested study: MRI lumbar spine without contrast (CPT 72148)"
+    },
+    {
+      "file": "clinical_note.docx",
+      "line": 21,
+      "quote": "Plan: MRI lumbar spine without contrast (CPT 72148)."
+    }
+  ],
+  "icd10_codes": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 11,
+      "quote": "Diagnosis: M54.17 Radiculopathy, lumbosacral region"
+    },
+    {
+      "file": "clinical_note.docx",
+      "line": 19,
+      "quote": "Assessment: M54.17 Radiculopathy, lumbosacral region."
+    }
+  ],
+  "member_dob": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 7,
+      "quote": "Date of birth: 05/04/1980   Sex: M"
+    },
+    {
+      "file": "clinical_note.docx",
+      "line": 3,
+      "quote": "Patient: Jason Anderson   DOB: 05/04/1980"
+    }
+  ],
+  "member_id": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Insurance: CRHP Select HMO   Member ID: CRH496788025"
+    },
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 4,
+      "quote": "Member ID: CRH496788025"
+    }
+  ],
+  "member_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Patient: Jason Anderson"
+    },
+    {
+      "file": "clinical_note.docx",
+      "line": 3,
+      "quote": "Patient: Jason Anderson   DOB: 05/04/1980"
+    },
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 3,
+      "quote": "Member: Jason Anderson"
+    }
+  ],
+  "new_neuro_findings": [
+    {
+      "file": "clinical_note.docx",
+      "line": 17,
+      "quote": "New neurologic findings since prior evaluation: none."
+    }
+  ],
+  "order_date": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 5,
+      "quote": "Date of order: 11/12/2026"
+    }
+  ],
+  "order_signed": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 15,
+      "quote": "Signature: /s/ Richard Scott, MD   Signed 11/12/2026"
+    }
+  ],
+  "ordering_provider_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 14,
+      "quote": "Ordering provider: Richard Scott, MD   NPI: 4498804077"
+    }
+  ],
+  "ordering_provider_npi": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 14,
+      "quote": "Ordering provider: Richard Scott, MD   NPI: 4498804077"
+    }
+  ],
+  "plan_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Insurance: CRHP Select HMO   Member ID: CRH496788025"
+    },
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 2,
+      "quote": "CRHP Select HMO"
+    }
+  ],
+  "plan_type": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan type: Commercial"
+    }
+  ],
+  "planned_service_date": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 12,
+      "quote": "Requested date of service: 12/07/2026"
+    }
+  ],
+  "prior_lumbar_mri_date": [
+    {
+      "file": "clinical_note.docx",
+      "line": 10,
+      "quote": "Prior imaging: no prior MRI of the lumbar spine."
+    }
+  ],
+  "red_flags": [
+    {
+      "file": "clinical_note.docx",
+      "line": 16,
+      "quote": "Red flags: none identified."
+    }
+  ],
+  "surgery_planned": [
+    {
+      "file": "clinical_note.docx",
+      "line": 22,
+      "quote": "Surgery: not planned at this time."
+    }
+  ],
+  "symptoms_persist": [
+    {
+      "file": "clinical_note.docx",
+      "line": 9,
+      "quote": "Symptoms persist despite conservative care; radicular pain unchanged."
+    }
+  ],
+  "therapy_end_date": [
+    {
+      "file": "clinical_note.docx",
+      "line": 8,
+      "quote": "Conservative care: completed a provider-directed home exercise program from 07/16/2026 to 10/05/2026."
+    }
+  ],
+  "therapy_start_date": [
+    {
+      "file": "clinical_note.docx",
+      "line": 8,
+      "quote": "Conservative care: completed a provider-directed home exercise program from 07/16/2026 to 10/05/2026."
+    }
+  ]
+}

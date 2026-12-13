@@ -1,0 +1,196 @@
+{
+  "clinical_note_date": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 4,
+      "quote": "Date of visit: 11/08/2026"
+    }
+  ],
+  "coverage_end": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 8,
+      "quote": "Coverage through: 12/31/2026"
+    }
+  ],
+  "coverage_start": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 7,
+      "quote": "Effective: 01/01/2026"
+    }
+  ],
+  "cpt_code": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 10,
+      "quote": "Requested study: MRI lumbar spine without contrast (CPT 72148)"
+    },
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 19,
+      "quote": "Plan: MRI lumbar spine without contrast (CPT 72148)."
+    }
+  ],
+  "icd10_codes": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 11,
+      "quote": "Diagnosis: M54.59 Other low back pain"
+    },
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 17,
+      "quote": "Assessment: M54.59 Other low back pain."
+    }
+  ],
+  "member_dob": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 7,
+      "quote": "Date of birth: 01/30/1996   Sex: F"
+    },
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 3,
+      "quote": "Patient: Danielle Robles   DOB: 01/30/1996"
+    }
+  ],
+  "member_id": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Insurance: CRHP Choice PPO   Member ID: CRH850431698"
+    },
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 4,
+      "quote": "Member ID: CRH850431698"
+    }
+  ],
+  "member_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Patient: Danielle Robles"
+    },
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 3,
+      "quote": "Patient: Danielle Robles   DOB: 01/30/1996"
+    },
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 3,
+      "quote": "Member: Danielle Robles"
+    }
+  ],
+  "new_neuro_findings": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 15,
+      "quote": "New neurologic findings since prior evaluation: none."
+    }
+  ],
+  "order_date": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 5,
+      "quote": "Date of order: 11/08/2026"
+    }
+  ],
+  "order_signed": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 15,
+      "quote": "Signature: /s/ Kelly Brown, DO   Signed 11/08/2026"
+    }
+  ],
+  "ordering_provider_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 14,
+      "quote": "Ordering provider: Kelly Brown, DO   NPI: 0076333620"
+    }
+  ],
+  "ordering_provider_npi": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 14,
+      "quote": "Ordering provider: Kelly Brown, DO   NPI: 0076333620"
+    }
+  ],
+  "plan_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Insurance: CRHP Choice PPO   Member ID: CRH850431698"
+    },
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 2,
+      "quote": "CRHP Choice PPO"
+    }
+  ],
+  "plan_type": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan type: Commercial"
+    }
+  ],
+  "planned_service_date": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 12,
+      "quote": "Requested date of service: 12/01/2026"
+    }
+  ],
+  "prior_lumbar_mri_date": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 9,
+      "quote": "Prior imaging: no prior MRI of the lumbar spine."
+    }
+  ],
+  "red_flags": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 14,
+      "quote": "Red flags: fever of 38.6 C with back pain."
+    }
+  ],
+  "surgery_planned": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 20,
+      "quote": "Surgery: not planned at this time."
+    }
+  ]
+}

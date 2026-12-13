@@ -33,10 +33,15 @@ def test_degraded_pdf_has_no_text_and_same_pages(tmp_path):
 
 
 def test_degrade_is_deterministic(tmp_path):
+    import time
+
     clean = _two_page_pdf(tmp_path / "clean.pdf")
     degrade_pdf(clean, tmp_path / "a.pdf", "fax", seed=3)
+    time.sleep(1.1)  # PDF timestamps have one-second resolution
     degrade_pdf(clean, tmp_path / "b.pdf", "fax", seed=3)
     assert np.array_equal(_page_pixels(tmp_path / "a.pdf"), _page_pixels(tmp_path / "b.pdf"))
+    # Byte-identical too (no timestamps), so rebuilding does not churn git.
+    assert (tmp_path / "a.pdf").read_bytes() == (tmp_path / "b.pdf").read_bytes()
 
 
 def test_render_case_scanned_note(tmp_path):
@@ -57,3 +62,8 @@ def test_render_case_scanned_note(tmp_path):
 def test_scanned_file_must_be_pdf(tmp_path):
     with pytest.raises(ValueError, match="insurance_card.png"):
         render_variant(tmp_path, details={"scanned_files": {"insurance_card.png": "scan"}})
+
+
+def test_degrade_accepts_any_crc32_seed(tmp_path):
+    clean = _two_page_pdf(tmp_path / "clean.pdf")
+    assert degrade_pdf(clean, tmp_path / "out.pdf", "scan", seed=2**32 - 1) == 2

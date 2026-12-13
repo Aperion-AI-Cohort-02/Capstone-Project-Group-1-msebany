@@ -1,0 +1,264 @@
+{
+  "clinical_note_date": [
+    {
+      "file": "clinical_note.docx",
+      "line": 4,
+      "quote": "Date of visit: 11/29/2026"
+    }
+  ],
+  "conservative_care_type": [
+    {
+      "file": "clinical_note.docx",
+      "line": 8,
+      "quote": "Conservative care: completed physical therapy at Lake Cindy Physical Therapy from 08/24/2026 to 10/31/2026 (13 visits)."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan of care: physical therapy, 08/24/2026 to 10/31/2026"
+    }
+  ],
+  "coverage_end": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 8,
+      "quote": "Coverage through: 12/31/2026"
+    }
+  ],
+  "coverage_start": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 7,
+      "quote": "Effective: 01/01/2026"
+    }
+  ],
+  "cpt_code": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 10,
+      "quote": "Requested study: MRI lumbar spine without contrast (CPT 72148)"
+    },
+    {
+      "file": "clinical_note.docx",
+      "line": 21,
+      "quote": "Plan: MRI lumbar spine without contrast (CPT 72148)."
+    }
+  ],
+  "icd10_codes": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 11,
+      "quote": "Diagnosis: M43.16 Spondylolisthesis, lumbar region"
+    },
+    {
+      "file": "clinical_note.docx",
+      "line": 19,
+      "quote": "Assessment: M43.16 Spondylolisthesis, lumbar region."
+    }
+  ],
+  "member_dob": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 7,
+      "quote": "Date of birth: 12/21/1958   Sex: F"
+    },
+    {
+      "file": "clinical_note.docx",
+      "line": 3,
+      "quote": "Patient: Kayla Cantu   DOB: 12/21/1958"
+    }
+  ],
+  "member_id": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Insurance: CRHP Medicare Advantage   Member ID: CRH612356902"
+    },
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 4,
+      "quote": "Member ID: CRH612356902"
+    }
+  ],
+  "member_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Patient: Kayla Cantu"
+    },
+    {
+      "file": "clinical_note.docx",
+      "line": 3,
+      "quote": "Patient: Kayla Cantu   DOB: 12/21/1958"
+    },
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 3,
+      "quote": "Member: Kayla Cantu"
+    }
+  ],
+  "new_neuro_findings": [
+    {
+      "file": "clinical_note.docx",
+      "line": 17,
+      "quote": "New neurologic findings since prior evaluation: none."
+    }
+  ],
+  "order_date": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 5,
+      "quote": "Date of order: 11/29/2026"
+    }
+  ],
+  "order_signed": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 15,
+      "quote": "Signature: /s/ Tracy Parsons, DO   Signed 11/29/2026"
+    }
+  ],
+  "ordering_provider_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 14,
+      "quote": "Ordering provider: Tracy Parsons, DO   NPI: 9026115110"
+    }
+  ],
+  "ordering_provider_npi": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 14,
+      "quote": "Ordering provider: Tracy Parsons, DO   NPI: 9026115110"
+    }
+  ],
+  "plan_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Insurance: CRHP Medicare Advantage   Member ID: CRH612356902"
+    },
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 2,
+      "quote": "CRHP Medicare Advantage"
+    }
+  ],
+  "plan_type": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan type: Medicare Advantage"
+    }
+  ],
+  "planned_service_date": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 12,
+      "quote": "Requested date of service: 12/24/2026"
+    }
+  ],
+  "prior_lumbar_mri_date": [
+    {
+      "file": "clinical_note.docx",
+      "line": 10,
+      "quote": "Prior imaging: MRI lumbar spine on 02/28/2026."
+    }
+  ],
+  "red_flags": [
+    {
+      "file": "clinical_note.docx",
+      "line": 16,
+      "quote": "Red flags: none identified."
+    }
+  ],
+  "surgery_planned": [
+    {
+      "file": "clinical_note.docx",
+      "line": 22,
+      "quote": "Surgery: planned; MRI needed for surgical planning."
+    }
+  ],
+  "symptoms_persist": [
+    {
+      "file": "clinical_note.docx",
+      "line": 9,
+      "quote": "Symptoms persist despite conservative care; radicular pain unchanged."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 23,
+      "quote": "Patient attended 13 of 13 scheduled visits. Little change in pain; function slightly"
+    }
+  ],
+  "therapy_end_date": [
+    {
+      "file": "clinical_note.docx",
+      "line": 8,
+      "quote": "Conservative care: completed physical therapy at Lake Cindy Physical Therapy from 08/24/2026 to 10/31/2026 (13 visits)."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan of care: physical therapy, 08/24/2026 to 10/31/2026"
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 20,
+      "quote": "Visit 13   10/31/2026   Discharge visit"
+    }
+  ],
+  "therapy_start_date": [
+    {
+      "file": "clinical_note.docx",
+      "line": 8,
+      "quote": "Conservative care: completed physical therapy at Lake Cindy Physical Therapy from 08/24/2026 to 10/31/2026 (13 visits)."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan of care: physical therapy, 08/24/2026 to 10/31/2026"
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Visit 1   08/24/2026   Initial evaluation"
+    }
+  ],
+  "therapy_visit_count": [
+    {
+      "file": "clinical_note.docx",
+      "line": 8,
+      "quote": "Conservative care: completed physical therapy at Lake Cindy Physical Therapy from 08/24/2026 to 10/31/2026 (13 visits)."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 21,
+      "quote": "Total visits attended: 13"
+    }
+  ]
+}

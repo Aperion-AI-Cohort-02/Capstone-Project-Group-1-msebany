@@ -35,6 +35,24 @@ pytest
 Changes to `schemas.py` or the policy's clause IDs affect every area, so agree on them
 as a team first.
 
+## Evaluation cases
+
+`data/cases/` holds 40 cases: `case_001` is hand-written; `case_002`..`case_040` are
+generated label first by `priorauth.generator` (15 complete, 10 red-flag, 10 missing
+documents, 5 conflicting therapy dates; 5 contain prompt injections; 15 dev, 25 test).
+Each case folder has:
+
+- `gold.json`: the true facts, criterion statuses and route (never shown to the agents)
+- `documents/`: what the clinic sends; the only folder the intake tool reads
+- `sources.json`: where each fact was written (file, page, line)
+- `clean/`: clean copies of the ~40% of files that are scanned or faxed (image-only
+  PDFs in `documents/`), for checking OCR; never read by intake
+
+Rebuild with `python -m priorauth.generator.build --force` (seed 2026 by default; the
+same seed gives the same cases). `tests/test_cases.py` runs the rules engine over every
+case and fails on any disagreement with gold. Patient details come from Faker rather
+than Synthea: the scenarios need prior-authorization situations Synthea does not model.
+
 ## Data and licenses
 
 All data is synthetic or public. Cedar Ridge Health Plan and CRHP-RAD-014 are fictional.

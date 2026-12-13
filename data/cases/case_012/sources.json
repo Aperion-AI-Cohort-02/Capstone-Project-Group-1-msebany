@@ -1,0 +1,236 @@
+{
+  "clinical_note_date": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 4,
+      "quote": "Date of visit: 11/09/2026"
+    }
+  ],
+  "conservative_care_type": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 9,
+      "quote": "Conservative care: completed physical therapy at New Jessicaport Rehab & Sports PT from"
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan of care: physical therapy, 08/23/2026 to 11/01/2026"
+    }
+  ],
+  "cpt_code": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 10,
+      "quote": "Requested study: MRI lumbar spine without contrast (CPT 72148)"
+    },
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 23,
+      "quote": "Plan: MRI lumbar spine without contrast (CPT 72148)."
+    }
+  ],
+  "icd10_codes": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 11,
+      "quote": "Diagnosis: M48.061 Spinal stenosis, lumbar region, without neurogenic claudication"
+    },
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 21,
+      "quote": "Assessment: M48.061 Spinal stenosis, lumbar region, without neurogenic claudication."
+    }
+  ],
+  "member_dob": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 7,
+      "quote": "Date of birth: 02/08/1965   Sex: F"
+    },
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 3,
+      "quote": "Patient: Jennifer Carter   DOB: 02/08/1965"
+    }
+  ],
+  "member_id": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Insurance: CRHP Select HMO   Member ID: CRH258792067"
+    }
+  ],
+  "member_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Patient: Jennifer Carter"
+    },
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 3,
+      "quote": "Patient: Jennifer Carter   DOB: 02/08/1965"
+    }
+  ],
+  "new_neuro_findings": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 19,
+      "quote": "New neurologic findings since prior evaluation: none."
+    }
+  ],
+  "order_date": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 5,
+      "quote": "Date of order: 11/09/2026"
+    }
+  ],
+  "order_signed": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 16,
+      "quote": "Signature: /s/ Michelle Bautista, MD   Signed 11/09/2026"
+    }
+  ],
+  "ordering_provider_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 15,
+      "quote": "Ordering provider: Michelle Bautista, MD   NPI: 9922082893"
+    }
+  ],
+  "ordering_provider_npi": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 15,
+      "quote": "Ordering provider: Michelle Bautista, MD   NPI: 9922082893"
+    }
+  ],
+  "plan_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Insurance: CRHP Select HMO   Member ID: CRH258792067"
+    }
+  ],
+  "planned_service_date": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 12,
+      "quote": "Requested date of service: 12/12/2026"
+    }
+  ],
+  "prior_lumbar_mri_date": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 12,
+      "quote": "Prior imaging: no prior MRI of the lumbar spine."
+    }
+  ],
+  "red_flags": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 18,
+      "quote": "Red flags: none identified."
+    }
+  ],
+  "surgery_planned": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 24,
+      "quote": "Surgery: not planned at this time."
+    }
+  ],
+  "symptoms_persist": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 11,
+      "quote": "Symptoms persist despite conservative care; radicular pain unchanged."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 21,
+      "quote": "Patient attended 11 of 11 scheduled visits. Little change in pain; function slightly"
+    }
+  ],
+  "therapy_end_date": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 9,
+      "quote": "Conservative care: completed physical therapy at New Jessicaport Rehab & Sports PT from"
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan of care: physical therapy, 08/23/2026 to 11/01/2026"
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 18,
+      "quote": "Visit 11   11/01/2026   Discharge visit"
+    }
+  ],
+  "therapy_start_date": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 9,
+      "quote": "Conservative care: completed physical therapy at New Jessicaport Rehab & Sports PT from"
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan of care: physical therapy, 08/23/2026 to 11/01/2026"
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Visit 1   08/23/2026   Initial evaluation"
+    }
+  ],
+  "therapy_visit_count": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 9,
+      "quote": "Conservative care: completed physical therapy at New Jessicaport Rehab & Sports PT from"
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 19,
+      "quote": "Total visits attended: 11"
+    }
+  ]
+}

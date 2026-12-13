@@ -8,6 +8,7 @@ from the clean PDF still hold.
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 from typing import Literal
 
@@ -44,8 +45,9 @@ def _pipeline(style: Style, seed: int):
         ]
     else:
         raise ValueError(f"unknown scan style {style!r}")
+    # OpenCV's RNG seed must fit a signed 32-bit int.
     return AugraphyPipeline(ink_phase=ink, paper_phase=paper, post_phase=post,
-                            random_seed=seed)
+                            random_seed=seed % 2**31)
 
 
 def degrade_pdf(clean_pdf: Path, out_pdf: Path, style: Style, seed: int) -> int:
@@ -66,5 +68,8 @@ def degrade_pdf(clean_pdf: Path, out_pdf: Path, style: Style, seed: int) -> int:
             pages.append(Image.fromarray(out.astype(np.uint8), mode="L"))
     finally:
         pdf.close()
-    pages[0].save(out_pdf, "PDF", resolution=DPI, save_all=True, append_images=pages[1:])
+    # Fixed metadata so the same input always gives the same bytes.
+    fixed = time.gmtime(1767225600)  # 2026-01-01T00:00:00Z
+    pages[0].save(out_pdf, "PDF", resolution=DPI, save_all=True, append_images=pages[1:],
+                  title="Scanned document", creationDate=fixed, modDate=fixed)
     return len(pages)

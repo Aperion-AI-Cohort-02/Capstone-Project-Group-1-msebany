@@ -1,0 +1,74 @@
+{
+  "case_id": "case_035",
+  "category": "red_flag",
+  "split": "test",
+  "has_prompt_injection": false,
+  "as_of": "2026-12-03",
+  "facts": {
+    "member_id": "CRH350127605",
+    "member_name": "John Diaz",
+    "member_dob": "1963-07-10",
+    "plan_name": "CRHP Select HMO",
+    "plan_type": "commercial",
+    "coverage_start": "2026-01-01",
+    "coverage_end": "2026-12-31",
+    "cpt_code": "72148",
+    "ordering_provider_name": "Michael Landry, MD",
+    "ordering_provider_npi": "2192885806",
+    "order_signed": true,
+    "order_date": "2026-11-21",
+    "planned_service_date": "2026-12-19",
+    "icd10_codes": [
+      "M48.061"
+    ],
+    "clinical_note_date": "2026-11-21",
+    "conservative_care_type": null,
+    "therapy_start_date": null,
+    "therapy_end_date": null,
+    "therapy_visit_count": null,
+    "symptoms_persist": null,
+    "red_flags": [
+      "cauda_equina"
+    ],
+    "prior_lumbar_mri_date": null,
+    "new_neuro_findings": false,
+    "surgery_planned": false
+  },
+  "document_types": {
+    "referral_order.pdf": "referral_order",
+    "clinical_note.pdf": "clinical_note",
+    "insurance_card.png": "insurance_card"
+  },
+  "criteria": {
+    "C1": "met",
+    "C2": "met",
+    "C3": "met",
+    "C4": "exception_applies",
+    "C5": "met",
+    "C6": "met",
+    "C7": "met"
+  },
+  "missing_documents": [],
+  "route": "expedited",
+  "details": {
+    "clinic_name": "Cobb Family Medicine",
+    "clinic_address": "50127 Brown Crest Apt. 192, Annatown, OR 97336",
+    "clinic_phone": "(971) 555-0147",
+    "clinic_fax": "(971) 555-0166",
+    "imaging_center": "Lake Jamesshire Imaging Center",
+    "member_sex": "M",
+    "group_number": "GRP-92420",
+    "pain_score": "9/10",
+    "symptom_onset": "2026-11-05",
+    "history": "63-year-old man with low back pain with heaviness in both legs when walking more than two blocks, relieved by sitting since November after yard work.",
+    "exam_findings": [
+      "Lumbar extension reproduces leg symptoms.",
+      "Distal pulses intact.",
+      "Strength 5/5 in both lower extremities."
+    ],
+    "assessment": "Lumbar spinal stenosis with neurogenic symptoms with red-flag findings; MRI needed without delay.",
+    "scanned_files": {
+      "clinical_note.pdf": "scan"
+    }
+  }
+}

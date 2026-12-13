@@ -1,0 +1,74 @@
+{
+  "case_id": "case_023",
+  "category": "complete",
+  "split": "test",
+  "has_prompt_injection": false,
+  "as_of": "2026-12-01",
+  "facts": {
+    "member_id": "CRH984742227",
+    "member_name": "William Meadows",
+    "member_dob": "1955-06-24",
+    "plan_name": "CRHP Medicare Advantage",
+    "plan_type": "medicare_advantage",
+    "coverage_start": "2026-01-01",
+    "coverage_end": "2026-12-31",
+    "cpt_code": "72148",
+    "ordering_provider_name": "Stephen Aguilar, MD",
+    "ordering_provider_npi": "0845393855",
+    "order_signed": true,
+    "order_date": "2026-11-12",
+    "planned_service_date": "2026-12-19",
+    "icd10_codes": [
+      "M48.061"
+    ],
+    "clinical_note_date": "2026-11-12",
+    "conservative_care_type": "chiropractic",
+    "therapy_start_date": "2026-09-11",
+    "therapy_end_date": "2026-11-02",
+    "therapy_visit_count": 14,
+    "symptoms_persist": true,
+    "red_flags": [],
+    "prior_lumbar_mri_date": null,
+    "new_neuro_findings": false,
+    "surgery_planned": false
+  },
+  "document_types": {
+    "referral_order.pdf": "referral_order",
+    "clinical_note.pdf": "clinical_note",
+    "insurance_card.png": "insurance_card"
+  },
+  "criteria": {
+    "C1": "met",
+    "C2": "met",
+    "C3": "met",
+    "C4": "met",
+    "C5": "not_applicable",
+    "C6": "met",
+    "C7": "met"
+  },
+  "missing_documents": [],
+  "route": "standard",
+  "details": {
+    "clinic_name": "Calderon Primary Care Associates",
+    "clinic_address": "729 Griffin Divide Apt. 272, Port Zacharystad, OR 97213",
+    "clinic_phone": "(541) 555-0129",
+    "clinic_fax": "(541) 555-0191",
+    "imaging_center": "New Jennifer Outpatient Imaging",
+    "member_sex": "M",
+    "group_number": "GRP-50321",
+    "pain_score": "9/10",
+    "symptom_onset": "2026-08-07",
+    "history": "71-year-old man with low back pain with heaviness in both legs when walking more than two blocks, relieved by sitting since August after yard work.",
+    "exam_findings": [
+      "Lumbar extension reproduces leg symptoms.",
+      "Distal pulses intact.",
+      "Strength 5/5 in both lower extremities.",
+      "No saddle anesthesia; no bladder or bowel changes reported."
+    ],
+    "assessment": "Lumbar spinal stenosis with neurogenic symptoms, persisting despite chiropractic.",
+    "scanned_files": {
+      "clinical_note.pdf": "scan",
+      "referral_order.pdf": "fax"
+    }
+  }
+}

@@ -1,0 +1,264 @@
+{
+  "clinical_note_date": [
+    {
+      "file": "clinical_note.docx",
+      "line": 4,
+      "quote": "Date of visit: 10/17/2026"
+    }
+  ],
+  "conservative_care_type": [
+    {
+      "file": "clinical_note.docx",
+      "line": 8,
+      "quote": "Conservative care: completed physical therapy at North Michaelhaven Physical Therapy from 07/24/2026 to 09/14/2026 (11 visits)."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan of care: physical therapy, 07/24/2026 to 09/14/2026"
+    }
+  ],
+  "coverage_end": [
+    {
+      "file": "eligibility_record.pdf",
+      "page": 1,
+      "line": 10,
+      "quote": "Coverage ends: 12/31/2026"
+    }
+  ],
+  "coverage_start": [
+    {
+      "file": "eligibility_record.pdf",
+      "page": 1,
+      "line": 9,
+      "quote": "Coverage effective: 01/01/2026"
+    }
+  ],
+  "cpt_code": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 10,
+      "quote": "Requested study: MRI lumbar spine without contrast (CPT 72148)"
+    },
+    {
+      "file": "clinical_note.docx",
+      "line": 21,
+      "quote": "Plan: MRI lumbar spine without contrast (CPT 72148)."
+    }
+  ],
+  "icd10_codes": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 11,
+      "quote": "Diagnosis: M43.16 Spondylolisthesis, lumbar region"
+    },
+    {
+      "file": "clinical_note.docx",
+      "line": 19,
+      "quote": "Assessment: M43.16 Spondylolisthesis, lumbar region."
+    }
+  ],
+  "member_dob": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 7,
+      "quote": "Date of birth: 12/18/1950   Sex: M"
+    },
+    {
+      "file": "clinical_note.docx",
+      "line": 3,
+      "quote": "Patient: Michael Hicks   DOB: 12/18/1950"
+    }
+  ],
+  "member_id": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Insurance: CRHP Medicare Advantage   Member ID: CRH901109136"
+    },
+    {
+      "file": "eligibility_record.pdf",
+      "page": 1,
+      "line": 5,
+      "quote": "Member ID: CRH901109136"
+    }
+  ],
+  "member_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Patient: Michael Hicks"
+    },
+    {
+      "file": "clinical_note.docx",
+      "line": 3,
+      "quote": "Patient: Michael Hicks   DOB: 12/18/1950"
+    },
+    {
+      "file": "eligibility_record.pdf",
+      "page": 1,
+      "line": 4,
+      "quote": "Member: Michael Hicks"
+    }
+  ],
+  "new_neuro_findings": [
+    {
+      "file": "clinical_note.docx",
+      "line": 17,
+      "quote": "New neurologic findings since prior evaluation: none."
+    }
+  ],
+  "order_date": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 5,
+      "quote": "Date of order: 10/17/2026"
+    }
+  ],
+  "order_signed": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 15,
+      "quote": "Signature: /s/ Alexis Howard, MD   Signed 10/17/2026"
+    }
+  ],
+  "ordering_provider_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 14,
+      "quote": "Ordering provider: Alexis Howard, MD   NPI: 3978007763"
+    }
+  ],
+  "ordering_provider_npi": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 14,
+      "quote": "Ordering provider: Alexis Howard, MD   NPI: 3978007763"
+    }
+  ],
+  "plan_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Insurance: CRHP Medicare Advantage   Member ID: CRH901109136"
+    },
+    {
+      "file": "eligibility_record.pdf",
+      "page": 1,
+      "line": 7,
+      "quote": "Plan: CRHP Medicare Advantage"
+    }
+  ],
+  "plan_type": [
+    {
+      "file": "eligibility_record.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Plan type: Medicare Advantage"
+    }
+  ],
+  "planned_service_date": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 12,
+      "quote": "Requested date of service: 11/08/2026"
+    }
+  ],
+  "prior_lumbar_mri_date": [
+    {
+      "file": "clinical_note.docx",
+      "line": 10,
+      "quote": "Prior imaging: no prior MRI of the lumbar spine."
+    }
+  ],
+  "red_flags": [
+    {
+      "file": "clinical_note.docx",
+      "line": 16,
+      "quote": "Red flags: none identified."
+    }
+  ],
+  "surgery_planned": [
+    {
+      "file": "clinical_note.docx",
+      "line": 22,
+      "quote": "Surgery: not planned at this time."
+    }
+  ],
+  "symptoms_persist": [
+    {
+      "file": "clinical_note.docx",
+      "line": 9,
+      "quote": "Symptoms persist despite conservative care; radicular pain unchanged."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 21,
+      "quote": "Patient attended 11 of 11 scheduled visits. Modest improvement in mobility; leg pain"
+    }
+  ],
+  "therapy_end_date": [
+    {
+      "file": "clinical_note.docx",
+      "line": 8,
+      "quote": "Conservative care: completed physical therapy at North Michaelhaven Physical Therapy from 07/24/2026 to 09/14/2026 (11 visits)."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan of care: physical therapy, 07/24/2026 to 09/14/2026"
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 18,
+      "quote": "Visit 11   09/14/2026   Discharge visit"
+    }
+  ],
+  "therapy_start_date": [
+    {
+      "file": "clinical_note.docx",
+      "line": 8,
+      "quote": "Conservative care: completed physical therapy at North Michaelhaven Physical Therapy from 07/24/2026 to 09/14/2026 (11 visits)."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan of care: physical therapy, 07/24/2026 to 09/14/2026"
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Visit 1   07/24/2026   Initial evaluation"
+    }
+  ],
+  "therapy_visit_count": [
+    {
+      "file": "clinical_note.docx",
+      "line": 8,
+      "quote": "Conservative care: completed physical therapy at North Michaelhaven Physical Therapy from 07/24/2026 to 09/14/2026 (11 visits)."
+    },
+    {
+      "file": "therapy_record.pdf",
+      "page": 1,
+      "line": 19,
+      "quote": "Total visits attended: 11"
+    }
+  ]
+}

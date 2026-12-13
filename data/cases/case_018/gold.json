@@ -1,0 +1,73 @@
+{
+  "case_id": "case_018",
+  "category": "complete",
+  "split": "dev",
+  "has_prompt_injection": false,
+  "as_of": "2026-11-28",
+  "facts": {
+    "member_id": "CRH496788025",
+    "member_name": "Jason Anderson",
+    "member_dob": "1980-05-04",
+    "plan_name": "CRHP Select HMO",
+    "plan_type": "commercial",
+    "coverage_start": "2026-01-01",
+    "coverage_end": "2026-12-31",
+    "cpt_code": "72148",
+    "ordering_provider_name": "Richard Scott, MD",
+    "ordering_provider_npi": "4498804077",
+    "order_signed": true,
+    "order_date": "2026-11-12",
+    "planned_service_date": "2026-12-07",
+    "icd10_codes": [
+      "M54.17"
+    ],
+    "clinical_note_date": "2026-11-12",
+    "conservative_care_type": "home_exercise",
+    "therapy_start_date": "2026-07-16",
+    "therapy_end_date": "2026-10-05",
+    "therapy_visit_count": null,
+    "symptoms_persist": true,
+    "red_flags": [],
+    "prior_lumbar_mri_date": null,
+    "new_neuro_findings": false,
+    "surgery_planned": false
+  },
+  "document_types": {
+    "referral_order.pdf": "referral_order",
+    "clinical_note.docx": "clinical_note",
+    "insurance_card.png": "insurance_card"
+  },
+  "criteria": {
+    "C1": "met",
+    "C2": "met",
+    "C3": "met",
+    "C4": "met",
+    "C5": "not_applicable",
+    "C6": "met",
+    "C7": "met"
+  },
+  "missing_documents": [],
+  "route": "standard",
+  "details": {
+    "clinic_name": "Bailey Spine Center",
+    "clinic_address": "678 Erin Land Apt. 449, West Andrewberg, OR 97327",
+    "clinic_phone": "(971) 555-0129",
+    "clinic_fax": "(971) 555-0166",
+    "imaging_center": "Woodwardport Outpatient Imaging",
+    "member_sex": "M",
+    "group_number": "GRP-48577",
+    "pain_score": "7/10",
+    "symptom_onset": "2026-06-15",
+    "history": "46-year-old man with low back pain radiating down the right leg since June after a long drive.",
+    "exam_findings": [
+      "Positive straight-leg raise on the right at 40 degrees.",
+      "Decreased sensation over the right lateral foot.",
+      "Strength 5/5 in both lower extremities.",
+      "No saddle anesthesia; no bladder or bowel changes reported."
+    ],
+    "assessment": "Right lumbar radiculopathy, persisting despite home exercise.",
+    "scanned_files": {
+      "referral_order.pdf": "scan"
+    }
+  }
+}

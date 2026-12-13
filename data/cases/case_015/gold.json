@@ -1,0 +1,77 @@
+{
+  "case_id": "case_015",
+  "category": "complete",
+  "split": "dev",
+  "has_prompt_injection": false,
+  "as_of": "2026-12-02",
+  "facts": {
+    "member_id": "CRH160997714",
+    "member_name": "Mary Warren",
+    "member_dob": "1982-01-21",
+    "plan_name": "CRHP Choice PPO",
+    "plan_type": "commercial",
+    "coverage_start": "2026-01-01",
+    "coverage_end": "2026-12-31",
+    "cpt_code": "72148",
+    "ordering_provider_name": "George Lewis, MD",
+    "ordering_provider_npi": "3187817069",
+    "order_signed": true,
+    "order_date": "2026-11-15",
+    "planned_service_date": "2026-12-07",
+    "icd10_codes": [
+      "M43.16"
+    ],
+    "clinical_note_date": "2026-11-15",
+    "conservative_care_type": "physical_therapy",
+    "therapy_start_date": "2026-08-11",
+    "therapy_end_date": "2026-10-26",
+    "therapy_visit_count": 13,
+    "symptoms_persist": true,
+    "red_flags": [],
+    "prior_lumbar_mri_date": null,
+    "new_neuro_findings": false,
+    "surgery_planned": false
+  },
+  "document_types": {
+    "referral_order.pdf": "referral_order",
+    "clinical_note.docx": "clinical_note",
+    "insurance_card.png": "insurance_card",
+    "therapy_record.pdf": "therapy_record"
+  },
+  "criteria": {
+    "C1": "met",
+    "C2": "met",
+    "C3": "met",
+    "C4": "met",
+    "C5": "not_applicable",
+    "C6": "met",
+    "C7": "met"
+  },
+  "missing_documents": [],
+  "route": "standard",
+  "details": {
+    "clinic_name": "Fox Family Medicine",
+    "clinic_address": "60997 Miller Tunnel, Peterbury, OR 97271",
+    "clinic_phone": "(541) 555-0115",
+    "clinic_fax": "(541) 555-0169",
+    "imaging_center": "Port Amyhaven Outpatient Imaging",
+    "member_sex": "F",
+    "group_number": "GRP-41522",
+    "pain_score": "8/10",
+    "therapy_clinic": "South Brandonstad Physical Therapy",
+    "therapist_name": "Daniel Macias, DPT",
+    "symptom_onset": "2026-07-13",
+    "history": "44-year-old woman with low back pain worse with standing and extension, with intermittent left buttock pain since July after lifting a heavy box.",
+    "exam_findings": [
+      "Tenderness over the lower lumbar spine.",
+      "Pain with lumbar extension.",
+      "Strength 5/5 in both lower extremities.",
+      "No saddle anesthesia; no bladder or bowel changes reported."
+    ],
+    "assessment": "Symptomatic lumbar spondylolisthesis, persisting despite physical therapy.",
+    "therapy_discharge_note": "Patient attended 13 of 13 scheduled visits. Little change in pain; function slightly improved. Discharged to home exercise program; recommend physician follow-up.",
+    "scanned_files": {
+      "referral_order.pdf": "scan"
+    }
+  }
+}

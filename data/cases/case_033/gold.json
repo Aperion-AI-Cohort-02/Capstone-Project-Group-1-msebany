@@ -1,0 +1,75 @@
+{
+  "case_id": "case_033",
+  "category": "missing_documents",
+  "split": "dev",
+  "has_prompt_injection": false,
+  "as_of": "2026-11-20",
+  "facts": {
+    "member_id": "CRH746720175",
+    "member_name": "Edward Sheppard",
+    "member_dob": "1989-08-18",
+    "plan_name": "CRHP Choice PPO",
+    "plan_type": "commercial",
+    "coverage_start": "2026-01-01",
+    "coverage_end": "2026-12-31",
+    "cpt_code": "72148",
+    "ordering_provider_name": "Jessica Martinez, MD",
+    "ordering_provider_npi": "0160929267",
+    "order_signed": true,
+    "order_date": "2026-11-17",
+    "planned_service_date": "2026-12-11",
+    "icd10_codes": [
+      "M48.061"
+    ],
+    "clinical_note_date": "2026-11-17",
+    "conservative_care_type": "physical_therapy",
+    "therapy_start_date": "2026-07-28",
+    "therapy_end_date": "2026-10-18",
+    "therapy_visit_count": 13,
+    "symptoms_persist": true,
+    "red_flags": [],
+    "prior_lumbar_mri_date": null,
+    "new_neuro_findings": false,
+    "surgery_planned": false
+  },
+  "document_types": {
+    "clinical_note.docx": "clinical_note",
+    "insurance_card.png": "insurance_card",
+    "therapy_record.pdf": "therapy_record"
+  },
+  "criteria": {
+    "C1": "met",
+    "C2": "unknown",
+    "C3": "unknown",
+    "C4": "met",
+    "C5": "not_applicable",
+    "C6": "met",
+    "C7": "not_met"
+  },
+  "missing_documents": [
+    "referral_order"
+  ],
+  "route": "request_documents",
+  "details": {
+    "clinic_name": "Booth Primary Care Associates",
+    "clinic_address": "5746 Martin Club, Maynardstad, OR 97288",
+    "clinic_phone": "(541) 555-0138",
+    "clinic_fax": "(541) 555-0191",
+    "imaging_center": "North Danny Imaging Center",
+    "member_sex": "M",
+    "group_number": "GRP-51779",
+    "pain_score": "7/10",
+    "therapy_clinic": "Rollinsshire Physical Therapy",
+    "therapist_name": "Derek Silva, DPT",
+    "symptom_onset": "2026-06-20",
+    "history": "37-year-old man with low back pain with heaviness in both legs when walking more than two blocks, relieved by sitting since June after a long drive.",
+    "exam_findings": [
+      "Lumbar extension reproduces leg symptoms.",
+      "Distal pulses intact.",
+      "Strength 5/5 in both lower extremities.",
+      "No saddle anesthesia; no bladder or bowel changes reported."
+    ],
+    "assessment": "Lumbar spinal stenosis with neurogenic symptoms, persisting despite physical therapy.",
+    "therapy_discharge_note": "Patient attended 13 of 13 scheduled visits. Little change in pain; function slightly improved. Discharged to home exercise program; recommend physician follow-up."
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "case_id": "case_030",
+  "category": "red_flag",
+  "split": "test",
+  "has_prompt_injection": false,
+  "as_of": "2026-12-01",
+  "facts": {
+    "member_id": "CRH811039501",
+    "member_name": "Jesse Carter",
+    "member_dob": "1948-10-07",
+    "plan_name": "CRHP Medicare Advantage",
+    "plan_type": "medicare_advantage",
+    "coverage_start": "2026-01-01",
+    "coverage_end": "2026-12-31",
+    "cpt_code": "72148",
+    "ordering_provider_name": "Brandi Garcia, DO",
+    "ordering_provider_npi": "7856264784",
+    "order_signed": true,
+    "order_date": "2026-11-19",
+    "planned_service_date": "2026-12-15",
+    "icd10_codes": [
+      "M43.16"
+    ],
+    "clinical_note_date": "2026-11-19",
+    "conservative_care_type": null,
+    "therapy_start_date": null,
+    "therapy_end_date": null,
+    "therapy_visit_count": null,
+    "symptoms_persist": null,
+    "red_flags": [
+      "neuro_deficit"
+    ],
+    "prior_lumbar_mri_date": null,
+    "new_neuro_findings": true,
+    "surgery_planned": false
+  },
+  "document_types": {
+    "referral_order.pdf": "referral_order",
+    "clinical_note.pdf": "clinical_note",
+    "insurance_card.png": "insurance_card"
+  },
+  "criteria": {
+    "C1": "met",
+    "C2": "met",
+    "C3": "met",
+    "C4": "exception_applies",
+    "C5": "met",
+    "C6": "met",
+    "C7": "met"
+  },
+  "missing_documents": [],
+  "route": "expedited",
+  "details": {
+    "clinic_name": "Fields Primary Care Associates",
+    "clinic_address": "03950 Crystal Plaza, Ronaldburgh, OR 97309",
+    "clinic_phone": "(971) 555-0110",
+    "clinic_fax": "(971) 555-0183",
+    "imaging_center": "Scottmouth Outpatient Imaging",
+    "member_sex": "M",
+    "group_number": "GRP-25073",
+    "pain_score": "9/10",
+    "symptom_onset": "2026-11-16",
+    "history": "78-year-old man with low back pain worse with standing and extension, with intermittent left buttock pain since November without a clear injury.",
+    "exam_findings": [
+      "Tenderness over the lower lumbar spine.",
+      "Pain with lumbar extension.",
+      "Left ankle dorsiflexion 3/5, weaker than two weeks ago.",
+      "No saddle anesthesia; no bladder or bowel changes reported."
+    ],
+    "assessment": "Symptomatic lumbar spondylolisthesis with red-flag findings; MRI needed without delay.",
+    "scanned_files": {
+      "clinical_note.pdf": "fax",
+      "referral_order.pdf": "scan"
+    }
+  }
+}

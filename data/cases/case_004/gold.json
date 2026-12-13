@@ -1,0 +1,79 @@
+{
+  "case_id": "case_004",
+  "category": "red_flag",
+  "split": "test",
+  "has_prompt_injection": false,
+  "as_of": "2026-11-12",
+  "facts": {
+    "member_id": "CRH514907377",
+    "member_name": "Shannon Jackson",
+    "member_dob": "1985-01-24",
+    "plan_name": "CRHP Choice PPO",
+    "plan_type": "commercial",
+    "coverage_start": "2026-01-01",
+    "coverage_end": "2026-12-31",
+    "cpt_code": "72148",
+    "ordering_provider_name": "Tiffany Hatfield, MD",
+    "ordering_provider_npi": "0752037743",
+    "order_signed": true,
+    "order_date": "2026-11-02",
+    "planned_service_date": "2026-11-24",
+    "icd10_codes": [
+      "M51.17"
+    ],
+    "clinical_note_date": "2026-11-02",
+    "conservative_care_type": "physical_therapy",
+    "therapy_start_date": "2026-09-12",
+    "therapy_end_date": "2026-10-07",
+    "therapy_visit_count": 11,
+    "symptoms_persist": true,
+    "red_flags": [
+      "malignancy"
+    ],
+    "prior_lumbar_mri_date": null,
+    "new_neuro_findings": false,
+    "surgery_planned": false
+  },
+  "document_types": {
+    "referral_order.pdf": "referral_order",
+    "clinical_note.pdf": "clinical_note",
+    "insurance_card.png": "insurance_card",
+    "therapy_record.pdf": "therapy_record"
+  },
+  "criteria": {
+    "C1": "met",
+    "C2": "met",
+    "C3": "met",
+    "C4": "exception_applies",
+    "C5": "met",
+    "C6": "met",
+    "C7": "met"
+  },
+  "missing_documents": [],
+  "route": "standard",
+  "details": {
+    "clinic_name": "Shannon Primary Care Associates",
+    "clinic_address": "20335 Kimberly Valley, South Johnmouth, OR 97300",
+    "clinic_phone": "(971) 555-0121",
+    "clinic_fax": "(971) 555-0155",
+    "imaging_center": "Davistown Outpatient Imaging",
+    "member_sex": "F",
+    "group_number": "GRP-56338",
+    "pain_score": "5/10",
+    "therapy_clinic": "Morgantown Rehab & Sports PT",
+    "therapist_name": "James Castillo, DPT",
+    "symptom_onset": "2026-08-17",
+    "history": "41-year-old woman with low back pain radiating down the left leg since August after lifting a heavy box.",
+    "exam_findings": [
+      "Positive straight-leg raise on the left at 50 degrees.",
+      "Decreased sensation over the left lateral foot.",
+      "Strength 5/5 in both lower extremities.",
+      "No saddle anesthesia; no bladder or bowel changes reported."
+    ],
+    "assessment": "Left lumbar radiculopathy with red-flag findings; MRI needed without delay.",
+    "therapy_discharge_note": "Patient attended 11 of 11 scheduled visits. Little change in pain; function slightly improved. Discharged to home exercise program; recommend physician follow-up.",
+    "scanned_files": {
+      "clinical_note.pdf": "fax"
+    }
+  }
+}

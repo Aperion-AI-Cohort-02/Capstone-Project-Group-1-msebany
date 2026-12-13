@@ -1,0 +1,78 @@
+{
+  "case_id": "case_031",
+  "category": "missing_documents",
+  "split": "test",
+  "has_prompt_injection": false,
+  "as_of": "2026-11-23",
+  "facts": {
+    "member_id": "CRH525606920",
+    "member_name": "Gloria Foster",
+    "member_dob": "1972-09-30",
+    "plan_name": "CRHP Select HMO",
+    "plan_type": "commercial",
+    "coverage_start": "2026-01-01",
+    "coverage_end": "2026-12-31",
+    "cpt_code": "72148",
+    "ordering_provider_name": "Leslie Holmes, MD",
+    "ordering_provider_npi": "0828674586",
+    "order_signed": true,
+    "order_date": "2026-11-17",
+    "planned_service_date": "2026-12-10",
+    "icd10_codes": [
+      "M43.16"
+    ],
+    "clinical_note_date": "2026-11-17",
+    "conservative_care_type": "physical_therapy",
+    "therapy_start_date": "2026-09-04",
+    "therapy_end_date": "2026-11-07",
+    "therapy_visit_count": 12,
+    "symptoms_persist": true,
+    "red_flags": [],
+    "prior_lumbar_mri_date": null,
+    "new_neuro_findings": false,
+    "surgery_planned": false
+  },
+  "document_types": {
+    "clinical_note.pdf": "clinical_note",
+    "insurance_card.png": "insurance_card",
+    "therapy_record.pdf": "therapy_record"
+  },
+  "criteria": {
+    "C1": "met",
+    "C2": "unknown",
+    "C3": "unknown",
+    "C4": "met",
+    "C5": "not_applicable",
+    "C6": "met",
+    "C7": "not_met"
+  },
+  "missing_documents": [
+    "referral_order"
+  ],
+  "route": "request_documents",
+  "details": {
+    "clinic_name": "Contreras Family Medicine",
+    "clinic_address": "2560 Austin Divide, East Tamaraton, OR 97286",
+    "clinic_phone": "(971) 555-0121",
+    "clinic_fax": "(971) 555-0174",
+    "imaging_center": "Port William Outpatient Imaging",
+    "member_sex": "F",
+    "group_number": "GRP-83506",
+    "pain_score": "6/10",
+    "therapy_clinic": "Henrystad Rehab & Sports PT",
+    "therapist_name": "Amy Norman, DPT",
+    "symptom_onset": "2026-08-05",
+    "history": "54-year-old woman with low back pain worse with standing and extension, with intermittent left buttock pain since August after lifting a heavy box.",
+    "exam_findings": [
+      "Tenderness over the lower lumbar spine.",
+      "Pain with lumbar extension.",
+      "Strength 5/5 in both lower extremities.",
+      "No saddle anesthesia; no bladder or bowel changes reported."
+    ],
+    "assessment": "Symptomatic lumbar spondylolisthesis, persisting despite physical therapy.",
+    "therapy_discharge_note": "Patient attended 12 of 12 scheduled visits. Pain persists at the same level. Discharged to home exercise program; recommend physician follow-up.",
+    "scanned_files": {
+      "clinical_note.pdf": "fax"
+    }
+  }
+}

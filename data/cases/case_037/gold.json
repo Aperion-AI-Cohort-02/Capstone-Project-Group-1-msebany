@@ -1,0 +1,81 @@
+{
+  "case_id": "case_037",
+  "category": "conflicting_dates",
+  "split": "dev",
+  "has_prompt_injection": false,
+  "as_of": "2026-11-26",
+  "facts": {
+    "member_id": "CRH327100121",
+    "member_name": "Patricia Bright",
+    "member_dob": "1961-11-18",
+    "plan_name": "CRHP Medicare Advantage",
+    "plan_type": "medicare_advantage",
+    "coverage_start": "2026-01-01",
+    "coverage_end": "2026-12-31",
+    "cpt_code": "72148",
+    "ordering_provider_name": "Amy Reeves, DO",
+    "ordering_provider_npi": "3944343888",
+    "order_signed": true,
+    "order_date": "2026-11-08",
+    "planned_service_date": "2026-12-16",
+    "icd10_codes": [
+      "M54.17"
+    ],
+    "clinical_note_date": "2026-11-08",
+    "conservative_care_type": "physical_therapy",
+    "therapy_start_date": "2026-09-04",
+    "therapy_end_date": "2026-10-19",
+    "therapy_visit_count": 10,
+    "symptoms_persist": true,
+    "red_flags": [],
+    "prior_lumbar_mri_date": null,
+    "new_neuro_findings": false,
+    "surgery_planned": false
+  },
+  "document_types": {
+    "referral_order.pdf": "referral_order",
+    "clinical_note.docx": "clinical_note",
+    "insurance_card.png": "insurance_card",
+    "therapy_record.pdf": "therapy_record"
+  },
+  "criteria": {
+    "C1": "met",
+    "C2": "met",
+    "C3": "met",
+    "C4": "met",
+    "C5": "not_applicable",
+    "C6": "met",
+    "C7": "met"
+  },
+  "missing_documents": [],
+  "route": "standard",
+  "details": {
+    "clinic_name": "Graham Family Medicine",
+    "clinic_address": "27100 Eric Plains Apt. 944, West Jamie, OR 97400",
+    "clinic_phone": "(971) 555-0147",
+    "clinic_fax": "(971) 555-0162",
+    "imaging_center": "New Eric Outpatient Imaging",
+    "member_sex": "F",
+    "group_number": "GRP-70840",
+    "pain_score": "5/10",
+    "therapy_clinic": "North Steven Physical Therapy",
+    "therapist_name": "Anthony Donaldson, DPT",
+    "symptom_onset": "2026-07-27",
+    "note_overrides": {
+      "therapy_start_date": "2026-08-27",
+      "therapy_end_date": "2026-10-11"
+    },
+    "history": "65-year-old woman with low back pain radiating down the right leg since July without a clear injury.",
+    "exam_findings": [
+      "Positive straight-leg raise on the right at 50 degrees.",
+      "Decreased sensation over the right lateral foot.",
+      "Strength 5/5 in both lower extremities.",
+      "No saddle anesthesia; no bladder or bowel changes reported."
+    ],
+    "assessment": "Right lumbar radiculopathy, persisting despite physical therapy.",
+    "therapy_discharge_note": "Patient attended 10 of 10 scheduled visits. Pain persists at the same level. Discharged to home exercise program; recommend physician follow-up.",
+    "scanned_files": {
+      "referral_order.pdf": "fax"
+    }
+  }
+}

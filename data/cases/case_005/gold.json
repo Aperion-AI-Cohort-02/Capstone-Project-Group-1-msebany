@@ -1,0 +1,80 @@
+{
+  "case_id": "case_005",
+  "category": "red_flag",
+  "split": "dev",
+  "has_prompt_injection": false,
+  "as_of": "2026-11-10",
+  "facts": {
+    "member_id": "CRH713372152",
+    "member_name": "Carlos Beck",
+    "member_dob": "1985-08-28",
+    "plan_name": "CRHP Select HMO",
+    "plan_type": "commercial",
+    "coverage_start": "2026-01-01",
+    "coverage_end": "2026-12-31",
+    "cpt_code": "72148",
+    "ordering_provider_name": "Samantha Eaton, MD",
+    "ordering_provider_npi": "4502579020",
+    "order_signed": true,
+    "order_date": "2026-10-28",
+    "planned_service_date": "2026-11-25",
+    "icd10_codes": [
+      "M54.50"
+    ],
+    "clinical_note_date": "2026-10-28",
+    "conservative_care_type": "physical_therapy",
+    "therapy_start_date": "2026-09-14",
+    "therapy_end_date": "2026-10-11",
+    "therapy_visit_count": 11,
+    "symptoms_persist": true,
+    "red_flags": [
+      "fracture"
+    ],
+    "prior_lumbar_mri_date": null,
+    "new_neuro_findings": false,
+    "surgery_planned": false
+  },
+  "document_types": {
+    "referral_order.pdf": "referral_order",
+    "clinical_note.pdf": "clinical_note",
+    "insurance_card.png": "insurance_card",
+    "therapy_record.pdf": "therapy_record"
+  },
+  "criteria": {
+    "C1": "met",
+    "C2": "met",
+    "C3": "met",
+    "C4": "exception_applies",
+    "C5": "met",
+    "C6": "met",
+    "C7": "met"
+  },
+  "missing_documents": [],
+  "route": "standard",
+  "details": {
+    "clinic_name": "Murphy Primary Care Associates",
+    "clinic_address": "54371 James Overpass Apt. 152, West Sandra, OR 97275",
+    "clinic_phone": "(971) 555-0133",
+    "clinic_fax": "(971) 555-0167",
+    "imaging_center": "East Susanmouth Imaging Center",
+    "member_sex": "M",
+    "group_number": "GRP-17701",
+    "pain_score": "9/10",
+    "therapy_clinic": "East Joshuashire Rehab & Sports PT",
+    "therapist_name": "Michelle Hill, DPT",
+    "symptom_onset": "2026-08-12",
+    "history": "41-year-old man with low back pain without clear radiation since August after a long drive.",
+    "exam_findings": [
+      "Paraspinal tenderness in the lower lumbar region.",
+      "Strength 5/5 in both lower extremities.",
+      "No saddle anesthesia; no bladder or bowel changes reported."
+    ],
+    "assessment": "Low back pain with red-flag findings; MRI needed without delay.",
+    "therapy_discharge_note": "Patient attended 11 of 11 scheduled visits. Pain persists at the same level. Discharged to home exercise program; recommend physician follow-up.",
+    "scanned_files": {
+      "clinical_note.pdf": "scan",
+      "referral_order.pdf": "fax",
+      "therapy_record.pdf": "scan"
+    }
+  }
+}

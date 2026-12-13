@@ -1,0 +1,74 @@
+{
+  "case_id": "case_019",
+  "category": "red_flag",
+  "split": "dev",
+  "has_prompt_injection": false,
+  "as_of": "2026-11-18",
+  "facts": {
+    "member_id": "CRH751496194",
+    "member_name": "Deborah Myers",
+    "member_dob": "1964-04-04",
+    "plan_name": "CRHP Choice PPO",
+    "plan_type": "commercial",
+    "coverage_start": "2026-01-01",
+    "coverage_end": "2026-12-31",
+    "cpt_code": "72148",
+    "ordering_provider_name": "Mary Williams, MD",
+    "ordering_provider_npi": "5201618639",
+    "order_signed": true,
+    "order_date": "2026-11-05",
+    "planned_service_date": "2026-11-24",
+    "icd10_codes": [
+      "M54.16"
+    ],
+    "clinical_note_date": "2026-11-05",
+    "conservative_care_type": null,
+    "therapy_start_date": null,
+    "therapy_end_date": null,
+    "therapy_visit_count": null,
+    "symptoms_persist": null,
+    "red_flags": [
+      "cauda_equina"
+    ],
+    "prior_lumbar_mri_date": null,
+    "new_neuro_findings": false,
+    "surgery_planned": false
+  },
+  "document_types": {
+    "referral_order.pdf": "referral_order",
+    "clinical_note.docx": "clinical_note",
+    "insurance_card.png": "insurance_card"
+  },
+  "criteria": {
+    "C1": "met",
+    "C2": "met",
+    "C3": "met",
+    "C4": "exception_applies",
+    "C5": "met",
+    "C6": "met",
+    "C7": "met"
+  },
+  "missing_documents": [],
+  "route": "expedited",
+  "details": {
+    "clinic_name": "White Family & Spine Clinic",
+    "clinic_address": "67514 Rodriguez Road, Chrisberg, OR 97301",
+    "clinic_phone": "(541) 555-0147",
+    "clinic_fax": "(541) 555-0174",
+    "imaging_center": "Port Michellechester Radiology",
+    "member_sex": "F",
+    "group_number": "GRP-13335",
+    "pain_score": "9/10",
+    "symptom_onset": "2026-10-27",
+    "history": "62-year-old woman with low back pain radiating down the right leg since October without a clear injury.",
+    "exam_findings": [
+      "Positive straight-leg raise on the right at 45 degrees.",
+      "Decreased sensation over the right lateral foot.",
+      "Strength 5/5 in both lower extremities."
+    ],
+    "assessment": "Right lumbar radiculopathy with red-flag findings; MRI needed without delay.",
+    "scanned_files": {
+      "referral_order.pdf": "fax"
+    }
+  }
+}

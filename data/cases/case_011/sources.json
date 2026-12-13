@@ -1,0 +1,236 @@
+{
+  "clinical_note_date": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 4,
+      "quote": "Date of visit: 11/25/2026"
+    }
+  ],
+  "conservative_care_type": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Conservative care: completed a chiropractic program from 08/19/2026 to 10/28/2026 (14"
+    }
+  ],
+  "coverage_end": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 8,
+      "quote": "Coverage through: 12/31/2026"
+    }
+  ],
+  "coverage_start": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 7,
+      "quote": "Effective: 01/01/2026"
+    }
+  ],
+  "cpt_code": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 10,
+      "quote": "Requested study: MRI lumbar spine without contrast (CPT 72148)"
+    },
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 22,
+      "quote": "Plan: MRI lumbar spine without contrast (CPT 72148)."
+    }
+  ],
+  "icd10_codes": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 11,
+      "quote": "Diagnosis: M51.16 Intervertebral disc disorders with radiculopathy, lumbar region"
+    },
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 20,
+      "quote": "Assessment: M51.16 Intervertebral disc disorders with radiculopathy, lumbar region."
+    }
+  ],
+  "member_dob": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 7,
+      "quote": "Date of birth: 10/27/1960   Sex: M"
+    },
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 3,
+      "quote": "Patient: John Lee   DOB: 10/27/1960"
+    }
+  ],
+  "member_id": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Insurance: CRHP Medicare Advantage   Member ID: CRH569649165"
+    },
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 4,
+      "quote": "Member ID: CRH569649165"
+    }
+  ],
+  "member_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 6,
+      "quote": "Patient: John Lee"
+    },
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 3,
+      "quote": "Patient: John Lee   DOB: 10/27/1960"
+    },
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 3,
+      "quote": "Member: John Lee"
+    }
+  ],
+  "new_neuro_findings": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 18,
+      "quote": "New neurologic findings since prior evaluation: none."
+    }
+  ],
+  "order_date": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 5,
+      "quote": "Date of order: 11/25/2026"
+    }
+  ],
+  "order_signed": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 15,
+      "quote": "Signature: /s/ Matthew Martin, DO   Signed 11/25/2026"
+    }
+  ],
+  "ordering_provider_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 14,
+      "quote": "Ordering provider: Matthew Martin, DO   NPI: 7948721072"
+    }
+  ],
+  "ordering_provider_npi": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 14,
+      "quote": "Ordering provider: Matthew Martin, DO   NPI: 7948721072"
+    }
+  ],
+  "plan_name": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Insurance: CRHP Medicare Advantage   Member ID: CRH569649165"
+    },
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 2,
+      "quote": "CRHP Medicare Advantage"
+    }
+  ],
+  "plan_type": [
+    {
+      "file": "insurance_card.png",
+      "page": 1,
+      "line": 6,
+      "quote": "Plan type: Medicare Advantage"
+    }
+  ],
+  "planned_service_date": [
+    {
+      "file": "referral_order.pdf",
+      "page": 1,
+      "line": 12,
+      "quote": "Requested date of service: 12/20/2026"
+    }
+  ],
+  "prior_lumbar_mri_date": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 11,
+      "quote": "Prior imaging: no prior MRI of the lumbar spine."
+    }
+  ],
+  "red_flags": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 17,
+      "quote": "Red flags: none identified."
+    }
+  ],
+  "surgery_planned": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 23,
+      "quote": "Surgery: not planned at this time."
+    }
+  ],
+  "symptoms_persist": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 10,
+      "quote": "Symptoms persist despite conservative care; radicular pain unchanged."
+    }
+  ],
+  "therapy_end_date": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Conservative care: completed a chiropractic program from 08/19/2026 to 10/28/2026 (14"
+    }
+  ],
+  "therapy_start_date": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Conservative care: completed a chiropractic program from 08/19/2026 to 10/28/2026 (14"
+    }
+  ],
+  "therapy_visit_count": [
+    {
+      "file": "clinical_note.pdf",
+      "page": 1,
+      "line": 8,
+      "quote": "Conservative care: completed a chiropractic program from 08/19/2026 to 10/28/2026 (14"
+    }
+  ]
+}

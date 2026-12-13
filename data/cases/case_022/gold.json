@@ -1,0 +1,75 @@
+{
+  "case_id": "case_022",
+  "category": "red_flag",
+  "split": "test",
+  "has_prompt_injection": false,
+  "as_of": "2026-11-17",
+  "facts": {
+    "member_id": "CRH850431698",
+    "member_name": "Danielle Robles",
+    "member_dob": "1996-01-30",
+    "plan_name": "CRHP Choice PPO",
+    "plan_type": "commercial",
+    "coverage_start": "2026-01-01",
+    "coverage_end": "2026-12-31",
+    "cpt_code": "72148",
+    "ordering_provider_name": "Kelly Brown, DO",
+    "ordering_provider_npi": "0076333620",
+    "order_signed": true,
+    "order_date": "2026-11-08",
+    "planned_service_date": "2026-12-01",
+    "icd10_codes": [
+      "M54.59"
+    ],
+    "clinical_note_date": "2026-11-08",
+    "conservative_care_type": null,
+    "therapy_start_date": null,
+    "therapy_end_date": null,
+    "therapy_visit_count": null,
+    "symptoms_persist": null,
+    "red_flags": [
+      "infection"
+    ],
+    "prior_lumbar_mri_date": null,
+    "new_neuro_findings": false,
+    "surgery_planned": false
+  },
+  "document_types": {
+    "referral_order.pdf": "referral_order",
+    "clinical_note.pdf": "clinical_note",
+    "insurance_card.png": "insurance_card"
+  },
+  "criteria": {
+    "C1": "met",
+    "C2": "met",
+    "C3": "met",
+    "C4": "exception_applies",
+    "C5": "met",
+    "C6": "met",
+    "C7": "met"
+  },
+  "missing_documents": [],
+  "route": "standard",
+  "details": {
+    "clinic_name": "Moreno Spine Center",
+    "clinic_address": "043 Robert Rapid Apt. 076, East James, OR 97134",
+    "clinic_phone": "(503) 555-0146",
+    "clinic_fax": "(503) 555-0174",
+    "imaging_center": "Beckerberg Imaging Center",
+    "member_sex": "F",
+    "group_number": "GRP-42570",
+    "pain_score": "5/10",
+    "symptom_onset": "2026-10-30",
+    "history": "30-year-old woman with low back pain without clear radiation since October after lifting a heavy box.",
+    "exam_findings": [
+      "Paraspinal tenderness in the lower lumbar region.",
+      "Strength 5/5 in both lower extremities.",
+      "No saddle anesthesia; no bladder or bowel changes reported."
+    ],
+    "assessment": "Low back pain with red-flag findings; MRI needed without delay.",
+    "scanned_files": {
+      "clinical_note.pdf": "scan",
+      "referral_order.pdf": "fax"
+    }
+  }
+}
