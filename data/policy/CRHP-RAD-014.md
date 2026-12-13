@@ -117,7 +117,7 @@ in the form `CRHP-RAD-014 §C4.2`.
 | Standard request | All of C1, C2, C3, C6 and C7 are met, and C4 is met. |
 | Expedited request | All of C1, C2, C3, C6 and C7 are met, and C5.3 applies. |
 | Request documents | Any criterion is unknown because a document in C7 is missing or a fact cannot be found. |
-| Not eligible | C1 is not met, or C3 or C6 is not met and no exception applies. |
+| Not eligible | C1, C3, C4 or C6 is not met and no exception applies. |
 
 CRHP decides medical necessity. A packet prepared under this policy is an
 administrative request, not a coverage decision.

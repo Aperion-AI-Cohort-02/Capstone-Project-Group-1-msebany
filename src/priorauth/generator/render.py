@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from priorauth.schemas import DocumentType, GoldCase, SourceRef
+from priorauth.schemas import DocumentType, GoldCase, RedFlag, SourceRef
 
 ICD10_DESCRIPTIONS = {
     "M54.16": "Radiculopathy, lumbar region",
@@ -38,6 +38,14 @@ ICD10_DESCRIPTIONS = {
     "M43.16": "Spondylolisthesis, lumbar region",
     "M54.50": "Low back pain, unspecified",
     "M54.59": "Other low back pain",
+}
+
+RED_FLAG_PHRASES = {
+    RedFlag.CAUDA_EQUINA: "new urinary retention and saddle anesthesia",
+    RedFlag.NEURO_DEFICIT: "progressive left foot drop, dorsiflexion 3/5",
+    RedFlag.MALIGNANCY: "history of breast cancer with night pain",
+    RedFlag.INFECTION: "fever of 38.6 C with back pain",
+    RedFlag.FRACTURE: "fall with long-term steroid use",
 }
 
 PDF_WRAP = 92  # characters per line at Helvetica 10pt inside 1-inch margins
@@ -158,7 +166,8 @@ def build_clinical_note(g: GoldCase) -> list[Line]:
     lines.append(Line("Examination", style="heading"))
     lines += [Line(x) for x in d.get("exam_findings", [])]
     if f.get("red_flags"):
-        lines.append(Line("Red flags: " + "; ".join(f["red_flags"]) + ".", ("red_flags",)))
+        phrases = [RED_FLAG_PHRASES[RedFlag(x)] for x in f["red_flags"]]
+        lines.append(Line("Red flags: " + "; ".join(phrases) + ".", ("red_flags",)))
     else:
         lines.append(Line("Red flags: none identified.", ("red_flags",)))
     lines.append(Line(

@@ -80,6 +80,20 @@ class NextStep(StrEnum):
     FINISH = "finish"
 
 
+class RedFlag(StrEnum):
+    """Values allowed in the `red_flags` fact; one per item in policy C5.1."""
+
+    CAUDA_EQUINA = "cauda_equina"  # C5.1(a)
+    NEURO_DEFICIT = "neuro_deficit"  # C5.1(b)
+    MALIGNANCY = "malignancy"  # C5.1(c)
+    INFECTION = "infection"  # C5.1(d)
+    FRACTURE = "fracture"  # C5.1(e)
+
+
+# C5.3: these red flags qualify the request for expedited review.
+EXPEDITED_RED_FLAGS = frozenset({RedFlag.CAUDA_EQUINA, RedFlag.NEURO_DEFICIT})
+
+
 class ApprovalDecision(StrEnum):
     PENDING = "pending"
     APPROVED = "approved"
@@ -323,7 +337,11 @@ class CaseState(_Model):
     """The one typed state shared by the Coordinator and both specialist agents."""
 
     case_id: str
-    case_dir: str
+    case_dir: str = Field(description="The case's documents/ folder: the only files intake reads.")
+    as_of: date = Field(
+        default_factory=date.today,
+        description="Date the request is prepared; rules measure time windows from it.",
+    )
     documents: list[CaseDocument] = Field(default_factory=list)
     facts: list[Fact] = Field(default_factory=list)
     policy_clauses: list[PolicyClause] = Field(default_factory=list)

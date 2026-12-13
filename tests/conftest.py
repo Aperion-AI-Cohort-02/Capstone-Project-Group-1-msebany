@@ -1,0 +1,41 @@
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+from priorauth.intake.oracle import oracle_intake
+from priorauth.schemas import DocumentType, Fact
+
+CASE_001 = Path(__file__).resolve().parents[1] / "data" / "cases" / "case_001"
+AS_OF = date(2026, 12, 1)
+
+
+class Case:
+    """case_001's documents and facts, with helpers to build variants for tests."""
+
+    def __init__(self):
+        self.documents, self.facts = oracle_intake(CASE_001 / "documents")
+
+    def set(self, name: str, value, only_file: str | None = None) -> "Case":
+        self.facts = [
+            f.model_copy(update={"value": value})
+            if f.name == name and (only_file is None or f.source.file == only_file) else f
+            for f in self.facts
+        ]
+        return self
+
+    def add(self, name: str, value, file: str = "clinical_note.docx", line: int = 99) -> "Case":
+        from priorauth.schemas import SourceRef
+        self.facts.append(Fact(name=name, value=value, source=SourceRef(file=file, line=line)))
+        return self
+
+    def drop_doc(self, doc_type: DocumentType) -> "Case":
+        gone = {d.file for d in self.documents if d.doc_type is doc_type}
+        self.documents = [d for d in self.documents if d.file not in gone]
+        self.facts = [f for f in self.facts if f.source.file not in gone]
+        return self
+
+
+@pytest.fixture
+def case() -> Case:
+    return Case()
