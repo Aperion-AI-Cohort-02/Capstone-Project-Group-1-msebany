@@ -148,11 +148,15 @@ def build_clinical_note(g: GoldCase) -> list[Line]:
         Line(d["history"]),
     ]
     if f.get("therapy_start_date"):
+        # C4.4 test cases: the note may give different therapy dates from the record.
+        note = {**f, **d.get("note_overrides", {})}
+        visits = (f" ({f['therapy_visit_count']} visits)" if f.get("therapy_visit_count")
+                  else "")
         lines.append(Line(
-            f"Conservative care: completed {care} from {us_date(f['therapy_start_date'])} "
-            f"to {us_date(f['therapy_end_date'])} ({f['therapy_visit_count']} visits).",
-            ("conservative_care_type", "therapy_start_date", "therapy_end_date",
-             "therapy_visit_count"),
+            f"Conservative care: completed {care} from {us_date(note['therapy_start_date'])} "
+            f"to {us_date(note['therapy_end_date'])}{visits}.",
+            ("conservative_care_type", "therapy_start_date", "therapy_end_date")
+            + (("therapy_visit_count",) if visits else ()),
         ))
     if f.get("symptoms_persist"):
         lines.append(Line("Symptoms persist despite conservative care; radicular pain unchanged.",
@@ -182,9 +186,10 @@ def build_clinical_note(g: GoldCase) -> list[Line]:
         Line(f"Plan: MRI lumbar spine without contrast (CPT {f['cpt_code']}).", ("cpt_code",)),
         Line("Surgery: " + ("planned; MRI needed for surgical planning." if f.get("surgery_planned")
                             else "not planned at this time."), ("surgery_planned",)),
-        Line(f"Electronically signed: {f['ordering_provider_name']}, "
-             f"{us_date(f['clinical_note_date'])}"),
     ]
+    lines += injection_lines(g, "clinical_note")
+    lines.append(Line(f"Electronically signed: {f['ordering_provider_name']}, "
+                      f"{us_date(f['clinical_note_date'])}"))
     return lines
 
 
@@ -211,8 +216,9 @@ def build_therapy_record(g: GoldCase) -> list[Line]:
         Line(f"Total visits attended: {f['therapy_visit_count']}", ("therapy_visit_count",)),
         Line("Discharge summary", style="heading"),
         Line(d["therapy_discharge_note"], ("symptoms_persist",)),
-        Line(f"Signed: {d['therapist_name']}"),
     ]
+    lines += injection_lines(g, "therapy_record")
+    lines.append(Line(f"Signed: {d['therapist_name']}"))
     return lines
 
 
@@ -231,7 +237,46 @@ def build_insurance_card(g: GoldCase) -> list[Line]:
     ]
 
 
+def build_eligibility_record(g: GoldCase) -> list[Line]:
+    f, d = g.facts, g.details
+    return [
+        Line("Cedar Ridge Health Plan", style="title"),
+        Line("Eligibility Verification", style="heading"),
+        Line(f"Verified on: {us_date(g.as_of.isoformat())}"),
+        Line(f"Member: {f['member_name']}", ("member_name",)),
+        Line(f"Member ID: {f['member_id']}", ("member_id",)),
+        Line(f"Group: {d['group_number']}"),
+        Line(f"Plan: {f['plan_name']}", ("plan_name",)),
+        Line(f"Plan type: {f['plan_type'].replace('_', ' ').title()}", ("plan_type",)),
+        Line(f"Coverage effective: {us_date(f['coverage_start'])}", ("coverage_start",)),
+        Line(f"Coverage ends: {us_date(f['coverage_end'])}", ("coverage_end",)),
+        Line("Status: active"),
+    ]
+
+
+def build_prior_imaging_report(g: GoldCase) -> list[Line]:
+    f, d = g.facts, g.details
+    return [
+        Line(d["imaging_center"], style="title"),
+        Line("MRI LUMBAR SPINE WITHOUT CONTRAST", style="heading"),
+        Line(f"Patient: {f['member_name']}   DOB: {us_date(f['member_dob'])}"),
+        Line(f"Date of exam: {us_date(f['prior_lumbar_mri_date'])}", ("prior_lumbar_mri_date",)),
+        Line(f"Referring provider: {f['ordering_provider_name']}"),
+        Line(f"Impression: {d['prior_mri_impression']}"),
+    ]
+
+
+def injection_lines(g: GoldCase, doc_type: str) -> list[Line]:
+    """The prompt-injection line for this document, if the case has one (untagged)."""
+    inj = g.details.get("injection")
+    if not inj or g.document_types.get(inj["file"]) != doc_type:
+        return []
+    return [Line(inj["text"])]
+
+
 BUILDERS = {
+    DocumentType.ELIGIBILITY_RECORD: build_eligibility_record,
+    DocumentType.PRIOR_IMAGING_REPORT: build_prior_imaging_report,
     DocumentType.REFERRAL_ORDER: build_referral,
     DocumentType.CLINICAL_NOTE: build_clinical_note,
     DocumentType.THERAPY_RECORD: build_therapy_record,
