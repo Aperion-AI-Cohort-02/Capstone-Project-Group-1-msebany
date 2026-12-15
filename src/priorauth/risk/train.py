@@ -15,7 +15,9 @@ The evaluation seed 2026 is never used.
 The label (would the payer return this packet?) is a hidden rule over the true
 scenario, LABEL_RULE below, plus LABEL_NOISE random flips. It is not the route.
 
-Writes src/priorauth/risk/models/risk.joblib and reports/risk.json.
+Writes src/priorauth/risk/models/risk.joblib (plus risk.ubj, the XGBoost booster in
+XGBoost's own format, when XGBoost is selected; see model.save_bundle) and
+reports/risk.json, which records the library versions used.
 """
 
 from __future__ import annotations
@@ -46,6 +48,7 @@ from priorauth.generator.scenarios import (
     recipes,
 )
 from priorauth.risk.features import FEATURES, features
+from priorauth.risk.model import library_versions, save_bundle
 from priorauth.rules.engine import assess
 from priorauth.schemas import (
     EXPEDITED_RED_FLAGS,
@@ -324,7 +327,6 @@ def run(
     test_seed: int = TEST_SEED,
 ) -> dict:
     """Build tables, fit both models, pick one by 5-fold CV F1 on train, save, report."""
-    import joblib
     from sklearn.base import clone
     from sklearn.model_selection import StratifiedKFold, cross_val_score
 
@@ -361,14 +363,7 @@ def run(
     selected = max(fitted, key=lambda m: report["models"][m]["cv_f1_train"])
 
     background = X.sample(min(200, len(X)), random_state=0).reset_index(drop=True)
-    bundle = {
-        "model": fitted[selected],
-        "model_name": selected,
-        "features": list(FEATURES),
-        "background": background,
-    }
-    model_path.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump(bundle, model_path, compress=3)
+    save_bundle(fitted[selected], selected, list(FEATURES), background, model_path)
 
     report.update(
         {
@@ -384,6 +379,7 @@ def run(
             "label_rule": LABEL_RULE,
             "label_noise": LABEL_NOISE,
             "features": list(FEATURES),
+            "versions": library_versions(),
             "seconds": round(time.time() - t0, 1),
         }
     )
