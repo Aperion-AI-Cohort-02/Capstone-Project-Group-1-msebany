@@ -1,8 +1,12 @@
 """The one Gemini client every part of PriorAuth Intelligence uses.
 
-- Key: GEMINI_API_KEY, then GOOGLE_API_KEY, from the environment; otherwise read from .env
-  with dotenv_values (never load_dotenv, so .env's other settings stay out of os.environ).
-  PRIORAUTH_OFFLINE=1 hides any key (tests/conftest.py sets it for every test).
+- Key and model names come from priorauth.config.Settings: GEMINI_API_KEY, then
+  GOOGLE_API_KEY, from the environment, else from .env (read with dotenv_values, never
+  loaded, so .env's other settings stay out of os.environ). PRIORAUTH_OFFLINE=1 hides any
+  key (tests/conftest.py sets it for every test).
+- Settings are read fresh on every lookup, not cached: a key added to .env or the
+  environment is seen at once, and an offline switch set later can never be bypassed by
+  a copy cached while a key was visible.
 - generate_json: a schema-checked JSON answer (temperature 0) or None. It never raises: a
   network error, quota error (429), bad key, or invalid answer is logged, and the caller
   falls back to its rule-based path.
@@ -16,21 +20,23 @@ unless a key exists.
 from __future__ import annotations
 
 import logging
-import os
 from dataclasses import dataclass
 from functools import lru_cache
-from pathlib import Path
 
 from pydantic import BaseModel
 
+from priorauth.config import (  # noqa: F401  re-exported: callers and tests use gemini.X
+    DEFAULT_EMBED_MODEL,
+    DEFAULT_MODEL,
+    EMBED_MODEL_ENV,
+    KEY_NAMES,
+    MODEL_ENV,
+    OFFLINE_ENV,
+    Settings,
+)
+
 log = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "gemini-3.8-flash"
-DEFAULT_EMBED_MODEL = "gemini-embedding-001"
-MODEL_ENV = "PRIORAUTH_GEMINI_MODEL"
-EMBED_MODEL_ENV = "PRIORAUTH_GEMINI_EMBED_MODEL"
-KEY_NAMES = ("GEMINI_API_KEY", "GOOGLE_API_KEY")
-OFFLINE_ENV = "PRIORAUTH_OFFLINE"  # set (the test suite does) to act as if no key exists
 MAX_OUTPUT_TOKENS = 4000
 
 _warned: set[str] = set()
@@ -54,19 +60,16 @@ class Usage:
         return self.input_tokens + self.output_tokens
 
 
-def api_key() -> str | None:
-    if os.environ.get(OFFLINE_ENV):
-        return None
-    for name in KEY_NAMES:
-        if os.environ.get(name):
-            return os.environ[name].strip()
-    from dotenv import dotenv_values
+def _settings() -> Settings:
+    """Read now (see the module docstring for why this is not get_settings())."""
+    return Settings()
 
-    dotenv = dotenv_values(Path.cwd() / ".env")  # read, never loaded into the environment
-    for name in KEY_NAMES:
-        if dotenv.get(name):
-            return dotenv[name].strip()
-    return None
+
+def api_key() -> str | None:
+    s = _settings()
+    if s.offline or s.gemini_api_key is None:
+        return None
+    return s.gemini_api_key.get_secret_value()
 
 
 def _sdk_installed() -> bool:
@@ -96,8 +99,12 @@ def warn_no_key(part: str) -> None:
         log.warning("No Gemini key (GEMINI_API_KEY): %s uses its rule-based version.", part)
 
 
-def _model(model: str | None, env: str, default: str) -> str:
-    return model or os.environ.get(env) or default
+def _model(model: str | None, *, embedding: bool = False) -> str:
+    """An explicit model wins, then Settings (environment, .env, default)."""
+    if model:
+        return model
+    s = _settings()
+    return s.gemini_embed_model if embedding else s.gemini_model
 
 
 def _usage_of(response) -> Usage:
@@ -125,7 +132,7 @@ def generate_json[T: BaseModel](
             max_output_tokens=MAX_OUTPUT_TOKENS,
         )
         response = (client or get_client()).models.generate_content(
-            model=_model(model, MODEL_ENV, DEFAULT_MODEL), contents=prompt, config=config
+            model=_model(model), contents=prompt, config=config
         )
         usage = _usage_of(response)
         return schema.model_validate_json(response.text or ""), usage
@@ -145,7 +152,7 @@ def embed(
     usage = Usage(calls=1)
     try:
         response = (client or get_client()).models.embed_content(
-            model=_model(model, EMBED_MODEL_ENV, DEFAULT_EMBED_MODEL), contents=list(texts)
+            model=_model(model, embedding=True), contents=list(texts)
         )
         meta = getattr(response, "usage_metadata", None)
         usage.input_tokens = getattr(meta, "prompt_token_count", 0) or 0

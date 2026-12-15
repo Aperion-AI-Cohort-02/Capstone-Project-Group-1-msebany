@@ -1,10 +1,11 @@
 # Backend rules
 
 - Python 3.12, type hints on public functions, ruff (line length 100). Module docstrings explain WHY.
-- Config only via priorauth.config.Settings (get_settings()). gemini.py still reads its own key
-  and model env names (moving it to Settings is a later task). .env is never loaded into
-  os.environ; only export_langsmith_env() copies LANGSMITH_* keys, called by entry points.
-  gemini.py reads .env with dotenv_values and never load_dotenv (tested) — keep it that way.
+- Config only via priorauth.config.Settings (get_settings()). .env is read with dotenv_values
+  (inside pydantic-settings) and never load_dotenv (tested) — keep it that way. Only
+  export_langsmith_env() copies LANGSMITH_* keys into os.environ, called by entry points.
+  gemini.py builds a fresh Settings() per lookup (key, offline switch, model names) so a
+  cached copy can never bypass PRIORAUTH_OFFLINE.
 - LLM calls go through priorauth.gemini (wrapped for LangSmith). They never raise: on failure
   they return None and the caller falls back to rules. Add Usage to run guards.
 - Tracing: use @traceable from langsmith for tools/functions; never send images or full
