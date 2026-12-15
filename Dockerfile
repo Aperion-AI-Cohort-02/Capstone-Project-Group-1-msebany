@@ -19,7 +19,11 @@ WORKDIR /app
 # Install dependencies first (cached layer), then the rest of the repo.
 COPY pyproject.toml README.md ./
 COPY src ./src
-RUN uv pip install --system --no-cache -e ".[data,agents,ml]"
+# server = runtime (intake/OCR, policy search, risk model, agent graph); agents adds the
+# Streamlit UI; faker is the one data-extra package the eval imports (generator.scenarios).
+# Not the data extra: augraphy pulls in the GUI opencv-python, which needs libGL, which
+# this slim image doesn't have, so `import cv2` fails.
+RUN uv pip install --system --no-cache -e ".[server,agents]" "faker>=25"
 
 COPY . .
 
