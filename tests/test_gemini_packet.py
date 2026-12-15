@@ -2,6 +2,10 @@
 
 import json
 
+import pytest
+
+pytest.importorskip("faker")  # data extra (the generator's INJECTIONS list)
+
 from conftest import AS_OF, CASE_001
 from fakes import FakeGemini
 

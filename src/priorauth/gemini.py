@@ -20,7 +20,6 @@ import os
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import TypeVar
 
 from pydantic import BaseModel
 
@@ -33,8 +32,6 @@ EMBED_MODEL_ENV = "PRIORAUTH_GEMINI_EMBED_MODEL"
 KEY_NAMES = ("GEMINI_API_KEY", "GOOGLE_API_KEY")
 OFFLINE_ENV = "PRIORAUTH_OFFLINE"  # set (the test suite does) to act as if no key exists
 MAX_OUTPUT_TOKENS = 4000
-
-T = TypeVar("T", bound=BaseModel)
 
 _warned: set[str] = set()
 
@@ -112,7 +109,7 @@ def _usage_of(response) -> Usage:
     )
 
 
-def generate_json(
+def generate_json[T: BaseModel](
     prompt: str, schema: type[T], system: str, *, client=None, model: str | None = None
 ) -> tuple[T | None, Usage]:
     """Ask for a JSON answer matching schema. (answer, usage); answer is None on any failure."""

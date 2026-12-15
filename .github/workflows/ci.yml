@@ -10,21 +10,26 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      # uv installs Python 3.12, creates .venv and puts it on PATH for later steps.
+      # uv (pinned, same as the Dockerfile) creates .venv with the Python in .python-version
+      # and puts it on PATH for later steps.
       - uses: astral-sh/setup-uv@v7
         with:
-          python-version: "3.12"
+          version: "0.13.15"
           activate-environment: true
           enable-cache: true
-          cache-dependency-glob: pyproject.toml
+          cache-dependency-glob: uv.lock
 
       - name: Install Tesseract
         run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
 
       # Exactly what the tests import: dev (pytest, ruff, pre-commit), data (generator, intake),
       # ml (risk model, policy search), agents (graph, checkpointer, Gemini client).
+      # --locked: exact versions from uv.lock; fails if pyproject.toml changed without `uv lock`.
       - name: Install package
-        run: uv pip install -e ".[dev,data,ml,agents]"
+        run: uv sync --locked --extra dev --extra data --extra ml --extra agents
+
+      - name: Python version
+        run: python --version
 
       - name: Disk space after install
         run: df -h /
@@ -60,7 +65,9 @@ jobs:
       - name: Disk space after build
         run: df -h /
 
+      # Adds the dev extra (pytest) from the same lock, keeping the image's extras.
       - name: OCR tests inside the image
         run: >-
           docker run --rm priorauth:ci
-          sh -c "uv pip install --system --no-cache pytest && pytest -q tests/test_intake_ocr.py"
+          sh -c "uv sync --locked --extra server --extra agents --extra eval --extra dev
+          && pytest -q tests/test_intake_ocr.py"

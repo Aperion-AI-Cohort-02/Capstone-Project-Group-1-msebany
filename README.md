@@ -7,13 +7,38 @@ does not diagnose, decide medical necessity or submit anything to a payer. See
 
 ## Setup
 
+The project uses Python 3.12 (`.python-version`) and exact dependency versions from
+`uv.lock`, the same versions CI and the Docker image install. Install
+[uv](https://docs.astral.sh/uv/) once:
+Windows `winget install astral-sh.uv`; macOS/Linux `curl -LsSf https://astral.sh/uv/install.sh | sh`.
+uv fetches Python 3.12 itself if it isn't installed.
+
+```bash
+uv sync --extra dev                # core + tests in .venv (tests needing other extras are skipped)
+uv sync --extra dev --extra data   # add the extras for your area: data, ml, agents, server, eval, dl
+uv sync --extra dev --extra data --extra ml --extra agents   # the full test suite (what CI runs)
+cp .env.example .env               # then fill in API keys (Windows cmd: copy .env.example .env)
+uv run pytest
+```
+
+`uv run <cmd>` runs inside `.venv`. You can also activate it (Windows
+`.venv\Scripts\activate`, macOS/Linux `source .venv/bin/activate`) and run `pytest`
+directly. `uv sync` makes `.venv` match exactly the extras you name, removing any others,
+so list all the ones you want each time (`uv run` leaves installed extras alone).
+
+To change dependencies, edit `pyproject.toml`, run `uv lock`, and commit `uv.lock` with
+it. CI installs with `uv sync --locked` and fails if the two disagree.
+
+On Windows, keep the clone outside a OneDrive-synced folder. OneDrive can lock files
+inside `.venv`, and `uv sync` then fails to remove packages ("Access is denied").
+
+pip alternative (Python 3.12; installs the newest versions allowed by `pyproject.toml`,
+not the locked ones):
+
 ```bash
 python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
-pip install -e ".[dev]"            # core + tests (tests needing other extras are skipped)
-pip install -e ".[dev,data]"       # add the extras for your area: data, ml, agents, server, dl
-pip install -e ".[dev,data,ml,agents]"   # everything the full test suite needs (what CI runs)
-cp .env.example .env               # then fill in API keys
+pip install -e ".[dev]"            # or ".[dev,data,ml,agents]" for the full suite
 pytest
 ```
 
