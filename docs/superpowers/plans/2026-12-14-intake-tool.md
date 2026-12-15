@@ -23,7 +23,7 @@
 - Claude: default model `claude-opus-5-5`, env override `PRIORAUTH_INTAKE_MODEL`, `output_config={"effort": "low"}`, one request per document with gaps, refusal fallbacks `fallbacks="default"` (beta `server-side-fallback-2026-07-01`). Fuzzy ratio ≥ 0.85 for value-on-line checks on OCR lines; exact substring on text lines.
 - Fuzzy label match: `difflib.SequenceMatcher` ratio ≥ 0.8.
 - Scoring: citation exact on clean files, ±2 lines on scanned PDFs, any line on PNG cards.
-- Tesseract path: `TESSERACT_CMD` env var if set. OCR tests skip when Tesseract is not found.
+- Tesseract lookup order: `TESSERACT_CMD` env var, then `tesseract` on PATH, then `C:\Program Files\Tesseract-OCR\tesseract.exe` (where winget/UB Mannheim installs it; not added to PATH). OCR tests skip when none is found.
 - OCR cache: `.cache/ocr/<sha256>.json` (gitignored).
 
 ## Review Focus
