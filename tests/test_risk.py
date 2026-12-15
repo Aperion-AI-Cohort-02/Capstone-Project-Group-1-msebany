@@ -72,8 +72,16 @@ def test_features_see_missing_documents_and_scans(case_001):
 # -- training ---------------------------------------------------------------
 
 
-def test_seeds_never_include_eval_seed():
+def _train_module():
+    pytest.importorskip("pandas")  # train.py needs pandas and faker (data extra)
+    pytest.importorskip("faker")
     from priorauth.risk import train
+
+    return train
+
+
+def test_seeds_never_include_eval_seed():
+    train = _train_module()
 
     assert train.EVAL_SEED == 2026
     assert 2026 not in train.TRAIN_SEEDS
@@ -84,7 +92,7 @@ def test_seeds_never_include_eval_seed():
 
 
 def test_build_table_is_deterministic():
-    from priorauth.risk import train
+    train = _train_module()
 
     a, b = train.build_table(1, 30), train.build_table(1, 30)
     assert list(a.columns) == [*feat.FEATURES, "label", "label_clean", "route", "variant"]
@@ -95,7 +103,7 @@ def test_build_table_is_deterministic():
 def test_training_small_run(tmp_path):
     pytest.importorskip("xgboost")
     pytest.importorskip("shap")
-    from priorauth.risk import train
+    train = _train_module()
 
     model_path, report_path = tmp_path / "risk.joblib", tmp_path / "risk.json"
     report = train.run(n_train=200, n_test=100, model_path=model_path, report_path=report_path)
