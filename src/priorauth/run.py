@@ -15,7 +15,7 @@ from pathlib import Path
 from langgraph.types import Command
 
 from priorauth.agents.graph import DEFAULT_OUTPUT_DIR, build_graph
-from priorauth.schemas import ApprovalDecision, CaseState
+from priorauth.schemas import ApprovalDecision, CaseState, NextStep, ReviewerMessage
 
 
 def start(graph, case_path: Path, as_of: date) -> tuple[dict, CaseState]:
@@ -34,12 +34,35 @@ def resume(graph, config: dict, decision: ApprovalDecision, reviewer: str,
     return current_state(graph, config)
 
 
+def ask(graph, config: dict, question: str, *, reviewer: str = "reviewer",
+        client=None) -> ReviewerMessage:
+    """Answer a reviewer question from the current state and log both in reviewer_chat.
+
+    Only reviewer_chat and the token count change. The update is recorded as the
+    coordinator's, so the graph's next step is still await_approval (it re-enters the same
+    interrupt) and the approval decision stays with the reviewer.
+    """
+    from priorauth.agents.reviewer import answer_question
+
+    s = current_state(graph, config)
+    answer, usage = answer_question(s, question, client=client)
+    asked = ReviewerMessage(role="reviewer", content=question.strip())
+    graph.update_state(config, {
+        "reviewer_chat": [*s.reviewer_chat, asked, answer],
+        "guards": s.guards.model_copy(update={"tokens_used": s.guards.tokens_used + usage.total}),
+    }, as_node="coordinator")
+    return answer
+
+
 def current_state(graph, config: dict) -> CaseState:
     return CaseState.model_validate(graph.get_state(config).values)
 
 
 def is_waiting_for_approval(graph, config: dict) -> bool:
-    return bool(graph.get_state(config).interrupts)
+    """True while await_approval is the pending step: paused at its interrupt, or about to
+    re-enter it after ask() logged a chat message (update_state clears the interrupt record)."""
+    snapshot = graph.get_state(config)
+    return bool(snapshot.interrupts) or NextStep.AWAIT_APPROVAL.value in snapshot.next
 
 
 def print_summary(s: CaseState) -> None:
@@ -77,7 +100,15 @@ def main() -> None:
         print("\nStopped before the approval step; nothing saved.")
         return
 
-    answer = input("\nApprove this packet? [y = approve / n = reject / c = request changes] ")
+    while True:
+        answer = input("\nApprove this packet? "
+                       "[y = approve / n = reject / c = request changes / q = ask a question] ")
+        if answer.strip().lower() != "q":
+            break
+        reply = ask(graph, config, input("Question: "))
+        print(reply.content)
+        for c in reply.citations:
+            print("  -", c)
     decision = {"y": ApprovalDecision.APPROVED, "c": ApprovalDecision.CHANGES_REQUESTED}.get(
         answer.strip().lower(), ApprovalDecision.REJECTED)
     reviewer = input("Reviewer name: ").strip() or "unknown"
