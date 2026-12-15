@@ -1,0 +1,25 @@
+# docker compose up ui      -> review screen on http://localhost:8501
+# docker compose run eval   -> end-to-end evaluation on the dev split (rules intake, offline)
+services:
+  ui:
+    build: .
+    image: priorauth:latest
+    # src/priorauth/ui/app.py is being written on another branch; until it lands this
+    # service builds but streamlit exits with "file does not exist".
+    command: ["streamlit", "run", "src/priorauth/ui/app.py",
+              "--server.address", "0.0.0.0", "--server.port", "8501"]
+    ports:
+      - "8501:8501"
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./runs:/app/runs
+
+  eval:
+    build: .
+    image: priorauth:latest
+    command: ["python", "-m", "priorauth.evaluation.e2e_eval",
+              "--split", "dev", "--intake", "rules", "--out", "reports"]
+    volumes:
+      - ./reports:/app/reports

@@ -1,0 +1,16 @@
+# Keep the build context small and secret-free.
+.git
+.venv
+.cache
+.pytest_cache
+.ruff_cache
+**/__pycache__
+*.egg-info
+runs
+augraphy_cache
+.env
+.env.*
+!.env.example
+.claude
+.vscode
+ci-reports

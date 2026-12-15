@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Tesseract
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
+
+      - name: Install package
+        run: pip install -e ".[dev,data,agents,ml]"
+
+      - name: Lint
+        run: ruff check src tests
+
+      - name: Tests (offline, no secrets)
+        run: pytest -q
+
+      - name: End-to-end evaluation (5 dev cases, rules intake)
+        run: python -m priorauth.evaluation.e2e_eval --split dev --intake rules --limit 5 --out ci-reports
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e2e-dev-rules
+          path: ci-reports/
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t priorauth:ci .
+
+      - name: OCR tests inside the image
+        run: docker run --rm priorauth:ci sh -c "pip install pytest && pytest -q tests/test_intake_ocr.py"
