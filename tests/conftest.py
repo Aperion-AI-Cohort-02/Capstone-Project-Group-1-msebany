@@ -43,6 +43,7 @@ def offline(monkeypatch):
     """No test may reach the Gemini API, even with a key in .env: "auto" means rules.
     Tests that need Gemini behaviour pass a FakeGemini client explicitly."""
     monkeypatch.setenv("PRIORAUTH_OFFLINE", "1")
+    monkeypatch.setenv("LANGSMITH_TRACING", "false")  # no test sends a trace
 
 
 @pytest.fixture

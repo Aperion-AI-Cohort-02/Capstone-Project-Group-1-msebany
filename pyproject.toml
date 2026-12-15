@@ -15,6 +15,7 @@ requires-python = ">=3.12,<3.13"
 # so each owner installs only what their area uses.
 dependencies = [
     "pydantic>=2.7",
+    "pydantic-settings>=2.7",  # priorauth.config.Settings (NoDecode needs 2.7)
     "python-dotenv>=1.0",
 ]
 
@@ -61,8 +62,7 @@ agents = [
 ]
 # Runtime for the API server: intake, policy search, risk scoring and the agent graph.
 # No training, data generation or UI packages. Not imported in src/ yet, kept for the
-# coming API: fastapi, uvicorn, langsmith, langgraph-checkpoint-postgres, psycopg,
-# pydantic-settings, httpx.
+# coming API: fastapi, uvicorn, langsmith, langgraph-checkpoint-postgres, psycopg, httpx.
 server = [
     "fastapi>=0.111",
     "uvicorn>=0.30",
@@ -84,7 +84,6 @@ server = [
     "shap>=0.45",
     "pandas>=2.2",  # risk/model.py builds the feature frame
     "rank-bm25>=0.2.2",
-    "pydantic-settings>=2.2",
     "httpx>=0.27",
 ]
 # The one data-extra package the end-to-end eval imports (generator.scenarios), for images

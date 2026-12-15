@@ -1,0 +1,140 @@
+"""Settings read env and .env without loading .env into os.environ (except LANGSMITH_*)."""
+
+import os
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("pydantic_settings")
+
+from priorauth import config
+from priorauth.config import Settings, export_langsmith_env
+
+NAMES = [
+    "PRIORAUTH_ENV",
+    "DATABASE_URL",
+    "BLOB_READ_WRITE_TOKEN",
+    "BACKEND_API_KEY",
+    "ALLOWED_ORIGINS",
+    "LANGSMITH_PROJECT",
+    "PRIORAUTH_CACHE_DIR",
+    "PRIORAUTH_GEMINI_MODEL",
+    "PRIORAUTH_GEMINI_EMBED_MODEL",
+    "PRIORAUTH_TOKEN_BUDGET",
+    "GEMINI_API_KEY",
+    "LANGSMITH_API_KEY",
+    "VERCEL",
+]
+
+
+@pytest.fixture(autouse=True)
+def clean_env(monkeypatch):
+    """The developer's own environment must not change what these tests see."""
+    for name in NAMES:
+        monkeypatch.delenv(name, raising=False)
+
+
+def write_env(tmp_path: Path, text: str) -> Path:
+    path = tmp_path / ".env"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_defaults_without_env_file(monkeypatch):
+    monkeypatch.setattr(config, "in_container", lambda: False)
+    s = Settings(_env_file=None)
+    assert s.env == "local"
+    assert s.database_url is None and s.backend_api_key is None
+    assert s.allowed_origins == ["http://localhost:3000"]
+    assert s.langsmith_project == "priorauth-dev"
+    assert s.cache_dir == Path(".cache")
+    assert s.gemini_model == "gemini-3.8-flash"
+    assert s.token_budget == 200_000
+
+
+def test_reads_env_file_without_loading_it_into_os_environ(tmp_path):
+    env_file = write_env(
+        tmp_path,
+        "PRIORAUTH_ENV=preview\nDATABASE_URL=postgresql://u:p@h/db\n"
+        "GEMINI_API_KEY=not-for-environ\nPRIORAUTH_TOKEN_BUDGET=5000\n",
+    )
+    s = Settings(_env_file=env_file)
+    assert s.env == "preview"
+    assert s.database_url.get_secret_value() == "postgresql://u:p@h/db"
+    assert s.token_budget == 5000
+    assert "PRIORAUTH_ENV" not in os.environ
+    assert "DATABASE_URL" not in os.environ
+    assert "GEMINI_API_KEY" not in os.environ
+
+
+def test_real_environment_wins_over_env_file(tmp_path, monkeypatch):
+    env_file = write_env(tmp_path, "PRIORAUTH_ENV=preview\n")
+    monkeypatch.setenv("PRIORAUTH_ENV", "prod")
+    assert Settings(_env_file=env_file).env == "prod"
+
+
+def test_allowed_origins_comma_separated(monkeypatch):
+    monkeypatch.setenv("ALLOWED_ORIGINS", "https://a.example, http://localhost:3000,")
+    assert Settings(_env_file=None).allowed_origins == [
+        "https://a.example",
+        "http://localhost:3000",
+    ]
+
+
+def test_gemini_model_names_use_gemini_env_names(monkeypatch):
+    monkeypatch.setenv("PRIORAUTH_GEMINI_MODEL", "m1")
+    monkeypatch.setenv("PRIORAUTH_GEMINI_EMBED_MODEL", "e1")
+    s = Settings(_env_file=None)
+    assert (s.gemini_model, s.gemini_embed_model) == ("m1", "e1")
+
+
+def test_cache_dir_in_container(monkeypatch):
+    monkeypatch.setattr(config, "in_container", lambda: True)
+    assert Settings(_env_file=None).cache_dir == Path("/tmp/priorauth-cache")
+
+
+def test_cache_dir_explicit_setting_wins(monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "in_container", lambda: True)
+    monkeypatch.setenv("PRIORAUTH_CACHE_DIR", str(tmp_path))
+    assert Settings(_env_file=None).cache_dir == tmp_path
+
+
+def test_in_container_detects_vercel(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    assert config.in_container()
+
+
+def test_secrets_hidden_in_repr(monkeypatch):
+    monkeypatch.setenv("BACKEND_API_KEY", "s3cret-key")
+    monkeypatch.setenv("BLOB_READ_WRITE_TOKEN", "s3cret-blob")
+    text = repr(Settings(_env_file=None))
+    assert "s3cret" not in text
+
+
+def test_token_budget_must_be_positive(monkeypatch):
+    monkeypatch.setenv("PRIORAUTH_TOKEN_BUDGET", "0")
+    with pytest.raises(ValueError):
+        Settings(_env_file=None)
+
+
+def test_export_langsmith_env_copies_only_langsmith_keys(tmp_path, monkeypatch):
+    monkeypatch.setenv("LANGSMITH_TRACING", "false")  # the real environment wins
+    env_file = write_env(
+        tmp_path,
+        "LANGSMITH_API_KEY=lsv2_x\nLANGSMITH_PROJECT=priorauth-ci\nLANGSMITH_TRACING=true\n"
+        "GEMINI_API_KEY=not-for-environ\nDATABASE_URL=postgresql://x\n",
+    )
+    exported = export_langsmith_env(env_file)
+    try:
+        assert sorted(exported) == ["LANGSMITH_API_KEY", "LANGSMITH_PROJECT"]
+        assert os.environ["LANGSMITH_API_KEY"] == "lsv2_x"
+        assert os.environ["LANGSMITH_TRACING"] == "false"
+        assert "GEMINI_API_KEY" not in os.environ
+        assert "DATABASE_URL" not in os.environ
+    finally:  # monkeypatch does not know these were set: remove them here
+        for name in exported:
+            os.environ.pop(name, None)
+
+
+def test_export_langsmith_env_without_file(tmp_path):
+    assert export_langsmith_env(tmp_path / "missing.env") == []

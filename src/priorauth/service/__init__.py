@@ -6,6 +6,9 @@ file, so a run paused for approval survives a restart of the screen.
 
 One run per case: preparing a case again replaces its previous run (the LangGraph thread
 id is the case id). Only an approved decision writes anything under output_dir.
+
+The graph orchestration itself (start, resume, ask, status) is in service/runs.py, shared
+with the CLI and the API. Checkpoints default to Settings.cache_dir.
 """
 
 from __future__ import annotations
@@ -22,12 +25,20 @@ from priorauth.agents.graph import (
     build_graph,
     make_sqlite_checkpointer,
 )
+from priorauth.config import get_settings
 from priorauth.gemini import available
-from priorauth.run import ask, current_state, is_waiting_for_approval, resume, start
 from priorauth.schemas import ApprovalDecision, CaseState, ReviewerMessage
+from priorauth.service.runs import (
+    ask,
+    current_state,
+    is_waiting_for_approval,
+    prepare,
+    resume,
+    thread_config,
+)
 
 DEFAULT_CASES_DIR = Path("data/cases")
-DEFAULT_CHECKPOINTS = Path(".cache/review_checkpoints.sqlite")
+CHECKPOINTS_FILE = "review_checkpoints.sqlite"  # under Settings.cache_dir
 
 
 @dataclass(frozen=True)
@@ -62,7 +73,7 @@ class ReviewService:
     def __init__(
         self,
         cases_dir: Path = DEFAULT_CASES_DIR,
-        checkpoint_path: Path = DEFAULT_CHECKPOINTS,
+        checkpoint_path: Path | None = None,
         output_dir: Path = DEFAULT_OUTPUT_DIR,
         *,
         intake_fn: IntakeFn | None = None,
@@ -76,7 +87,9 @@ class ReviewService:
         self.gemini_enabled = (
             (client is not None or available()) if use_gemini == "auto" else bool(use_gemini)
         )
-        self.checkpointer = make_sqlite_checkpointer(checkpoint_path)
+        self.checkpointer = make_sqlite_checkpointer(
+            checkpoint_path or get_settings().cache_dir / CHECKPOINTS_FILE
+        )
         self.graph = build_graph(
             intake_fn=intake_fn,
             output_dir=output_dir,
@@ -97,7 +110,7 @@ class ReviewService:
 
     @staticmethod
     def _config(case_id: str) -> dict:
-        return {"configurable": {"thread_id": case_id}}
+        return thread_config(case_id)
 
     def _view(self, case_id: str) -> CaseView:
         config = self._config(case_id)
@@ -114,7 +127,7 @@ class ReviewService:
         """Run the case from the start until the approval gate (or an early finish)."""
         info = self._info(case_id)
         self.checkpointer.delete_thread(case_id)
-        start(self.graph, self.cases_dir / case_id, as_of or info.as_of)
+        prepare(self.graph, self.cases_dir / case_id, as_of or info.as_of)
         return self._view(case_id)
 
     def load(self, case_id: str) -> CaseView | None:

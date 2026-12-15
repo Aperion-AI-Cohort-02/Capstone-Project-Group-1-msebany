@@ -4,6 +4,10 @@
 
 The graph runs until the approval gate, prints the checklist and the letter, then asks
 you (the staff reviewer) to approve. Only an approved packet is saved, under runs/.
+
+This is a thin terminal layer over priorauth.service.runs, which the review screen and the
+API also use. start, resume, ask, current_state and is_waiting_for_approval stay importable
+from here for existing callers.
 """
 
 from __future__ import annotations
@@ -12,65 +16,21 @@ import argparse
 from datetime import date
 from pathlib import Path
 
-from langgraph.types import Command
-
 from priorauth.agents.graph import DEFAULT_OUTPUT_DIR, build_graph
-from priorauth.schemas import ApprovalDecision, CaseState, NextStep, ReviewerMessage
+from priorauth.config import export_langsmith_env
+from priorauth.schemas import ApprovalDecision, CaseState
+from priorauth.service.runs import (  # noqa: F401  re-exported for existing callers
+    ask,
+    current_state,
+    is_waiting_for_approval,
+    prepare,
+    resume,
+)
 
 
 def start(graph, case_path: Path, as_of: date) -> tuple[dict, CaseState]:
     """Run until the graph pauses or ends. Returns the LangGraph config and the state."""
-    case_id = case_path.name
-    config = {"configurable": {"thread_id": case_id}}
-    graph.invoke(
-        CaseState(case_id=case_id, case_dir=str(case_path / "documents"), as_of=as_of), config
-    )
-    return config, current_state(graph, config)
-
-
-def resume(
-    graph, config: dict, decision: ApprovalDecision, reviewer: str, note: str | None = None
-) -> CaseState:
-    graph.invoke(Command(resume={"decision": decision, "reviewer": reviewer, "note": note}), config)
-    return current_state(graph, config)
-
-
-def ask(
-    graph, config: dict, question: str, *, reviewer: str = "reviewer", client=None
-) -> ReviewerMessage:
-    """Answer a reviewer question from the current state and log both in reviewer_chat.
-
-    Only reviewer_chat and the token count change. The update is recorded as the
-    coordinator's, so the graph's next step is still await_approval (it re-enters the same
-    interrupt) and the approval decision stays with the reviewer.
-    """
-    from priorauth.agents.reviewer import answer_question
-
-    s = current_state(graph, config)
-    answer, usage = answer_question(s, question, client=client)
-    asked = ReviewerMessage(role="reviewer", content=question.strip())
-    graph.update_state(
-        config,
-        {
-            "reviewer_chat": [*s.reviewer_chat, asked, answer],
-            "guards": s.guards.model_copy(
-                update={"tokens_used": s.guards.tokens_used + usage.total}
-            ),
-        },
-        as_node="coordinator",
-    )
-    return answer
-
-
-def current_state(graph, config: dict) -> CaseState:
-    return CaseState.model_validate(graph.get_state(config).values)
-
-
-def is_waiting_for_approval(graph, config: dict) -> bool:
-    """True while await_approval is the pending step: paused at its interrupt, or about to
-    re-enter it after ask() logged a chat message (update_state clears the interrupt record)."""
-    snapshot = graph.get_state(config)
-    return bool(snapshot.interrupts) or NextStep.AWAIT_APPROVAL.value in snapshot.next
+    return prepare(graph, case_path, as_of)
 
 
 def print_summary(s: CaseState) -> None:
@@ -105,6 +65,7 @@ def main() -> None:
     ap.add_argument("--out", type=Path, default=DEFAULT_OUTPUT_DIR)
     args = ap.parse_args()
 
+    export_langsmith_env()  # LangSmith reads os.environ; only LANGSMITH_* leave .env
     graph = build_graph(output_dir=args.out)
     config, state = start(graph, args.case_dir, args.as_of)
     print_summary(state)
