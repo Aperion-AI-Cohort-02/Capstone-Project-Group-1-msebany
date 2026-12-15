@@ -22,6 +22,7 @@ from priorauth.agents.graph import (
     build_graph,
     make_sqlite_checkpointer,
 )
+from priorauth.gemini import available
 from priorauth.run import ask, current_state, is_waiting_for_approval, resume, start
 from priorauth.schemas import ApprovalDecision, CaseState, ReviewerMessage
 
@@ -71,6 +72,10 @@ class ReviewService:
         self.cases_dir = cases_dir
         self.output_dir = output_dir
         self.client = client
+        # What build_graph decides for "auto"; read-only, for the screen to show.
+        self.gemini_enabled = (
+            (client is not None or available()) if use_gemini == "auto" else bool(use_gemini)
+        )
         self.checkpointer = make_sqlite_checkpointer(checkpoint_path)
         self.graph = build_graph(
             intake_fn=intake_fn,

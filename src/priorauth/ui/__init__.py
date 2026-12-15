@@ -1,1 +1,1 @@
-"""Streamlit review screen with reviewer chat. Owner: #4."""
+"""Streamlit review screen with reviewer chat (app.py); it calls priorauth.service only."""

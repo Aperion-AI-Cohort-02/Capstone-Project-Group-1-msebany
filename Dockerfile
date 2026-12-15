@@ -27,7 +27,6 @@ RUN uv pip install --system --no-cache -e ".[server,agents]" "faker>=25"
 
 COPY . .
 
-# The Streamlit app (src/priorauth/ui/app.py) is written on another branch; until it lands
-# this CMD exits. The eval service in docker-compose.yml overrides the command and works now.
+# The Streamlit review screen. The eval service in docker-compose.yml overrides the command.
 EXPOSE 8501
 CMD ["streamlit", "run", "src/priorauth/ui/app.py", "--server.address", "0.0.0.0", "--server.port", "8501"]
