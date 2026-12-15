@@ -11,6 +11,8 @@ os.environ. gemini.py follows the same rule for the key. The one exception is
 export_langsmith_env(): LangSmith reads os.environ itself, so an entry point (the CLI, later
 the API) copies the LANGSMITH_* keys, and only those, before it starts a run.
 
+An empty variable counts as unset (KEY= in .env does not hide a key set elsewhere).
+
 Secrets are SecretStr, so they show as '**********' in repr, logs and traces.
 """
 
@@ -22,10 +24,15 @@ from pathlib import Path
 from typing import Annotated
 
 from dotenv import dotenv_values
-from pydantic import Field, SecretStr, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
-from priorauth.gemini import DEFAULT_EMBED_MODEL, DEFAULT_MODEL, EMBED_MODEL_ENV, MODEL_ENV
+DEFAULT_MODEL = "gemini-3.8-flash"
+DEFAULT_EMBED_MODEL = "gemini-embedding-001"
+MODEL_ENV = "PRIORAUTH_GEMINI_MODEL"
+EMBED_MODEL_ENV = "PRIORAUTH_GEMINI_EMBED_MODEL"
+KEY_NAMES = ("GEMINI_API_KEY", "GOOGLE_API_KEY")  # first one set wins
+OFFLINE_ENV = "PRIORAUTH_OFFLINE"  # any non-empty value: act as if no key exists (tests)
 
 ENV_FILE = Path(".env")
 LOCAL_CACHE_DIR = Path(".cache")
@@ -47,7 +54,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,
         env_file_encoding="utf-8",
-        extra="ignore",  # .env also holds keys other parts read (GEMINI_API_KEY, ...)
+        extra="ignore",  # .env may hold keys no setting uses
+        env_ignore_empty=True,
         validate_by_name=True,  # Settings(env="ci") in tests, env names otherwise
     )
 
@@ -64,10 +72,29 @@ class Settings(BaseSettings):
     cache_dir: Path = Field(
         default_factory=_default_cache_dir, validation_alias="PRIORAUTH_CACHE_DIR"
     )
+    # GEMINI_API_KEY, else GOOGLE_API_KEY; the real environment beats .env for each.
+    gemini_api_key: SecretStr | None = Field(None, validation_alias=AliasChoices(*KEY_NAMES))
+    offline: bool = Field(False, validation_alias=OFFLINE_ENV)
     gemini_model: str = Field(DEFAULT_MODEL, validation_alias=MODEL_ENV)
     gemini_embed_model: str = Field(DEFAULT_EMBED_MODEL, validation_alias=EMBED_MODEL_ENV)
     # Same default as schemas.RunGuards.max_tokens; a new run's guards use this value.
     token_budget: int = Field(200_000, gt=0, validation_alias="PRIORAUTH_TOKEN_BUDGET")
+
+    @field_validator("gemini_api_key", mode="before")
+    @classmethod
+    def _blank_key_is_none(cls, v: object) -> object:
+        if isinstance(v, str):
+            return v.strip() or None
+        return v
+
+    @field_validator("offline", mode="before")
+    @classmethod
+    def _any_value_means_offline(cls, v: object) -> object:
+        # As before Settings: PRIORAUTH_OFFLINE=0 or =false also means offline. Failing
+        # towards "no key" is the safe side, and a typo can never raise here.
+        if isinstance(v, str):
+            return bool(v.strip())
+        return v
 
     @field_validator("allowed_origins", mode="before")
     @classmethod

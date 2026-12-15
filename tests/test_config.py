@@ -22,6 +22,8 @@ NAMES = [
     "PRIORAUTH_GEMINI_EMBED_MODEL",
     "PRIORAUTH_TOKEN_BUDGET",
     "GEMINI_API_KEY",
+    "GOOGLE_API_KEY",
+    "PRIORAUTH_OFFLINE",
     "LANGSMITH_API_KEY",
     "VERCEL",
 ]
@@ -138,3 +140,70 @@ def test_export_langsmith_env_copies_only_langsmith_keys(tmp_path, monkeypatch):
 
 def test_export_langsmith_env_without_file(tmp_path):
     assert export_langsmith_env(tmp_path / "missing.env") == []
+
+
+# --- Gemini key, offline switch and model names (read by priorauth.gemini) ---------------
+
+
+def test_gemini_key_order_environment_then_env_file(tmp_path, monkeypatch):
+    env_file = write_env(tmp_path, "GEMINI_API_KEY=from-dotenv\nGOOGLE_API_KEY=g-dotenv\n")
+    assert Settings(_env_file=env_file).gemini_api_key.get_secret_value() == "from-dotenv"
+    monkeypatch.setenv("GOOGLE_API_KEY", "g-env")
+    assert Settings(_env_file=env_file).gemini_api_key.get_secret_value() == "g-env"
+    monkeypatch.setenv("GEMINI_API_KEY", "  k-env  ")
+    assert Settings(_env_file=env_file).gemini_api_key.get_secret_value() == "k-env"
+    assert "GEMINI_API_KEY" in os.environ and os.environ["GEMINI_API_KEY"] == "  k-env  "
+
+
+def test_blank_gemini_key_counts_as_unset(tmp_path, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("GOOGLE_API_KEY", "g")
+    assert Settings(_env_file=None).gemini_api_key.get_secret_value() == "g"
+    env_file = write_env(tmp_path, "GEMINI_API_KEY=   \n")
+    monkeypatch.delenv("GOOGLE_API_KEY")
+    assert Settings(_env_file=env_file).gemini_api_key is None
+
+
+def test_gemini_key_hidden_in_repr(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "s3cret-gemini")
+    assert "s3cret" not in repr(Settings(_env_file=None))
+
+
+@pytest.mark.parametrize(
+    ("value", "offline"),
+    [(None, False), ("", False), ("1", True), ("true", True), ("0", True), ("false", True)],
+)
+def test_offline_any_value_means_offline(monkeypatch, value, offline):
+    if value is not None:
+        monkeypatch.setenv("PRIORAUTH_OFFLINE", value)
+    assert Settings(_env_file=None).offline is offline
+
+
+def test_offline_from_env_file(tmp_path):
+    assert Settings(_env_file=write_env(tmp_path, "PRIORAUTH_OFFLINE=1\n")).offline
+
+
+def test_gemini_reads_key_and_models_from_settings(tmp_path, monkeypatch):
+    from priorauth import gemini
+
+    monkeypatch.chdir(tmp_path)  # Settings reads ./.env
+    write_env(
+        tmp_path,
+        "GEMINI_API_KEY=k-dotenv\nPRIORAUTH_GEMINI_MODEL=m-dotenv\n"
+        "PRIORAUTH_GEMINI_EMBED_MODEL=e-dotenv\n",
+    )
+    assert gemini.api_key() == "k-dotenv"
+    assert gemini._model(None) == "m-dotenv"
+    assert gemini._model(None, embedding=True) == "e-dotenv"
+    assert gemini._model("explicit") == "explicit"
+    assert "GEMINI_API_KEY" not in os.environ  # read, never loaded
+
+
+def test_gemini_offline_hides_a_key_found_earlier(tmp_path, monkeypatch):
+    from priorauth import gemini
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    assert gemini.api_key() == "k"
+    monkeypatch.setenv("PRIORAUTH_OFFLINE", "1")
+    assert gemini.api_key() is None  # nothing cached from the first lookup
