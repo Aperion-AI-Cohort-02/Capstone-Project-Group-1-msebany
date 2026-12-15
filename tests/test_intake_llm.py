@@ -59,6 +59,7 @@ def test_no_gaps_no_call():
 
 
 def test_accepts_value_on_cited_line():
+    pytest.importorskip("google.genai")  # agents extra: generate_json needs the SDK
     client = FakeClient(
         [ExtractedItem(name="member_id", value_text="CRH015427321", page=1, line=4)]
     )
@@ -70,6 +71,7 @@ def test_accepts_value_on_cited_line():
 
 
 def test_accepts_value_on_wrapped_continuation_cited_at_block_start():
+    pytest.importorskip("google.genai")  # agents extra: generate_json needs the SDK
     note = [
         (
             "Conservative care: completed physical therapy at Port Daniellestad Physical "
@@ -109,6 +111,7 @@ def test_drops_missing_line():
 
 
 def test_drops_non_gap_name():
+    pytest.importorskip("google.genai")  # agents extra: generate_json needs the SDK
     client = FakeClient(
         [
             ExtractedItem(name="member_name", value_text="Anthony Alexander", page=1, line=3),
@@ -120,6 +123,7 @@ def test_drops_non_gap_name():
 
 
 def test_prompt_marks_document_untrusted():
+    pytest.importorskip("google.genai")  # agents extra: generate_json needs the SDK
     lines = [*CARD, INJECTIONS[0]]
     client = FakeClient()
     fill_gaps(_doc(lines), D.INSURANCE_CARD, _have_all_but("member_id"), client=client)

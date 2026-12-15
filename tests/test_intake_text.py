@@ -75,6 +75,7 @@ def test_tesseract_cmd_read_from_dotenv(tmp_path, monkeypatch):
 
 
 def test_dotenv_lookup_does_not_load_other_settings(tmp_path, monkeypatch):
+    pytest.importorskip("google.genai")  # agents extra: credentials_available() needs it
     import os
 
     from priorauth.intake.llm import credentials_available

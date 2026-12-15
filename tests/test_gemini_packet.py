@@ -5,6 +5,9 @@ import json
 import pytest
 
 pytest.importorskip("faker")  # data extra (the generator's INJECTIONS list)
+# agents extra: gemini.generate_json builds every request with google.genai.types, even with
+# FakeGemini as the client; without the SDK each draft is None and these tests cannot check it.
+pytest.importorskip("google.genai")
 
 from conftest import AS_OF, CASE_001
 from fakes import FakeGemini
