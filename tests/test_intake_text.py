@@ -60,3 +60,33 @@ def test_text_pdf_is_not_scan():
     assert doc.lines and not doc.is_scan and not doc.is_image
     assert all(not ln.ocr for ln in doc.lines)
     assert doc.text.splitlines()[0] == doc.lines[0].text
+
+
+def test_tesseract_cmd_read_from_dotenv(tmp_path, monkeypatch):
+    from priorauth.intake.text import _find_tesseract
+
+    fake = tmp_path / "my-tesseract.exe"
+    fake.write_text("", encoding="utf-8")
+    (tmp_path / ".env").write_text(f"TESSERACT_CMD={fake}\n", encoding="utf-8")
+    monkeypatch.setenv("TESSERACT_CMD", "")  # recorded, so pytest restores it afterwards
+    monkeypatch.delenv("TESSERACT_CMD")
+    monkeypatch.chdir(tmp_path)
+    assert _find_tesseract() == str(fake)
+
+
+def test_dotenv_lookup_does_not_load_other_settings(tmp_path, monkeypatch):
+    import os
+
+    from priorauth.intake.llm import credentials_available
+    from priorauth.intake.text import _find_tesseract
+
+    (tmp_path / ".env").write_text("INTAKE_TEST_OTHER=1\nANTHROPIC_API_KEY=sk-from-dotenv\n",
+                                   encoding="utf-8")
+    for var in ("ANTHROPIC_API_KEY", "INTAKE_TEST_OTHER"):
+        monkeypatch.setenv(var, "")
+        monkeypatch.delenv(var)
+    monkeypatch.chdir(tmp_path)
+    _find_tesseract()
+    assert credentials_available() is True
+    assert "INTAKE_TEST_OTHER" not in os.environ
+    assert "ANTHROPIC_API_KEY" not in os.environ

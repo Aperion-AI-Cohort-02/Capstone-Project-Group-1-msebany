@@ -111,7 +111,11 @@ def _find_tesseract() -> str | None:
     import os
     import shutil
 
-    env = os.environ.get("TESSERACT_CMD")
+    from dotenv import dotenv_values
+
+    # Read only this one setting from .env; never load the rest into the environment.
+    env = os.environ.get("TESSERACT_CMD") or dotenv_values(Path.cwd() / ".env").get(
+        "TESSERACT_CMD")
     if env:
         return env if Path(env).exists() else None
     found = shutil.which("tesseract")

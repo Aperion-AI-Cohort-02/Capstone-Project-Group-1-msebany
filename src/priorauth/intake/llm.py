@@ -91,13 +91,26 @@ def credentials_available() -> bool:
         import anthropic  # noqa: F401
     except ImportError:
         return False
-    from dotenv import load_dotenv
+    from dotenv import dotenv_values
 
-    load_dotenv(Path.cwd() / ".env", override=False)
-    if any(os.environ.get(v) for v in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN",
-                                       "ANTHROPIC_PROFILE")):
+    names = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_PROFILE")
+    if any(os.environ.get(v) for v in names):
+        return True
+    dotenv = dotenv_values(Path.cwd() / ".env")  # read, never loaded into the environment
+    if any(dotenv.get(v) for v in names):
         return True
     return (Path.home() / ".config" / "anthropic").exists()
+
+
+def _client_kwargs() -> dict:
+    """The API key from .env when it is not in the environment (the SDK reads only the
+    environment and `ant auth login` profiles)."""
+    from dotenv import dotenv_values
+
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        return {}
+    key = dotenv_values(Path.cwd() / ".env").get("ANTHROPIC_API_KEY")
+    return {"api_key": key} if key else {}
 
 
 def gaps(doc_type: DocumentType, have: list[Fact]) -> list[str]:
@@ -125,7 +138,7 @@ def fill_gaps(doc: DocText, doc_type: DocumentType, have: list[Fact], client=Non
         if client is None:
             import anthropic
 
-            client = anthropic.Anthropic()
+            client = anthropic.Anthropic(**_client_kwargs())
         response = client.beta.messages.parse(
             model=model or os.environ.get(MODEL_ENV) or DEFAULT_MODEL,
             max_tokens=4000,
@@ -136,7 +149,7 @@ def fill_gaps(doc: DocText, doc_type: DocumentType, have: list[Fact], client=Non
             system=SYSTEM,
             messages=[{"role": "user", "content": _prompt(doc, wanted)}],
         )
-    except Exception as e:  # anthropic.AnthropicError and anything below it: keep the rules
+    except Exception as e:  # noqa: BLE001  any failure here must leave the rules' facts
         log.warning("Claude extraction failed for %s: %s", doc.file, e)
         result.dropped.append(f"request failed: {e}")
         return result

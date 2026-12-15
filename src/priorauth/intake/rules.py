@@ -188,13 +188,12 @@ def extract_rules(doc: DocText, doc_type: DocumentType) -> list[Fact]:
                 add(fact, _raw_for(fact, rest), b.first)
         elif _VISIT.match(b.text):
             visits.append(b)
-        elif b.text.lower().startswith("symptoms persist"):
-            add("symptoms_persist", b.text, b.first)
-        elif i > 0 and _ratio(bs[i - 1].text, "Discharge summary") >= LABEL_THRESHOLD:
-            add("symptoms_persist", b.text, b.first)
-        elif label is None and ":" not in b.text and "CRHP" in b.text.upper():
-            if not any(n == "plan_name" for n, _, _ in found):
-                add("plan_name", b.text, b.first)
+        elif b.text.lower().startswith("symptoms persist") or (
+                i > 0 and _ratio(bs[i - 1].text, "Discharge summary") >= LABEL_THRESHOLD):
+            add("symptoms_persist", b.text, b.first)  # note line, or discharge paragraph
+        elif (label is None and ":" not in b.text and "CRHP" in b.text.upper()
+              and not any(n == "plan_name" for n, _, _ in found)):
+            add("plan_name", b.text, b.first)  # the card's unlabelled plan line
     if visits:
         add("therapy_start_date", visits[0].text, visits[0].first)
         add("therapy_end_date", visits[-1].text, visits[-1].first)

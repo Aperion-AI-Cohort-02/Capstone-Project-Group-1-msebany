@@ -65,7 +65,7 @@ def test_scanned_pdf_ocr_close_to_clean():
         for ln in ocr.lines:
             by_page.setdefault(ln.page, []).append(ln)
 
-        def best(page, number, text):
+        def best(page, number, text, by_page=by_page):
             near = [ln for ln in by_page.get(page, []) if abs(ln.number - number) <= 2]
             return max((_ratio(ln.text, text) for ln in near), default=0.0)
 

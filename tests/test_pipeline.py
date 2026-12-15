@@ -5,6 +5,7 @@ from conftest import AS_OF, CASE_001
 
 from priorauth.agents import graph as graph_module
 from priorauth.agents.graph import build_graph
+from priorauth.intake.oracle import oracle_intake  # these tests are about orchestration
 from priorauth.run import is_waiting_for_approval, resume, start
 from priorauth.schemas import ApprovalDecision, LetterClaim, NextStep, Route
 
@@ -15,7 +16,7 @@ def out(tmp_path):
 
 
 def test_pauses_for_approval_and_saves_nothing_yet(out):
-    g = build_graph(output_dir=out)
+    g = build_graph(intake_fn=oracle_intake, output_dir=out)
     config, s = start(g, CASE_001, AS_OF)
     assert is_waiting_for_approval(g, config)
     assert s.step_history == [NextStep.INTAKE_DOCUMENTS, NextStep.SEARCH_POLICY,
@@ -27,7 +28,7 @@ def test_pauses_for_approval_and_saves_nothing_yet(out):
 
 
 def test_approval_saves_packet(out):
-    g = build_graph(output_dir=out)
+    g = build_graph(intake_fn=oracle_intake, output_dir=out)
     config, _ = start(g, CASE_001, AS_OF)
     s = resume(g, config, ApprovalDecision.APPROVED, "reviewer-1")
     assert s.approval.decision is ApprovalDecision.APPROVED
@@ -40,7 +41,7 @@ def test_approval_saves_packet(out):
 @pytest.mark.parametrize("decision", [ApprovalDecision.REJECTED,
                                       ApprovalDecision.CHANGES_REQUESTED])
 def test_anything_but_approval_saves_nothing(out, decision):
-    g = build_graph(output_dir=out)
+    g = build_graph(intake_fn=oracle_intake, output_dir=out)
     config, _ = start(g, CASE_001, AS_OF)
     resume(g, config, decision, "reviewer-1")
     assert not out.exists()
@@ -62,7 +63,7 @@ def test_qa_failures_stop_without_reaching_approval(out, monkeypatch):
                                     "letter_text": p.letter_text + claim.text})
 
     monkeypatch.setattr(graph_module, "draft_packet", bad_drafter)
-    g = build_graph(output_dir=out)
+    g = build_graph(intake_fn=oracle_intake, output_dir=out)
     config, s = start(g, CASE_001, AS_OF)
     assert not is_waiting_for_approval(g, config)
     assert NextStep.AWAIT_APPROVAL not in s.step_history
@@ -73,7 +74,7 @@ def test_qa_failures_stop_without_reaching_approval(out, monkeypatch):
 
 def test_step_guard_stops_the_run(out):
     from priorauth.schemas import CaseState, RunGuards
-    g = build_graph(output_dir=out)
+    g = build_graph(intake_fn=oracle_intake, output_dir=out)
     config = {"configurable": {"thread_id": "guard"}}
     g.invoke(CaseState(case_id="case_001", case_dir=str(CASE_001 / "documents"), as_of=AS_OF,
                        guards=RunGuards(max_steps=3)), config)

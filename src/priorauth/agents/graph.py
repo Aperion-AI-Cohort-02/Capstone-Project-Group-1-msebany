@@ -34,7 +34,7 @@ from langgraph.types import interrupt
 from priorauth import schemas
 from priorauth.agents.packet import draft_packet
 from priorauth.agents.qa import qa_check
-from priorauth.intake.oracle import oracle_intake
+from priorauth.intake.tool import intake_documents as real_intake
 from priorauth.policy.loader import load_policy
 from priorauth.rules.engine import assess
 from priorauth.schemas import (
@@ -84,7 +84,7 @@ def choose_next_step(s: CaseState) -> tuple[NextStep, str | None]:
     return NextStep.FINISH, None
 
 
-def build_graph(intake_fn: IntakeFn = oracle_intake, output_dir: Path = DEFAULT_OUTPUT_DIR,
+def build_graph(intake_fn: IntakeFn = real_intake, output_dir: Path = DEFAULT_OUTPUT_DIR,
                 checkpointer=None):
     def coordinator(s: CaseState) -> dict:
         step, reason = choose_next_step(s)

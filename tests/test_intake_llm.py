@@ -4,8 +4,8 @@ import pytest
 
 from priorauth.generator.scenarios import INJECTIONS
 from priorauth.intake.llm import (
-    Extraction,
     ExtractedItem,
+    Extraction,
     credentials_available,
     fill_gaps,
     gaps,
@@ -68,8 +68,8 @@ def test_accepts_value_on_cited_line():
 
 
 def test_accepts_value_on_wrapped_continuation_cited_at_block_start():
-    note = ["Conservative care: completed physical therapy at Port Daniellestad Physical "
-            "Therapy from", "10/02/2026 to 10/18/2026 (9 visits)."]
+    note = [("Conservative care: completed physical therapy at Port Daniellestad Physical "
+             "Therapy from"), "10/02/2026 to 10/18/2026 (9 visits)."]
     client = FakeClient([ExtractedItem(name="therapy_end_date", value_text="10/18/2026",
                                        page=1, line=2)])
     res = fill_gaps(_doc(note, file="clinical_note.pdf"), D.CLINICAL_NOTE, [], client=client)
@@ -159,3 +159,15 @@ def test_credentials_available(monkeypatch, tmp_path):
     assert credentials_available() is False
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
     assert credentials_available() is True
+
+
+def test_client_gets_key_from_dotenv(monkeypatch, tmp_path):
+    from priorauth.intake.llm import _client_kwargs
+
+    (tmp_path / ".env").write_text("ANTHROPIC_API_KEY=sk-from-dotenv\n", encoding="utf-8")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+    monkeypatch.delenv("ANTHROPIC_API_KEY")
+    monkeypatch.chdir(tmp_path)
+    assert _client_kwargs() == {"api_key": "sk-from-dotenv"}
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-env")
+    assert _client_kwargs() == {}
