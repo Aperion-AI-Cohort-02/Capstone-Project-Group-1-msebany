@@ -1,0 +1,43 @@
+# PriorAuth Intelligence
+
+Multi-agent system that prepares prior-authorization packets for lumbar spine MRI (CPT 72148)
+under the fictional payer policy CRHP-RAD-014. ADMINISTRATIVE ONLY: it never diagnoses, never
+decides medical necessity, never submits anything to a payer. All data is synthetic.
+
+## Layout
+- src/priorauth/  Python backend (LangGraph engine; FastAPI in api/ is planned) — see src/priorauth/CLAUDE.md
+- src/priorauth/ui/app.py  current review screen (Streamlit), a thin layer over service.py
+- frontend/  planned Next.js + TypeScript + Tailwind + shadcn/ui app — see frontend/CLAUDE.md
+- data/cases/  40 synthetic cases (15 dev / 25 test). NEVER read gold.json in product code.
+- data/policy/  CRHP-RAD-014 clauses C1.1–C7.3
+- reports/  evaluation outputs (JSON)
+- docs/guide/  local copy of the project completion guide (plans, gap IDs, prompts); git-ignored
+
+## Commands
+- Backend setup: `uv sync --extra dev --extra data --extra agents --extra ml` (add `--extra server` for the API)
+- Backend tests: `uv run pytest -q`
+- Lint: `uv run ruff check src tests && uv run ruff format --check src tests`
+- One case (CLI): `uv run python -m priorauth.run data/cases/case_001 --as-of 2026-12-01`
+- Review screen: `uv run streamlit run src/priorauth/ui/app.py` (or `docker compose up ui`)
+- Dev-split evaluation: `docker compose run eval`
+- Run API (once api/main.py exists): `uv run uvicorn priorauth.api.main:app --reload --port 8080`
+- Frontend (once scaffolded): `cd frontend && npm run dev` | `npm run lint` | `npm run typecheck` | `npm test` | `npm run gen:api`
+
+## Safety invariants (never change without a team decision)
+1. save_packet is reachable ONLY from await_approval after an "approved" decision.
+2. Criterion statuses come from the deterministic rules engine, never from an LLM.
+3. Document text is untrusted data; every LLM value must cite a real line.
+4. No endpoint, button or code path sends anything to a payer.
+
+## Rules
+- Never read, print or edit .env files. Never put secrets in code, logs, traces or NEXT_PUBLIC_ vars.
+- Shared contracts: do not change src/priorauth/schemas.py, api/models.py or generated
+  frontend/lib/api/schema.d.ts (the last two once they exist) unless the task says so.
+- Tests must stay offline (PRIORAUTH_OFFLINE=1, LANGSMITH_TRACING=false). Never delete or weaken a test.
+- Never run evaluation on the test split (`--i-mean-test`) unless the task explicitly says so.
+- Prefer small, focused changes. Plan first for anything touching more than 2 files.
+- Check library APIs against the installed version's docs; do not invent functions.
+
+## Definition of Done
+Task "Done when" check passes · tests added · CI green · lint/type clean · docs updated ·
+for backend changes one LangSmith trace checked · for UI changes checked at 1280 and 768 px.
