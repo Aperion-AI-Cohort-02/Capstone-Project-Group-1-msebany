@@ -30,7 +30,7 @@ def train(texts: list[str], labels: list[DocumentType]):
     model = Pipeline([
         ("tfidf", TfidfVectorizer(ngram_range=(1, 2), min_df=2, preprocessor=prepare,
                                   sublinear_tf=True)),
-        ("clf", LogisticRegression(max_iter=1000, alpha=0.1)  # = C 10),
+        ("clf", LogisticRegression(max_iter=1000, alpha=0.1)),  # alpha = 1/C, i.e. C = 10
     ])
     model.fit(texts, [DocumentType(x).value for x in labels])
     return model
