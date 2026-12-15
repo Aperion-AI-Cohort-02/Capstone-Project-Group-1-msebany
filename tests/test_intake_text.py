@@ -1,0 +1,62 @@
+import json
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("pdfplumber")
+pytest.importorskip("docx")
+pytest.importorskip("reportlab")
+
+from priorauth.generator.render import Line as RenderLine
+from priorauth.generator.render import write_pdf
+from priorauth.intake.text import read_document
+from priorauth.schemas import GoldCase
+
+CASES = Path(__file__).resolve().parents[1] / "data" / "cases"
+
+
+def _norm(s: str) -> str:
+    return " ".join(s.split())
+
+
+@pytest.mark.parametrize("case_dir", sorted(CASES.glob("case_*")), ids=lambda p: p.name)
+def test_text_lines_match_sources(case_dir):
+    gold = GoldCase.model_validate_json((case_dir / "gold.json").read_text("utf-8"))
+    scanned = set(gold.details.get("scanned_files", {}))
+    sources = json.loads((case_dir / "sources.json").read_text("utf-8"))
+    docs = {}
+    for fact, refs in sources.items():
+        for r in refs:
+            if r["file"] in scanned or r["file"].endswith(".png"):
+                continue
+            doc = docs.setdefault(r["file"], read_document(case_dir / "documents" / r["file"]))
+            at = {(ln.page, ln.number): ln.text for ln in doc.lines}
+            got = at.get((r.get("page"), r["line"]))
+            assert got is not None, f"{fact}: no line at {r}"
+            assert _norm(got) == _norm(r["quote"]), f"{fact} @ {r}"
+
+
+def test_multipage_pdf_line_numbers(tmp_path):
+    lines = [RenderLine(f"Row {i}") for i in range(1, 81)]
+    placed = write_pdf(lines, tmp_path / "long.pdf")
+    doc = read_document(tmp_path / "long.pdf")
+    assert doc.page_count == max(p.page for p in placed) >= 2
+    assert [(ln.page, ln.number, ln.text) for ln in doc.lines] == [
+        (p.page, p.line, p.text) for p in placed
+    ]
+
+
+def test_docx_has_no_page_and_skips_empty_paragraphs():
+    doc = read_document(CASES / "case_001" / "documents" / "clinical_note.docx")
+    assert doc.lines
+    assert all(ln.page is None for ln in doc.lines)
+    assert [ln.number for ln in doc.lines] == list(range(1, len(doc.lines) + 1))
+    assert all(ln.text.strip() for ln in doc.lines)
+    assert not doc.is_scan and not doc.is_image
+
+
+def test_text_pdf_is_not_scan():
+    doc = read_document(CASES / "case_001" / "documents" / "referral_order.pdf")
+    assert doc.lines and not doc.is_scan and not doc.is_image
+    assert all(not ln.ocr for ln in doc.lines)
+    assert doc.text.splitlines()[0] == doc.lines[0].text

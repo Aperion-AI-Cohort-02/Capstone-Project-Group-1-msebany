@@ -21,3 +21,6 @@ runs/
 
 # Scratch images Augraphy writes while generating scans
 augraphy_cache/
+
+# OCR text cache and classifier training scratch (safe to delete)
+.cache/
