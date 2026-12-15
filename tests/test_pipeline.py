@@ -1,6 +1,9 @@
 """End to end: case_001 through the LangGraph workflow, including the approval gate."""
 
 import pytest
+
+pytest.importorskip("langgraph")  # agents extra; skipped on a minimal ".[dev]" install
+
 from conftest import AS_OF, CASE_001
 
 from priorauth.agents import graph as graph_module

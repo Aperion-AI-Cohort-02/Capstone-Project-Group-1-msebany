@@ -2,6 +2,8 @@ from types import SimpleNamespace
 
 import pytest
 
+pytest.importorskip("faker")  # data extra (the generator's INJECTIONS list)
+
 from priorauth.generator.scenarios import INJECTIONS
 from priorauth.intake.llm import (
     ExtractedItem,
