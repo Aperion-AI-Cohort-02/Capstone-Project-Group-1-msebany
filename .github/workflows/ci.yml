@@ -48,8 +48,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Disk space before build
+        run: df -h /
+
       - name: Build image
         run: docker build -t priorauth:ci .
 
+      - name: Disk space after build
+        run: df -h /
+
       - name: OCR tests inside the image
-        run: docker run --rm priorauth:ci sh -c "pip install pytest && pytest -q tests/test_intake_ocr.py"
+        run: >-
+          docker run --rm priorauth:ci
+          sh -c "uv pip install --system --no-cache pytest && pytest -q tests/test_intake_ocr.py"
