@@ -1,0 +1,100 @@
+{
+  "models": {
+    "logistic_regression": {
+      "cv_f1_train": 0.8194,
+      "test": {
+        "f1": 0.804,
+        "precision": 0.8071,
+        "recall": 0.8009,
+        "auc": 0.8481
+      },
+      "test_vs_clean_labels": {
+        "f1": 0.8907,
+        "precision": 0.912,
+        "recall": 0.8704,
+        "auc": 0.957
+      }
+    },
+    "xgboost": {
+      "cv_f1_train": 0.8488,
+      "test": {
+        "f1": 0.8393,
+        "precision": 0.8348,
+        "recall": 0.8438,
+        "auc": 0.8655
+      },
+      "test_vs_clean_labels": {
+        "f1": 0.9305,
+        "precision": 0.9439,
+        "recall": 0.9175,
+        "auc": 0.9769
+      }
+    }
+  },
+  "selected": "xgboost",
+  "selection": "higher mean 5-fold cross-validated F1 on the training rows",
+  "threshold": 0.5,
+  "rows": {
+    "train": 3000,
+    "test": 1200
+  },
+  "seeds": {
+    "train": [
+      1,
+      2
+    ],
+    "test": 3,
+    "never": 2026
+  },
+  "positive_rate": {
+    "train": 0.5477,
+    "test": 0.5442
+  },
+  "label_rule": "Hidden payer-return rule, applied to the TRUE scenario (not to intake output). Points: +2 if a document the policy requires is absent from the case; +2 if the clinical note and the therapy record disagree on therapy dates; +1 if conservative care is required (no red flag) and is not physical therapy or lasted under 8 weeks (56 days); +1 if the diagnosis code is non-specific (M54.50/M54.59); +1 if a prior lumbar MRI is within 12 months of the as-of date; +1 if two or more files are scanned or faxed (hard for the payer to read); +1 if the order is more than 14 days old on the as-of date; -1 if the red flag is cauda equina or a progressive neurologic deficit (clear urgency). Returned (label 1) if points >= 2. Then 10% of labels are flipped at random.",
+  "label_noise": 0.1,
+  "features": [
+    "c1_not_met",
+    "c1_unknown",
+    "c2_not_met",
+    "c2_unknown",
+    "c3_not_met",
+    "c3_unknown",
+    "c4_not_met",
+    "c4_unknown",
+    "c5_not_met",
+    "c5_unknown",
+    "c6_not_met",
+    "c6_unknown",
+    "c7_not_met",
+    "c7_unknown",
+    "c4_exception",
+    "n_met",
+    "n_not_met",
+    "n_unknown",
+    "route_standard",
+    "route_expedited",
+    "route_request_documents",
+    "route_not_eligible",
+    "n_documents",
+    "n_missing_documents",
+    "n_scanned",
+    "share_scanned",
+    "n_unclassified_documents",
+    "min_doc_type_confidence",
+    "n_facts",
+    "mean_fact_confidence",
+    "min_fact_confidence",
+    "share_low_confidence_facts",
+    "n_conflicts",
+    "therapy_days",
+    "therapy_visits",
+    "care_is_physical_therapy",
+    "care_documented",
+    "n_red_flags",
+    "expedited_red_flag",
+    "nonspecific_diagnosis",
+    "prior_mri_within_year",
+    "order_to_service_days"
+  ],
+  "seconds": 11.3
+}
