@@ -7,9 +7,22 @@ from priorauth.evaluation.intake_eval import main, score_case, summarize, values
 from priorauth.intake.oracle import oracle_intake
 from priorauth.intake.tool import IntakeStats
 
-SUMMARY_KEYS = {"cases", "fact_accuracy", "citation_accuracy", "doc_type_accuracy",
-                "route_agreement", "criterion_agreement", "by_fact", "by_kind", "by_doc_type",
-                "injection_cited_cases", "extra_facts", "wrong", "tokens", "seconds"}
+SUMMARY_KEYS = {
+    "cases",
+    "fact_accuracy",
+    "citation_accuracy",
+    "doc_type_accuracy",
+    "route_agreement",
+    "criterion_agreement",
+    "by_fact",
+    "by_kind",
+    "by_doc_type",
+    "injection_cited_cases",
+    "extra_facts",
+    "wrong",
+    "tokens",
+    "seconds",
+}
 
 
 def test_values_equal_lists():
@@ -32,10 +45,15 @@ def test_wrong_value_and_wrong_line_counted():
     case = Case()
     target = next(f for f in case.facts if f.name == "order_date")
     case.set("order_date", "2026-01-01")
-    shifted = next(f for f in case.facts if f.name == "member_dob"
-                   and f.source.file == "referral_order.pdf")
-    case.facts = [f.model_copy(update={"source": f.source.model_copy(
-        update={"line": f.source.line + 3})}) if f is shifted else f for f in case.facts]
+    shifted = next(
+        f for f in case.facts if f.name == "member_dob" and f.source.file == "referral_order.pdf"
+    )
+    case.facts = [
+        f.model_copy(update={"source": f.source.model_copy(update={"line": f.source.line + 3})})
+        if f is shifted
+        else f
+        for f in case.facts
+    ]
     score = score_case(CASE_001, case.documents, case.facts)
     by = {(r.name, r.file): r for r in score.facts}
     assert not by[("order_date", target.source.file)].value_ok
@@ -55,7 +73,7 @@ def test_summary_keys():
     score = score_case(CASE_001, documents, facts)
     score.stats = IntakeStats(files=4)
     summary = summarize([score])
-    assert SUMMARY_KEYS <= set(summary)
+    assert set(summary) >= SUMMARY_KEYS
     assert summary["fact_accuracy"] == 1.0 and summary["route_agreement"] == 1.0
 
 

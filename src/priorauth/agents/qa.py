@@ -10,6 +10,7 @@ Deterministic, so it also works as the guard on an LLM-drafted letter.
 
 from __future__ import annotations
 
+import contextlib
 import re
 from datetime import date
 
@@ -32,16 +33,15 @@ def _fact_tokens(facts: list[Fact]) -> set[str]:
                 continue
             s = str(v)
             out.add(s)
-            try:
+            with contextlib.suppress(ValueError):
                 out.add(date.fromisoformat(s).strftime("%m/%d/%Y"))
-            except ValueError:
-                pass
             out.update(_LONG_NUMBER.findall(s))  # digits inside IDs like CRH448120937
     return out
 
 
-def qa_check(packet: Packet, facts: list[Fact], attempt: int = 1,
-             as_of: date | None = None) -> QAReport:
+def qa_check(
+    packet: Packet, facts: list[Fact], attempt: int = 1, as_of: date | None = None
+) -> QAReport:
     """`as_of` (the preparation date) is the one allowed date that is not a fact."""
     known_clauses = clause_ids()
     known_sources = {(f.source.file, f.source.page, f.source.line) for f in facts}
@@ -58,13 +58,19 @@ def qa_check(packet: Packet, facts: list[Fact], attempt: int = 1,
                 issues.append(QAIssue(claim_index=i, problem=f"cites unknown clause {clause}"))
         for s in claim.fact_sources:
             if (s.file, s.page, s.line) not in known_sources:
-                issues.append(QAIssue(claim_index=i,
-                                      problem=f"cites a source with no extracted fact: {s.label()}"))
+                issues.append(
+                    QAIssue(
+                        claim_index=i, problem=f"cites a source with no extracted fact: {s.label()}"
+                    )
+                )
         for pattern in (_DATE_US, _DATE_ISO, _ICD10, _LONG_NUMBER):
             for token in pattern.findall(claim.text):
                 if token not in tokens:
-                    issues.append(QAIssue(claim_index=i,
-                                          problem=f"'{token}' does not match any extracted fact"))
+                    issues.append(
+                        QAIssue(
+                            claim_index=i, problem=f"'{token}' does not match any extracted fact"
+                        )
+                    )
         if claim.text not in packet.letter_text:
             issues.append(QAIssue(claim_index=i, problem="claim text is not in the letter"))
 

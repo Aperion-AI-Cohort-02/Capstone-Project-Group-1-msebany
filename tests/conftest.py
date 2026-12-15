@@ -19,13 +19,15 @@ class Case:
     def set(self, name: str, value, only_file: str | None = None) -> "Case":
         self.facts = [
             f.model_copy(update={"value": value})
-            if f.name == name and (only_file is None or f.source.file == only_file) else f
+            if f.name == name and (only_file is None or f.source.file == only_file)
+            else f
             for f in self.facts
         ]
         return self
 
     def add(self, name: str, value, file: str = "clinical_note.docx", line: int = 99) -> "Case":
         from priorauth.schemas import SourceRef
+
         self.facts.append(Fact(name=name, value=value, source=SourceRef(file=file, line=line)))
         return self
 

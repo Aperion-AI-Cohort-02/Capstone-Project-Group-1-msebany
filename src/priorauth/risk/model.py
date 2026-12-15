@@ -48,12 +48,17 @@ class _Scorer:
         p = float(self.model.predict_proba(X)[0, 1])
         values = self.explainer.shap_values(self.transform(X))
         values = values[0] if getattr(values, "ndim", 1) == 2 else values
-        ranked = sorted(zip(self.features, (float(v) for v in values), strict=True),
-                        key=lambda fv: (-abs(fv[1]), fv[0]))
+        ranked = sorted(
+            zip(self.features, (float(v) for v in values), strict=True),
+            key=lambda fv: (-abs(fv[1]), fv[0]),
+        )
         return RiskScore(
-            probability=min(1.0, max(0.0, p)), label=risk_label(p), model_name=self.name,
-            top_factors=[RiskFactor(feature=f, contribution=round(v, 4))
-                         for f, v in ranked[:TOP_FACTORS]],
+            probability=min(1.0, max(0.0, p)),
+            label=risk_label(p),
+            model_name=self.name,
+            top_factors=[
+                RiskFactor(feature=f, contribution=round(v, 4)) for f, v in ranked[:TOP_FACTORS]
+            ],
         )
 
 
@@ -73,8 +78,9 @@ def _load(path: str) -> _Scorer | None:
     return None
 
 
-def score(readiness: Readiness, facts: list[Fact],
-          documents: list[CaseDocument]) -> RiskScore | None:
+def score(
+    readiness: Readiness, facts: list[Fact], documents: list[CaseDocument]
+) -> RiskScore | None:
     """Probability the payer returns this packet, its label and the top 3 SHAP factors."""
     scorer = _load(str(MODEL_PATH))
     if scorer is None:

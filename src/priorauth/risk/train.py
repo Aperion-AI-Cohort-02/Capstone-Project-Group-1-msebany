@@ -139,11 +139,12 @@ def _misread(value: str, rng: random.Random) -> str:
     if not digits:
         return value
     i = rng.choice(digits)
-    return value[:i] + str((int(value[i]) + rng.randint(1, 9)) % 10) + value[i + 1:]
+    return value[:i] + str((int(value[i]) + rng.randint(1, 9)) % 10) + value[i + 1 :]
 
 
-def simulate_intake(dr: Draft, rng: random.Random
-                    ) -> tuple[list[CaseDocument], list[Fact], dict[str, str]]:
+def simulate_intake(
+    dr: Draft, rng: random.Random
+) -> tuple[list[CaseDocument], list[Fact], dict[str, str]]:
     """What a realistic intake run would return for this draft, plus which files are scans."""
     kinds: dict[str, str] = {}
     for name in dr.files:
@@ -154,15 +155,22 @@ def simulate_intake(dr: Draft, rng: random.Random
         else:
             kinds[name] = "clean"
     # A scanned clinical note arrives as a PDF, as in build.choose_scans.
-    served = {name: (name.removesuffix(".docx") + ".pdf"
-                     if kinds[name] in ("scan", "fax") else name) for name in dr.files}
+    served = {
+        name: (name.removesuffix(".docx") + ".pdf" if kinds[name] in ("scan", "fax") else name)
+        for name in dr.files
+    }
     documents = []
     for name in dr.files:
         drop, _, misclass, _, (lo, hi) = QUALITY[kinds[name]]
         doc_type = DocumentType.OTHER if rng.random() < misclass else FILE_TYPES[name]
-        documents.append(CaseDocument(file=served[name], doc_type=doc_type,
-                                      doc_type_confidence=round(rng.uniform(lo, hi), 3),
-                                      is_scan=kinds[name] in ("scan", "fax")))
+        documents.append(
+            CaseDocument(
+                file=served[name],
+                doc_type=doc_type,
+                doc_type_confidence=round(rng.uniform(lo, hi), 3),
+                is_scan=kinds[name] in ("scan", "fax"),
+            )
+        )
 
     overrides = dr.details.get("note_overrides", {})
     facts = []
@@ -173,8 +181,11 @@ def simulate_intake(dr: Draft, rng: random.Random
         for line, name in enumerate(files, 1):
             if name not in dr.files:
                 continue
-            if fact == "therapy_visit_count" and name == NOTE and \
-                    dr.facts["conservative_care_type"] == "home_exercise":
+            if (
+                fact == "therapy_visit_count"
+                and name == NOTE
+                and dr.facts["conservative_care_type"] == "home_exercise"
+            ):
                 continue
             if fact == "prior_lumbar_mri_date" and name == PRIOR and value is None:
                 continue
@@ -184,9 +195,14 @@ def simulate_intake(dr: Draft, rng: random.Random
             v: Any = overrides.get(fact, value) if name == NOTE else value
             if fact in DIGIT_FACTS and isinstance(v, str) and rng.random() < misread:
                 v = _misread(v, rng)
-            facts.append(Fact(name=fact, value=v,
-                              source=SourceRef(file=served[name], line=line),
-                              confidence=round(rng.uniform(lo, hi), 3)))
+            facts.append(
+                Fact(
+                    name=fact,
+                    value=v,
+                    source=SourceRef(file=served[name], line=line),
+                    confidence=round(rng.uniform(lo, hi), 3),
+                )
+            )
     return documents, facts, kinds
 
 
@@ -201,9 +217,14 @@ def payer_returns(dr: Draft, kinds: dict[str, str]) -> int:
         points += 2
     if not flags:
         care = f["conservative_care_type"]
-        days = ((date.fromisoformat(f["therapy_end_date"])
-                 - date.fromisoformat(f["therapy_start_date"])).days
-                if f["therapy_start_date"] and f["therapy_end_date"] else 0)
+        days = (
+            (
+                date.fromisoformat(f["therapy_end_date"])
+                - date.fromisoformat(f["therapy_start_date"])
+            ).days
+            if f["therapy_start_date"] and f["therapy_end_date"]
+            else 0
+        )
         if care != "physical_therapy" or days < 56:
             points += 1
     if any(c in ("M54.50", "M54.59") for c in f["icd10_codes"]):
@@ -229,8 +250,9 @@ def make_row(recipe: Recipe, case_seed: int, fake: Faker) -> Row:
     readiness = assess(facts, documents, dr.as_of)
     clean = payer_returns(dr, kinds)
     label = 1 - clean if rng.random() < LABEL_NOISE else clean
-    return Row(features(readiness, facts, documents), label, clean, readiness.route.value,
-               recipe.variant)
+    return Row(
+        features(readiness, facts, documents), label, clean, readiness.route.value, recipe.variant
+    )
 
 
 def build_table(seed: int, n: int) -> pd.DataFrame:
@@ -243,8 +265,15 @@ def build_table(seed: int, n: int) -> pd.DataFrame:
     for i in range(n):
         rec = rng.choice(pool)
         row = make_row(rec, seed * 1_000_000 + i, fake)
-        rows.append({**row.x, "label": row.label, "label_clean": row.label_clean,
-                     "route": row.route, "variant": row.variant})
+        rows.append(
+            {
+                **row.x,
+                "label": row.label,
+                "label_clean": row.label_clean,
+                "route": row.route,
+                "variant": row.variant,
+            }
+        )
     return pd.DataFrame(rows, columns=[*FEATURES, "label", "label_clean", "route", "variant"])
 
 
@@ -260,11 +289,17 @@ def _models(seed: int) -> dict[str, Any]:
     from xgboost import XGBClassifier
 
     return {
-        "logistic_regression": make_pipeline(StandardScaler(),
-                                             LogisticRegression(max_iter=2000)),
-        "xgboost": XGBClassifier(n_estimators=300, max_depth=3, learning_rate=0.05,
-                                 subsample=0.9, colsample_bytree=0.9, eval_metric="logloss",
-                                 random_state=seed, n_jobs=1),
+        "logistic_regression": make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000)),
+        "xgboost": XGBClassifier(
+            n_estimators=300,
+            max_depth=3,
+            learning_rate=0.05,
+            subsample=0.9,
+            colsample_bytree=0.9,
+            eval_metric="logloss",
+            random_state=seed,
+            n_jobs=1,
+        ),
     }
 
 
@@ -272,15 +307,22 @@ def _metrics(y, proba) -> dict[str, float]:
     from sklearn.metrics import f1_score, precision_score, recall_score, roc_auc_score
 
     pred = (proba >= 0.5).astype(int)
-    return {"f1": round(float(f1_score(y, pred, zero_division=0)), 4),
-            "precision": round(float(precision_score(y, pred, zero_division=0)), 4),
-            "recall": round(float(recall_score(y, pred, zero_division=0)), 4),
-            "auc": round(float(roc_auc_score(y, proba)), 4) if len(set(y)) > 1 else None}
+    return {
+        "f1": round(float(f1_score(y, pred, zero_division=0)), 4),
+        "precision": round(float(precision_score(y, pred, zero_division=0)), 4),
+        "recall": round(float(recall_score(y, pred, zero_division=0)), 4),
+        "auc": round(float(roc_auc_score(y, proba)), 4) if len(set(y)) > 1 else None,
+    }
 
 
-def run(n_train: int = 3000, n_test: int = 1200, model_path: Path = MODEL_PATH,
-        report_path: Path = REPORT_PATH, train_seeds: tuple[int, ...] = TRAIN_SEEDS,
-        test_seed: int = TEST_SEED) -> dict:
+def run(
+    n_train: int = 3000,
+    n_test: int = 1200,
+    model_path: Path = MODEL_PATH,
+    report_path: Path = REPORT_PATH,
+    train_seeds: tuple[int, ...] = TRAIN_SEEDS,
+    test_seed: int = TEST_SEED,
+) -> dict:
     """Build tables, fit both models, pick one by 5-fold CV F1 on train, save, report."""
     import joblib
     from sklearn.base import clone
@@ -291,9 +333,13 @@ def run(n_train: int = 3000, n_test: int = 1200, model_path: Path = MODEL_PATH,
     if test_seed in train_seeds:
         raise ValueError("test seed must differ from the training seeds")
     t0 = time.time()
-    train = pd.concat([build_table(s, k) for s, k in
-                       zip(train_seeds, _split_rows(n_train, train_seeds), strict=True)],
-                      ignore_index=True)
+    train = pd.concat(
+        [
+            build_table(s, k)
+            for s, k in zip(train_seeds, _split_rows(n_train, train_seeds), strict=True)
+        ],
+        ignore_index=True,
+    )
     test = build_table(test_seed, n_test)
     X, y = train[FEATURES], train["label"].to_numpy()
     Xt, yt = test[FEATURES], test["label"].to_numpy()
@@ -315,24 +361,32 @@ def run(n_train: int = 3000, n_test: int = 1200, model_path: Path = MODEL_PATH,
     selected = max(fitted, key=lambda m: report["models"][m]["cv_f1_train"])
 
     background = X.sample(min(200, len(X)), random_state=0).reset_index(drop=True)
-    bundle = {"model": fitted[selected], "model_name": selected, "features": list(FEATURES),
-              "background": background}
+    bundle = {
+        "model": fitted[selected],
+        "model_name": selected,
+        "features": list(FEATURES),
+        "background": background,
+    }
     model_path.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(bundle, model_path, compress=3)
 
-    report.update({
-        "selected": selected,
-        "selection": "higher mean 5-fold cross-validated F1 on the training rows",
-        "threshold": 0.5,
-        "rows": {"train": len(train), "test": len(test)},
-        "seeds": {"train": list(train_seeds), "test": test_seed, "never": EVAL_SEED},
-        "positive_rate": {"train": round(float(y.mean()), 4),
-                          "test": round(float(yt.mean()), 4)},
-        "label_rule": LABEL_RULE,
-        "label_noise": LABEL_NOISE,
-        "features": list(FEATURES),
-        "seconds": round(time.time() - t0, 1),
-    })
+    report.update(
+        {
+            "selected": selected,
+            "selection": "higher mean 5-fold cross-validated F1 on the training rows",
+            "threshold": 0.5,
+            "rows": {"train": len(train), "test": len(test)},
+            "seeds": {"train": list(train_seeds), "test": test_seed, "never": EVAL_SEED},
+            "positive_rate": {
+                "train": round(float(y.mean()), 4),
+                "test": round(float(yt.mean()), 4),
+            },
+            "label_rule": LABEL_RULE,
+            "label_noise": LABEL_NOISE,
+            "features": list(FEATURES),
+            "seconds": round(time.time() - t0, 1),
+        }
+    )
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
@@ -346,8 +400,10 @@ def main(argv: list[str] | None = None) -> None:
     report = run(args.n_train, args.n_test)
     for name, m in report["models"].items():
         t = m["test"]
-        print(f"{name:20s} test F1 {t['f1']:.3f}  P {t['precision']:.3f}  "
-              f"R {t['recall']:.3f}  AUC {t['auc']:.3f}  (CV F1 {m['cv_f1_train']:.3f})")
+        print(
+            f"{name:20s} test F1 {t['f1']:.3f}  P {t['precision']:.3f}  "
+            f"R {t['recall']:.3f}  AUC {t['auc']:.3f}  (CV F1 {m['cv_f1_train']:.3f})"
+        )
     print(f"selected {report['selected']}; {report['rows']} rows in {report['seconds']} s")
     print(f"wrote {MODEL_PATH} ({MODEL_PATH.stat().st_size // 1024} KB) and {REPORT_PATH}")
 

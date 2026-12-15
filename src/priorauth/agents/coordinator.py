@@ -91,26 +91,35 @@ def valid_steps(s: CaseState) -> list[NextStep]:
 def _summary(s: CaseState, valid: list[NextStep]) -> str:
     """The run's progress for the prompt: counts and flags only, never document text."""
     qa = s.packet.qa if s.packet else None
-    return json.dumps({
-        "case_id": s.case_id,
-        "documents_read": len(s.documents),
-        "facts_extracted": len(s.facts),
-        "policy_clauses_found": len(s.policy_clauses),
-        "readiness_assessed": s.readiness is not None,
-        "letter_drafted": s.packet is not None,
-        "qa": None if qa is None else {"passed": qa.passed, "attempt": qa.attempt,
-                                       "issues": len(qa.issues),
-                                       "max_attempts": s.guards.max_qa_attempts},
-        "approval": s.approval.decision.value,
-        "steps_so_far": [x.value for x in s.step_history],
-        "steps_taken": s.guards.steps_taken,
-        "max_steps": s.guards.max_steps,
-        "valid_steps": [x.value for x in valid],
-    }, indent=1)
+    return json.dumps(
+        {
+            "case_id": s.case_id,
+            "documents_read": len(s.documents),
+            "facts_extracted": len(s.facts),
+            "policy_clauses_found": len(s.policy_clauses),
+            "readiness_assessed": s.readiness is not None,
+            "letter_drafted": s.packet is not None,
+            "qa": None
+            if qa is None
+            else {
+                "passed": qa.passed,
+                "attempt": qa.attempt,
+                "issues": len(qa.issues),
+                "max_attempts": s.guards.max_qa_attempts,
+            },
+            "approval": s.approval.decision.value,
+            "steps_so_far": [x.value for x in s.step_history],
+            "steps_taken": s.guards.steps_taken,
+            "max_steps": s.guards.max_steps,
+            "valid_steps": [x.value for x in valid],
+        },
+        indent=1,
+    )
 
 
-def gemini_next_step(s: CaseState, *, client=None, elapsed_seconds: float = 0.0
-                     ) -> tuple[NextStep, str | None, Usage]:
+def gemini_next_step(
+    s: CaseState, *, client=None, elapsed_seconds: float = 0.0
+) -> tuple[NextStep, str | None, Usage]:
     """Gemini's choice among valid_steps(s); the rule choice whenever that fails."""
     reason = limit_reached(s, elapsed_seconds)
     if reason:
@@ -124,8 +133,11 @@ def gemini_next_step(s: CaseState, *, client=None, elapsed_seconds: float = 0.0
     if answer is None:
         return rule_step, "coordinator fallback: no valid answer from Gemini", usage
     if answer.next_step not in {x.value for x in valid}:
-        return (rule_step, f"coordinator fallback: {answer.next_step!r} is not a valid step now",
-                usage)
+        return (
+            rule_step,
+            f"coordinator fallback: {answer.next_step!r} is not a valid step now",
+            usage,
+        )
     step = NextStep(answer.next_step)
     if step is NextStep.FINISH and rule_step is not NextStep.FINISH:
         return step, f"coordinator finished early: {answer.reason}", usage

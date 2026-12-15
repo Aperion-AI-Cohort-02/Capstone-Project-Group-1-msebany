@@ -15,8 +15,9 @@ D = DocumentType
 
 
 def _doc(text: str) -> DocText:
-    return DocText("x.pdf", [Line(1, i, t) for i, t in enumerate(text.splitlines(), 1)],
-                   False, False, 1)
+    return DocText(
+        "x.pdf", [Line(1, i, t) for i, t in enumerate(text.splitlines(), 1)], False, False, 1
+    )
 
 
 def test_prepare_collapses_digits():
@@ -45,8 +46,9 @@ def test_model_classifies_dev_cases():
 
 
 def test_never_uses_file_name(tmp_path):
-    shutil.copy(CASES / "case_001" / "documents" / "referral_order.pdf",
-                tmp_path / "clinical_note.pdf")
+    shutil.copy(
+        CASES / "case_001" / "documents" / "referral_order.pdf", tmp_path / "clinical_note.pdf"
+    )
     got, p = classify(read_document(tmp_path / "clinical_note.pdf"))
     assert got is D.REFERRAL_ORDER and p >= 0.5
 
@@ -56,20 +58,23 @@ def test_empty_text_is_other():
 
 
 def test_low_confidence_is_other():
-    model = train(["alpha beta gamma", "alpha beta delta", "omega psi chi", "omega psi phi"],
-                  [D.REFERRAL_ORDER, D.REFERRAL_ORDER, D.CLINICAL_NOTE, D.CLINICAL_NOTE])
+    model = train(
+        ["alpha beta gamma", "alpha beta delta", "omega psi chi", "omega psi phi"],
+        [D.REFERRAL_ORDER, D.REFERRAL_ORDER, D.CLINICAL_NOTE, D.CLINICAL_NOTE],
+    )
     assert classify(_doc("alpha beta"), model=model)[0] is D.REFERRAL_ORDER
     assert classify(_doc("nothing in common"), model=model)[0] is D.OTHER
 
 
 def test_train_small():
-    texts = {D.REFERRAL_ORDER: "outpatient imaging order referral requested study",
-             D.CLINICAL_NOTE: "progress note history of present illness examination",
-             D.THERAPY_RECORD: "physical therapy discharge summary visit log",
-             D.INSURANCE_CARD: "member id group plan type effective coverage through",
-             D.ELIGIBILITY_RECORD: "eligibility verification verified on status active",
-             D.PRIOR_IMAGING_REPORT: "mri lumbar spine date of exam impression"}
-    model = train([t for t in texts.values() for _ in (0, 1)],
-                  [k for k in texts for _ in (0, 1)])
+    texts = {
+        D.REFERRAL_ORDER: "outpatient imaging order referral requested study",
+        D.CLINICAL_NOTE: "progress note history of present illness examination",
+        D.THERAPY_RECORD: "physical therapy discharge summary visit log",
+        D.INSURANCE_CARD: "member id group plan type effective coverage through",
+        D.ELIGIBILITY_RECORD: "eligibility verification verified on status active",
+        D.PRIOR_IMAGING_REPORT: "mri lumbar spine date of exam impression",
+    }
+    model = train([t for t in texts.values() for _ in (0, 1)], [k for k in texts for _ in (0, 1)])
     for k, t in texts.items():
         assert classify(_doc(t), model=model)[0] is k

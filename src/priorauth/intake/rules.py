@@ -23,22 +23,54 @@ from priorauth.schemas import DocumentType, Fact, SourceRef
 D = DocumentType
 
 FACTS_BY_TYPE: dict[DocumentType, frozenset[str]] = {
-    D.REFERRAL_ORDER: frozenset({
-        "order_date", "member_name", "member_dob", "plan_name", "member_id", "cpt_code",
-        "icd10_codes", "planned_service_date", "ordering_provider_name",
-        "ordering_provider_npi", "order_signed"}),
-    D.CLINICAL_NOTE: frozenset({
-        "member_name", "member_dob", "clinical_note_date", "conservative_care_type",
-        "therapy_start_date", "therapy_end_date", "therapy_visit_count", "symptoms_persist",
-        "prior_lumbar_mri_date", "red_flags", "new_neuro_findings", "icd10_codes", "cpt_code",
-        "surgery_planned"}),
-    D.THERAPY_RECORD: frozenset({
-        "conservative_care_type", "therapy_start_date", "therapy_end_date",
-        "therapy_visit_count", "symptoms_persist"}),
-    D.INSURANCE_CARD: frozenset({
-        "plan_name", "member_name", "member_id", "plan_type", "coverage_start", "coverage_end"}),
-    D.ELIGIBILITY_RECORD: frozenset({
-        "member_name", "member_id", "plan_name", "plan_type", "coverage_start", "coverage_end"}),
+    D.REFERRAL_ORDER: frozenset(
+        {
+            "order_date",
+            "member_name",
+            "member_dob",
+            "plan_name",
+            "member_id",
+            "cpt_code",
+            "icd10_codes",
+            "planned_service_date",
+            "ordering_provider_name",
+            "ordering_provider_npi",
+            "order_signed",
+        }
+    ),
+    D.CLINICAL_NOTE: frozenset(
+        {
+            "member_name",
+            "member_dob",
+            "clinical_note_date",
+            "conservative_care_type",
+            "therapy_start_date",
+            "therapy_end_date",
+            "therapy_visit_count",
+            "symptoms_persist",
+            "prior_lumbar_mri_date",
+            "red_flags",
+            "new_neuro_findings",
+            "icd10_codes",
+            "cpt_code",
+            "surgery_planned",
+        }
+    ),
+    D.THERAPY_RECORD: frozenset(
+        {
+            "conservative_care_type",
+            "therapy_start_date",
+            "therapy_end_date",
+            "therapy_visit_count",
+            "symptoms_persist",
+        }
+    ),
+    D.INSURANCE_CARD: frozenset(
+        {"plan_name", "member_name", "member_id", "plan_type", "coverage_start", "coverage_end"}
+    ),
+    D.ELIGIBILITY_RECORD: frozenset(
+        {"member_name", "member_id", "plan_name", "plan_type", "coverage_start", "coverage_end"}
+    ),
     D.PRIOR_IMAGING_REPORT: frozenset({"prior_lumbar_mri_date"}),
     D.OTHER: frozenset(),
 }
@@ -56,8 +88,12 @@ LABELS: dict[str, tuple[str, ...]] = {
     "Ordering provider": ("ordering_provider_name", "ordering_provider_npi"),
     "Signature": ("order_signed",),
     "Date of visit": ("clinical_note_date",),
-    "Conservative care": ("conservative_care_type", "therapy_start_date", "therapy_end_date",
-                          "therapy_visit_count"),
+    "Conservative care": (
+        "conservative_care_type",
+        "therapy_start_date",
+        "therapy_end_date",
+        "therapy_visit_count",
+    ),
     "Prior imaging": ("prior_lumbar_mri_date",),
     "Red flags": ("red_flags",),
     "New neurologic findings since prior evaluation": ("new_neuro_findings",),
@@ -76,11 +112,32 @@ LABELS: dict[str, tuple[str, ...]] = {
     "Date of exam": ("prior_lumbar_mri_date",),
 }
 # Labels that state no fact; known so they start a block and are never mistaken for others.
-OTHER_LABELS = ("Provider", "Referring provider", "Therapist", "Group", "Status", "Verified on",
-                "Impression", "Clinical reason", "Referred to", "Phone", "Electronically signed",
-                "Signed", "Sex", "DOB", "NPI", "Prior authorization")
-HEADINGS = ("History of present illness", "Examination", "Assessment and plan", "Visit log",
-            "Discharge summary", "Progress Note")
+OTHER_LABELS = (
+    "Provider",
+    "Referring provider",
+    "Therapist",
+    "Group",
+    "Status",
+    "Verified on",
+    "Impression",
+    "Clinical reason",
+    "Referred to",
+    "Phone",
+    "Electronically signed",
+    "Signed",
+    "Sex",
+    "DOB",
+    "NPI",
+    "Prior authorization",
+)
+HEADINGS = (
+    "History of present illness",
+    "Examination",
+    "Assessment and plan",
+    "Visit log",
+    "Discharge summary",
+    "Progress Note",
+)
 ALL_LABELS = tuple(LABELS) + OTHER_LABELS
 LABEL_THRESHOLD = 0.8
 WRAP_MIN = 70  # a line this long may have wrapped onto the next one
@@ -113,9 +170,12 @@ def match_label(text: str) -> tuple[str | None, str]:
 
 def _starts_block(line: Line) -> bool:
     text = line.text
-    return (match_label(text)[0] is not None or bool(_VISIT.match(text))
-            or any(_ratio(text, h) >= LABEL_THRESHOLD for h in HEADINGS)
-            or text.lower().startswith("symptoms persist"))
+    return (
+        match_label(text)[0] is not None
+        or bool(_VISIT.match(text))
+        or any(_ratio(text, h) >= LABEL_THRESHOLD for h in HEADINGS)
+        or text.lower().startswith("symptoms persist")
+    )
 
 
 def _continues(prev: Line, ln: Line) -> bool:
@@ -124,8 +184,9 @@ def _continues(prev: Line, ln: Line) -> bool:
     if _starts_block(ln):
         return False
     tail = prev.text.rstrip()
-    return len(tail) >= WRAP_MIN or (prev.ocr and len(tail) >= OCR_WRAP_MIN
-                                     and tail[-1:] not in ".:")
+    return len(tail) >= WRAP_MIN or (
+        prev.ocr and len(tail) >= OCR_WRAP_MIN and tail[-1:] not in ".:"
+    )
 
 
 @dataclass(frozen=True)
@@ -189,10 +250,15 @@ def extract_rules(doc: DocText, doc_type: DocumentType) -> list[Fact]:
         elif _VISIT.match(b.text):
             visits.append(b)
         elif b.text.lower().startswith("symptoms persist") or (
-                i > 0 and _ratio(bs[i - 1].text, "Discharge summary") >= LABEL_THRESHOLD):
+            i > 0 and _ratio(bs[i - 1].text, "Discharge summary") >= LABEL_THRESHOLD
+        ):
             add("symptoms_persist", b.text, b.first)  # note line, or discharge paragraph
-        elif (label is None and ":" not in b.text and "CRHP" in b.text.upper()
-              and not any(n == "plan_name" for n, _, _ in found)):
+        elif (
+            label is None
+            and ":" not in b.text
+            and "CRHP" in b.text.upper()
+            and not any(n == "plan_name" for n, _, _ in found)
+        ):
             add("plan_name", b.text, b.first)  # the card's unlabelled plan line
     if visits:
         add("therapy_start_date", visits[0].text, visits[0].first)
@@ -204,7 +270,14 @@ def extract_rules(doc: DocText, doc_type: DocumentType) -> list[Fact]:
         if key in seen:
             continue
         seen.add(key)
-        facts.append(Fact(name=name, value=value, confidence=0.9 if line.ocr else 1.0,
-                          source=SourceRef(file=doc.file, page=line.page, line=line.number,
-                                           quote=line.text[:200])))
+        facts.append(
+            Fact(
+                name=name,
+                value=value,
+                confidence=0.9 if line.ocr else 1.0,
+                source=SourceRef(
+                    file=doc.file, page=line.page, line=line.number, quote=line.text[:200]
+                ),
+            )
+        )
     return facts

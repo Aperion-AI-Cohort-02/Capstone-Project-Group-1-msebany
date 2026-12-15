@@ -27,7 +27,9 @@ def parse_policy(text: str) -> list[PolicyClause]:
         if current_id is not None:
             body = " ".join(" ".join(buf).split())
             clauses.append(
-                PolicyClause(clause_id=current_id, criterion=CriterionId(current_id.split(".")[0]), text=body)
+                PolicyClause(
+                    clause_id=current_id, criterion=CriterionId(current_id.split(".")[0]), text=body
+                )
             )
 
     for line in text.splitlines():

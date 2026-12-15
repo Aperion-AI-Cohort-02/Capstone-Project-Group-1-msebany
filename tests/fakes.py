@@ -20,7 +20,8 @@ class _Models:
             raise answer
         return SimpleNamespace(
             text=answer,
-            usage_metadata=SimpleNamespace(prompt_token_count=100, candidates_token_count=20))
+            usage_metadata=SimpleNamespace(prompt_token_count=100, candidates_token_count=20),
+        )
 
     def embed_content(self, *, model, contents, config=None):
         o = self._owner
@@ -34,8 +35,11 @@ class _Models:
 class FakeGemini:
     """Scripted answers in call order; an Exception in the list is raised instead."""
 
-    def __init__(self, answers: Iterable[str | Exception] = (),
-                 vectors: Callable[[str], list[float]] | None = None):
+    def __init__(
+        self,
+        answers: Iterable[str | Exception] = (),
+        vectors: Callable[[str], list[float]] | None = None,
+    ):
         self.answers: list[str | Exception] = list(answers)
         self.vectors = vectors
         self.calls: list[dict] = []

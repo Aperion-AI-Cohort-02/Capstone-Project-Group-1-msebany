@@ -57,8 +57,9 @@ def _tokens(text: str) -> list[str]:
 def _bm25_scores(query: str, clauses: tuple[PolicyClause, ...]) -> list[float]:
     from rank_bm25 import BM25Okapi
 
-    return [float(x) for x in BM25Okapi([_tokens(c.text) for c in clauses])
-            .get_scores(_tokens(query))]
+    return [
+        float(x) for x in BM25Okapi([_tokens(c.text) for c in clauses]).get_scores(_tokens(query))
+    ]
 
 
 def _minmax(xs: list[float]) -> list[float]:
@@ -88,8 +89,9 @@ def _read_cache() -> dict:
         return {}
 
 
-def _clause_vectors(clauses: tuple[PolicyClause, ...], client, usage: Usage
-                    ) -> list[list[float]] | None:
+def _clause_vectors(
+    clauses: tuple[PolicyClause, ...], client, usage: Usage
+) -> list[list[float]] | None:
     key = _cache_key(clauses)
     cache = _read_cache()
     vectors = cache.get(key)
@@ -116,8 +118,9 @@ def _resolve(use_embeddings: bool | None) -> bool:
     return use_embeddings
 
 
-def _search_many(queries: list[str], k: int, client, use_embeddings: bool | None
-                 ) -> tuple[list[list[PolicyClause]], Usage]:
+def _search_many(
+    queries: list[str], k: int, client, use_embeddings: bool | None
+) -> tuple[list[list[PolicyClause]], Usage]:
     """Top k clauses for each query; all queries are embedded in one request."""
     clauses = load_policy()
     usage = Usage()
@@ -141,15 +144,17 @@ def _search_many(queries: list[str], k: int, client, use_embeddings: bool | None
     return ranked, usage
 
 
-def search_policy(query: str, k: int = K, *, client=None, use_embeddings: bool | None = None
-                  ) -> tuple[list[PolicyClause], Usage]:
+def search_policy(
+    query: str, k: int = K, *, client=None, use_embeddings: bool | None = None
+) -> tuple[list[PolicyClause], Usage]:
     """Top k clauses for query. use_embeddings=None means: hybrid when a key is available."""
     ranked, usage = _search_many([query], k, client, use_embeddings)
     return ranked[0], usage
 
 
-def clauses_for_case(state: CaseState, *, client=None, use_embeddings: bool | None = None
-                     ) -> tuple[list[PolicyClause], Usage]:
+def clauses_for_case(
+    state: CaseState, *, client=None, use_embeddings: bool | None = None
+) -> tuple[list[PolicyClause], Usage]:
     """Union of the top clauses for the seven criterion queries, in clause-ID (policy) order.
 
     The queries are the fixed CRITERION_QUERIES (every case is checked against C1-C7), so

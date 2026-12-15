@@ -99,8 +99,9 @@ def test_clauses_for_case_covers_every_criterion():
 
 def test_clauses_for_case_embeds_queries_in_one_request():
     fake = FakeGemini(vectors=_c42_vectors)
-    _, usage = clauses_for_case(CaseState(case_id="x", case_dir="x"), client=fake,
-                                use_embeddings=True)
+    _, usage = clauses_for_case(
+        CaseState(case_id="x", case_dir="x"), client=fake, use_embeddings=True
+    )
     assert usage.calls == 2  # the clauses once (then cached), the seven queries once
     assert len(fake.calls[-1]["contents"]) == len(CRITERION_QUERIES)
 
@@ -112,6 +113,7 @@ def test_policy_recall_bm25():
 
 def test_policy_recall_better_with_good_embeddings():
     """Vectors that point each query at its own criterion lift recall above BM25 alone."""
+
     def by_criterion(text: str) -> list[float]:
         cid = next((c.criterion for c in load_policy() if c.text == text), None)
         if cid is None:

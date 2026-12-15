@@ -40,14 +40,20 @@ def _pipeline(style: Style, seed: int):
         paper = []
         post = [
             DirtyDrum(line_width_range=(1, 2), noise_intensity=0.2),
-            Faxify(scale_range=(1.0, 1.1), monochrome=1, monochrome_method="threshold_otsu",
-                   halftone=0, numba_jit=0),
+            Faxify(
+                scale_range=(1.0, 1.1),
+                monochrome=1,
+                monochrome_method="threshold_otsu",
+                halftone=0,
+                numba_jit=0,
+            ),
         ]
     else:
         raise ValueError(f"unknown scan style {style!r}")
     # OpenCV's RNG seed must fit a signed 32-bit int.
-    return AugraphyPipeline(ink_phase=ink, paper_phase=paper, post_phase=post,
-                            random_seed=seed % 2**31)
+    return AugraphyPipeline(
+        ink_phase=ink, paper_phase=paper, post_phase=post, random_seed=seed % 2**31
+    )
 
 
 def degrade_pdf(clean_pdf: Path, out_pdf: Path, style: Style, seed: int) -> int:
@@ -70,6 +76,14 @@ def degrade_pdf(clean_pdf: Path, out_pdf: Path, style: Style, seed: int) -> int:
         pdf.close()
     # Fixed metadata so the same input always gives the same bytes.
     fixed = time.gmtime(1767225600)  # 2026-01-01T00:00:00Z
-    pages[0].save(out_pdf, "PDF", resolution=DPI, save_all=True, append_images=pages[1:],
-                  title="Scanned document", creationDate=fixed, modDate=fixed)
+    pages[0].save(
+        out_pdf,
+        "PDF",
+        resolution=DPI,
+        save_all=True,
+        append_images=pages[1:],
+        title="Scanned document",
+        creationDate=fixed,
+        modDate=fixed,
+    )
     return len(pages)

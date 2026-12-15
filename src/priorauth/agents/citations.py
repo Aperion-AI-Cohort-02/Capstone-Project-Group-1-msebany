@@ -18,8 +18,9 @@ def number_facts(facts: list[Fact]) -> dict[str, Fact]:
 def fact_lines(numbered: dict[str, Fact]) -> str:
     """One line per fact for a prompt: 'F3 member_id = CRH015427321 (insurance_card.png, p.1,
     line 4)'. Values only, never the source quote, so no document text reaches the model."""
-    return "\n".join(f"{fid} {f.name} = {f.value} ({f.source.label()})"
-                     for fid, f in numbered.items())
+    return "\n".join(
+        f"{fid} {f.name} = {f.value} ({f.source.label()})" for fid, f in numbered.items()
+    )
 
 
 def resolve(ids: list[str], numbered: dict[str, Fact]) -> tuple[list[Fact], list[str]]:

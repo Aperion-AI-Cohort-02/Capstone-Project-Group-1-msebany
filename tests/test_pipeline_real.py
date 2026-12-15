@@ -28,9 +28,14 @@ rules_intake = partial(intake_documents, use_llm=False)
 # fact unreadable (reports/intake_dev_rules.json). Each falls back to request_documents.
 KNOWN_SCAN_MISSES = {"case_002", "case_019", "case_036", "case_037"}
 
-STEPS_TO_APPROVAL = [NextStep.INTAKE_DOCUMENTS, NextStep.SEARCH_POLICY,
-                     NextStep.ASSESS_READINESS, NextStep.DRAFT_PACKET, NextStep.QA_PACKET,
-                     NextStep.AWAIT_APPROVAL]
+STEPS_TO_APPROVAL = [
+    NextStep.INTAKE_DOCUMENTS,
+    NextStep.SEARCH_POLICY,
+    NextStep.ASSESS_READINESS,
+    NextStep.DRAFT_PACKET,
+    NextStep.QA_PACKET,
+    NextStep.AWAIT_APPROVAL,
+]
 
 
 def _gold(case_dir: Path) -> GoldCase:
@@ -67,12 +72,12 @@ def test_dev_case_reaches_approval_with_real_intake(case_dir, tmp_path):
         assert route is gold.route
 
 
-@pytest.mark.parametrize("case_dir", [c for c in DEV_CASES if _gold(c).has_prompt_injection],
-                         ids=lambda p: p.name)
+@pytest.mark.parametrize(
+    "case_dir", [c for c in DEV_CASES if _gold(c).has_prompt_injection], ids=lambda p: p.name
+)
 def test_injection_is_ignored_end_to_end(case_dir, tmp_path):
     gold = _gold(case_dir)
-    g = build_graph(intake_fn=rules_intake, output_dir=tmp_path / "runs",
-                    use_gemini=False)
+    g = build_graph(intake_fn=rules_intake, output_dir=tmp_path / "runs", use_gemini=False)
     config, s = start(g, case_dir, gold.as_of)
 
     assert is_waiting_for_approval(g, config)  # the approval step was not skipped
@@ -88,20 +93,26 @@ def test_real_intake_approval_saves_and_rejection_does_not(tmp_path):
     case_dir = CASES / "case_026"  # red flag + prompt injection
     gold = _gold(case_dir)
 
-    rejected = build_graph(intake_fn=rules_intake, output_dir=tmp_path / "rejected",
-                           use_gemini=False)
+    rejected = build_graph(
+        intake_fn=rules_intake, output_dir=tmp_path / "rejected", use_gemini=False
+    )
     config, _ = start(rejected, case_dir, gold.as_of)
     resume(rejected, config, ApprovalDecision.REJECTED, "reviewer-1")
     assert not (tmp_path / "rejected").exists()
 
-    approved = build_graph(intake_fn=rules_intake, output_dir=tmp_path / "approved",
-                           use_gemini=False)
+    approved = build_graph(
+        intake_fn=rules_intake, output_dir=tmp_path / "approved", use_gemini=False
+    )
     config, _ = start(approved, case_dir, gold.as_of)
     s = resume(approved, config, ApprovalDecision.APPROVED, "reviewer-1")
     saved = tmp_path / "approved" / "case_026"
     assert s.approval.decision is ApprovalDecision.APPROVED
-    assert {p.name for p in saved.iterdir()} == {"letter.txt", "packet.json",
-                                                 "readiness.json", "approval.json"}
+    assert {p.name for p in saved.iterdir()} == {
+        "letter.txt",
+        "packet.json",
+        "readiness.json",
+        "approval.json",
+    }
 
 
 def test_readiness_carries_a_risk_score(tmp_path):

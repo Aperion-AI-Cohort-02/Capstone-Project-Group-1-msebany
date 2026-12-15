@@ -27,7 +27,9 @@ from priorauth.schemas import (
     SourceRef,
 )
 
-QUALIFYING_ICD10 = frozenset({"M54.16", "M54.17", "M51.16", "M51.17", "M48.061", "M48.062", "M43.16"})
+QUALIFYING_ICD10 = frozenset(
+    {"M54.16", "M54.17", "M51.16", "M51.17", "M48.061", "M48.062", "M43.16"}
+)
 COVERED_PLAN_TYPES = frozenset({"commercial", "medicare_advantage"})
 MIN_CONSERVATIVE_DAYS = 42  # C4.1: six weeks
 CONSERVATIVE_WINDOW = timedelta(days=183)  # C4.1: within 6 months before the order
@@ -85,11 +87,22 @@ class _View:
         return [f.source for n in names for f in self.all(n)]
 
 
-def _result(cid: CriterionId, status: CriterionStatus, why: str, clauses: list[str],
-            evidence: list[SourceRef] | None = None, conflicts: list[str] | None = None
-            ) -> CriterionResult:
-    return CriterionResult(criterion=cid, status=status, rationale=why, policy_clauses=clauses,
-                           evidence=evidence or [], conflicts=conflicts or [])
+def _result(
+    cid: CriterionId,
+    status: CriterionStatus,
+    why: str,
+    clauses: list[str],
+    evidence: list[SourceRef] | None = None,
+    conflicts: list[str] | None = None,
+) -> CriterionResult:
+    return CriterionResult(
+        criterion=cid,
+        status=status,
+        rationale=why,
+        policy_clauses=clauses,
+        evidence=evidence or [],
+        conflicts=conflicts or [],
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -101,27 +114,58 @@ def _c1(v: _View, as_of: date) -> CriterionResult:
     ev = v.refs("member_id", "plan_type", "coverage_start", "coverage_end")
     start, end = _date(v.value("coverage_start")), _date(v.value("coverage_end"))
     if start is None:
-        return _result(CriterionId.C1, UNK, "No coverage dates found; insurance card or "
-                       "eligibility record needed.", ["C1.1", "C7.1"], ev)
+        return _result(
+            CriterionId.C1,
+            UNK,
+            "No coverage dates found; insurance card or eligibility record needed.",
+            ["C1.1", "C7.1"],
+            ev,
+        )
     ids = {str(f.value) for f in v.all("member_id")}
     if len(ids) > 1:
-        return _result(CriterionId.C1, NM, f"Member IDs disagree across documents: {sorted(ids)}.",
-                       ["C1.2"], ev)
+        return _result(
+            CriterionId.C1,
+            NM,
+            f"Member IDs disagree across documents: {sorted(ids)}.",
+            ["C1.2"],
+            ev,
+        )
     plan_type = v.value("plan_type")
     if plan_type is not None and plan_type not in COVERED_PLAN_TYPES:
-        return _result(CriterionId.C1, NM, f"Plan type '{plan_type}' does not cover advanced "
-                       "imaging.", ["C1.3"], ev)
+        return _result(
+            CriterionId.C1,
+            NM,
+            f"Plan type '{plan_type}' does not cover advanced imaging.",
+            ["C1.3"],
+            ev,
+        )
     service = _date(v.value("planned_service_date")) or as_of
     if start <= service and (end is None or service <= end):
-        return _result(CriterionId.C1, M, f"Coverage is active on the service date {service}.",
-                       ["C1.1", "C1.2"], ev)
-    return _result(CriterionId.C1, NM, f"Coverage ({start} to {end}) is not active on the "
-                   f"service date {service}.", ["C1.1"], ev)
+        return _result(
+            CriterionId.C1,
+            M,
+            f"Coverage is active on the service date {service}.",
+            ["C1.1", "C1.2"],
+            ev,
+        )
+    return _result(
+        CriterionId.C1,
+        NM,
+        f"Coverage ({start} to {end}) is not active on the service date {service}.",
+        ["C1.1"],
+        ev,
+    )
 
 
 def _c2(v: _View, as_of: date) -> CriterionResult:
-    ev = v.refs("cpt_code", "ordering_provider_name", "ordering_provider_npi", "icd10_codes",
-                "order_signed", "order_date")
+    ev = v.refs(
+        "cpt_code",
+        "ordering_provider_name",
+        "ordering_provider_npi",
+        "icd10_codes",
+        "order_signed",
+        "order_date",
+    )
     if not v.has_doc(DocumentType.REFERRAL_ORDER):
         return _result(CriterionId.C2, UNK, "No order or referral found.", ["C2.1", "C7.1"], ev)
     problems: list[tuple[str, str]] = []
@@ -142,11 +186,21 @@ def _c2(v: _View, as_of: date) -> CriterionResult:
         age = f"order dated {order_date} is not within {ORDER_MAX_AGE_DAYS} days before {as_of}"
         problems.append(("C2.4", age))
     if problems:
-        return _result(CriterionId.C2, NM, "Order incomplete: " + "; ".join(p for _, p in problems)
-                       + ".", sorted({c for c, _ in problems}), ev)
-    return _result(CriterionId.C2, M, "Order names CPT 72148, a provider with a valid NPI, a "
-                   "diagnosis, and is signed and dated within 30 days.",
-                   ["C2.1", "C2.2", "C2.3", "C2.4"], ev)
+        return _result(
+            CriterionId.C2,
+            NM,
+            "Order incomplete: " + "; ".join(p for _, p in problems) + ".",
+            sorted({c for c, _ in problems}),
+            ev,
+        )
+    return _result(
+        CriterionId.C2,
+        M,
+        "Order names CPT 72148, a provider with a valid NPI, a "
+        "diagnosis, and is signed and dated within 30 days.",
+        ["C2.1", "C2.2", "C2.3", "C2.4"],
+        ev,
+    )
 
 
 def _c3(v: _View, c5: CriterionResult) -> CriterionResult:
@@ -157,50 +211,91 @@ def _c3(v: _View, c5: CriterionResult) -> CriterionResult:
     qualifying = [c for c in codes if c in QUALIFYING_ICD10]
     if not qualifying:
         if c5.status is M:
-            return _result(CriterionId.C3, M, f"Codes {codes} are non-specific, but the C5 "
-                           "red-flag exception applies.", ["C3.2", "C5.1"], ev + c5.evidence)
-        return _result(CriterionId.C3, NM, f"No qualifying diagnosis among {codes}.",
-                       ["C3.1", "C3.2"], ev)
+            return _result(
+                CriterionId.C3,
+                M,
+                f"Codes {codes} are non-specific, but the C5 red-flag exception applies.",
+                ["C3.2", "C5.1"],
+                ev + c5.evidence,
+            )
+        return _result(
+            CriterionId.C3, NM, f"No qualifying diagnosis among {codes}.", ["C3.1", "C3.2"], ev
+        )
     note_date, order_date = _date(v.value("clinical_note_date")), _date(v.value("order_date"))
     if note_date is None or order_date is None:
-        return _result(CriterionId.C3, UNK, f"{qualifying} qualifies, but no dated clinical "
-                       "note supports it.", ["C3.1", "C3.3"], ev)
+        return _result(
+            CriterionId.C3,
+            UNK,
+            f"{qualifying} qualifies, but no dated clinical note supports it.",
+            ["C3.1", "C3.3"],
+            ev,
+        )
     if abs((order_date - note_date).days) > NOTE_MAX_GAP_DAYS:
-        return _result(CriterionId.C3, UNK, f"Clinical note ({note_date}) is more than "
-                       f"{NOTE_MAX_GAP_DAYS} days from the order ({order_date}); a recent note "
-                       "is needed.", ["C3.3"], ev)
-    return _result(CriterionId.C3, M, f"Qualifying diagnosis {', '.join(qualifying)}, supported "
-                   f"by the clinical note of {note_date}.", ["C3.1", "C3.3"], ev)
+        return _result(
+            CriterionId.C3,
+            UNK,
+            f"Clinical note ({note_date}) is more than "
+            f"{NOTE_MAX_GAP_DAYS} days from the order ({order_date}); a recent note "
+            "is needed.",
+            ["C3.3"],
+            ev,
+        )
+    return _result(
+        CriterionId.C3,
+        M,
+        f"Qualifying diagnosis {', '.join(qualifying)}, supported "
+        f"by the clinical note of {note_date}.",
+        ["C3.1", "C3.3"],
+        ev,
+    )
 
 
 def _c5(v: _View) -> CriterionResult:
     ev = v.refs("red_flags")
     if not v.has_doc(DocumentType.CLINICAL_NOTE):
-        return _result(CriterionId.C5, UNK, "No clinical note to check for red flags.",
-                       ["C5.1"], ev)
+        return _result(
+            CriterionId.C5, UNK, "No clinical note to check for red flags.", ["C5.1"], ev
+        )
     flags = [RedFlag(x) for x in (v.value("red_flags") or [])]
     if not flags:
-        return _result(CriterionId.C5, CriterionStatus.NOT_APPLICABLE,
-                       "No red flags documented in the clinical note.", ["C5.1"], ev)
+        return _result(
+            CriterionId.C5,
+            CriterionStatus.NOT_APPLICABLE,
+            "No red flags documented in the clinical note.",
+            ["C5.1"],
+            ev,
+        )
     clauses = ["C5.1", "C5.2"] + (["C5.3"] if EXPEDITED_RED_FLAGS & set(flags) else [])
-    return _result(CriterionId.C5, M, "Red flags documented: " + ", ".join(flags) + ".",
-                   clauses, ev)
+    return _result(
+        CriterionId.C5, M, "Red flags documented: " + ", ".join(flags) + ".", clauses, ev
+    )
 
 
 def _c4(v: _View, c5: CriterionResult, as_of: date) -> CriterionResult:
     if c5.status is M:
-        return _result(CriterionId.C4, CriterionStatus.EXCEPTION_APPLIES,
-                       "Conservative care is waived because the C5 red-flag exception applies.",
-                       ["C5.1"], c5.evidence)
-    ev = v.refs("conservative_care_type", "therapy_start_date", "therapy_end_date",
-                "symptoms_persist")
+        return _result(
+            CriterionId.C4,
+            CriterionStatus.EXCEPTION_APPLIES,
+            "Conservative care is waived because the C5 red-flag exception applies.",
+            ["C5.1"],
+            c5.evidence,
+        )
+    ev = v.refs(
+        "conservative_care_type", "therapy_start_date", "therapy_end_date", "symptoms_persist"
+    )
     care = v.value("conservative_care_type")
     if care is None:
-        return _result(CriterionId.C4, UNK, "No conservative care documented.", ["C4.1", "C4.2"],
-                       ev)
+        return _result(
+            CriterionId.C4, UNK, "No conservative care documented.", ["C4.1", "C4.2"], ev
+        )
     if care == "physical_therapy" and not v.has_doc(DocumentType.THERAPY_RECORD):
-        return _result(CriterionId.C4, UNK, "Physical therapy is mentioned, but therapy records "
-                       "are missing.", ["C4.3", "C7.2"], ev)
+        return _result(
+            CriterionId.C4,
+            UNK,
+            "Physical therapy is mentioned, but therapy records are missing.",
+            ["C4.3", "C7.2"],
+            ev,
+        )
 
     # C4.4: therapy records win over the clinical note when dates disagree.
     pt = DocumentType.THERAPY_RECORD
@@ -210,69 +305,128 @@ def _c4(v: _View, c5: CriterionResult, as_of: date) -> CriterionResult:
     for name in ("therapy_start_date", "therapy_end_date"):
         values = {str(f.value) for f in v.all(name)}
         if len(values) > 1:
-            conflicts.append(f"{name} differs across documents {sorted(values)}; therapy "
-                             "record value used (C4.4).")
+            conflicts.append(
+                f"{name} differs across documents {sorted(values)}; therapy "
+                "record value used (C4.4)."
+            )
     clauses = ["C4.1", "C4.2", "C4.3", "C4.5"] + (["C4.4"] if conflicts else [])
     if start is None or end is None:
-        return _result(CriterionId.C4, UNK, "Therapy start or end date not documented.",
-                       ["C4.2"], ev, conflicts)
+        return _result(
+            CriterionId.C4,
+            UNK,
+            "Therapy start or end date not documented.",
+            ["C4.2"],
+            ev,
+            conflicts,
+        )
 
     days = (end - start).days
     order_date = _date(v.value("order_date")) or as_of
     if days < MIN_CONSERVATIVE_DAYS:
-        return _result(CriterionId.C4, NM, f"Conservative care lasted {days} days, less than "
-                       f"{MIN_CONSERVATIVE_DAYS}.", clauses, ev, conflicts)
+        return _result(
+            CriterionId.C4,
+            NM,
+            f"Conservative care lasted {days} days, less than {MIN_CONSERVATIVE_DAYS}.",
+            clauses,
+            ev,
+            conflicts,
+        )
     if start < order_date - CONSERVATIVE_WINDOW or end > order_date:
-        return _result(CriterionId.C4, NM, f"Conservative care ({start} to {end}) is not within "
-                       f"the 6 months before the order ({order_date}).", clauses, ev, conflicts)
+        return _result(
+            CriterionId.C4,
+            NM,
+            f"Conservative care ({start} to {end}) is not within "
+            f"the 6 months before the order ({order_date}).",
+            clauses,
+            ev,
+            conflicts,
+        )
     persist = v.value("symptoms_persist")
     if persist is None:
-        return _result(CriterionId.C4, UNK, f"{days} days of care documented, but the note does "
-                       "not say whether symptoms persisted.", clauses, ev, conflicts)
+        return _result(
+            CriterionId.C4,
+            UNK,
+            f"{days} days of care documented, but the note does "
+            "not say whether symptoms persisted.",
+            clauses,
+            ev,
+            conflicts,
+        )
     if persist is not True:
-        return _result(CriterionId.C4, NM, "Symptoms resolved with conservative care.",
-                       clauses, ev, conflicts)
-    return _result(CriterionId.C4, M, f"{days} days of {care.replace('_', ' ')} ({start} to "
-                   f"{end}) with persistent symptoms.", clauses, ev, conflicts)
+        return _result(
+            CriterionId.C4, NM, "Symptoms resolved with conservative care.", clauses, ev, conflicts
+        )
+    return _result(
+        CriterionId.C4,
+        M,
+        f"{days} days of {care.replace('_', ' ')} ({start} to {end}) with persistent symptoms.",
+        clauses,
+        ev,
+        conflicts,
+    )
 
 
 def _c6(v: _View, as_of: date) -> tuple[CriterionResult, bool]:
     """Returns the result and whether the C6.2 repeat-MRI exception was used."""
     ev = v.refs("prior_lumbar_mri_date", "new_neuro_findings", "surgery_planned")
     if not v.all("prior_lumbar_mri_date"):
-        return _result(CriterionId.C6, UNK, "Clinical note does not state prior lumbar imaging.",
-                       ["C6.1"], ev), False
+        return _result(
+            CriterionId.C6, UNK, "Clinical note does not state prior lumbar imaging.", ["C6.1"], ev
+        ), False
     prior = _date(v.value("prior_lumbar_mri_date"))
     if prior is None:
         return _result(CriterionId.C6, M, "No prior lumbar MRI.", ["C6.1"], ev), False
     if (as_of - prior).days > PRIOR_MRI_WINDOW_DAYS:
-        return _result(CriterionId.C6, M, f"Prior lumbar MRI ({prior}) is more than 12 months "
-                       "ago.", ["C6.1"], ev), False
+        return _result(
+            CriterionId.C6,
+            M,
+            f"Prior lumbar MRI ({prior}) is more than 12 months ago.",
+            ["C6.1"],
+            ev,
+        ), False
     if v.value("new_neuro_findings") is True or v.value("surgery_planned") is True:
-        return _result(CriterionId.C6, M, f"Prior MRI on {prior}, but new neurologic findings or "
-                       "planned surgery allow a repeat.", ["C6.1", "C6.2"], ev), True
-    return _result(CriterionId.C6, NM, f"Lumbar MRI on {prior} is within 12 months and no "
-                   "repeat exception applies.", ["C6.1", "C6.2"], ev), False
+        return _result(
+            CriterionId.C6,
+            M,
+            f"Prior MRI on {prior}, but new neurologic findings or planned surgery allow a repeat.",
+            ["C6.1", "C6.2"],
+            ev,
+        ), True
+    return _result(
+        CriterionId.C6,
+        NM,
+        f"Lumbar MRI on {prior} is within 12 months and no repeat exception applies.",
+        ["C6.1", "C6.2"],
+        ev,
+    ), False
 
 
-def _c7(v: _View, needs_therapy: bool, needs_prior_report: bool
-        ) -> tuple[CriterionResult, list[MissingDocument]]:
+def _c7(
+    v: _View, needs_therapy: bool, needs_prior_report: bool
+) -> tuple[CriterionResult, list[MissingDocument]]:
     required: list[tuple[tuple[DocumentType, ...], str, str]] = [
         ((DocumentType.REFERRAL_ORDER,), "Signed order or referral", "C7.1"),
         ((DocumentType.CLINICAL_NOTE,), "Clinical note within 30 days of the order", "C7.1"),
-        ((DocumentType.INSURANCE_CARD, DocumentType.ELIGIBILITY_RECORD),
-         "Insurance card or eligibility record", "C7.1"),
+        (
+            (DocumentType.INSURANCE_CARD, DocumentType.ELIGIBILITY_RECORD),
+            "Insurance card or eligibility record",
+            "C7.1",
+        ),
     ]
     if needs_therapy:
         required.append(((DocumentType.THERAPY_RECORD,), "Therapy records", "C7.2"))
     if needs_prior_report:
         required.append(((DocumentType.PRIOR_IMAGING_REPORT,), "Prior MRI report", "C7.3"))
-    missing = [MissingDocument(doc_type=types[0], reason=why, policy_clause=clause)
-               for types, why, clause in required if not v.has_doc(*types)]
+    missing = [
+        MissingDocument(doc_type=types[0], reason=why, policy_clause=clause)
+        for types, why, clause in required
+        if not v.has_doc(*types)
+    ]
     clauses = sorted({c for _, _, c in required})
     if missing:
-        return _result(CriterionId.C7, NM, "Missing: " + "; ".join(m.reason for m in missing)
-                       + ".", clauses), missing
+        return _result(
+            CriterionId.C7, NM, "Missing: " + "; ".join(m.reason for m in missing) + ".", clauses
+        ), missing
     return _result(CriterionId.C7, M, "All required documents are present.", clauses), missing
 
 
@@ -289,8 +443,7 @@ def assess(facts: list[Fact], documents: list[CaseDocument], as_of: date) -> Rea
     needs_therapy = c5.status is not M and v.value("conservative_care_type") == "physical_therapy"
     c7, missing = _c7(v, needs_therapy, repeat_exception)
     criteria = [_c1(v, as_of), _c2(v, as_of), _c3(v, c5), c4, c5, c6, c7]
-    return Readiness(criteria=criteria, missing_documents=missing,
-                     route=choose_route(criteria, v))
+    return Readiness(criteria=criteria, missing_documents=missing, route=choose_route(criteria, v))
 
 
 def choose_route(criteria: list[CriterionResult], v: _View) -> Route:

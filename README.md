@@ -10,11 +10,17 @@ does not diagnose, decide medical necessity or submit anything to a payer. See
 ```bash
 python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
-pip install -e ".[dev]"            # core + tests
-pip install -e ".[dev,data]"       # add the extras for your area: data, ml, dl, agents
+pip install -e ".[dev]"            # core + tests (tests needing other extras are skipped)
+pip install -e ".[dev,data]"       # add the extras for your area: data, ml, agents, server, dl
+pip install -e ".[dev,data,ml,agents]"   # everything the full test suite needs (what CI runs)
 cp .env.example .env               # then fill in API keys
 pytest
 ```
+
+`server` is the runtime for the API (intake, policy search, risk scoring, agent graph,
+FastAPI, Postgres checkpointer), without training or data-generation packages. `dl` adds
+torch and transformers for the DistilBERT page classifier: a large install, only for
+whoever trains it.
 
 The intake tool also needs the Tesseract OCR program (not a pip package). Windows:
 `winget install UB-Mannheim.TesseractOCR` (found automatically in `C:\Program Files\Tesseract-OCR`);

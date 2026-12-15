@@ -80,8 +80,9 @@ def test_dotenv_lookup_does_not_load_other_settings(tmp_path, monkeypatch):
     from priorauth.intake.llm import credentials_available
     from priorauth.intake.text import _find_tesseract
 
-    (tmp_path / ".env").write_text("INTAKE_TEST_OTHER=1\nGEMINI_API_KEY=key-from-dotenv\n",
-                                   encoding="utf-8")
+    (tmp_path / ".env").write_text(
+        "INTAKE_TEST_OTHER=1\nGEMINI_API_KEY=key-from-dotenv\n", encoding="utf-8"
+    )
     for var in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "INTAKE_TEST_OTHER"):
         monkeypatch.setenv(var, "")
         monkeypatch.delenv(var)

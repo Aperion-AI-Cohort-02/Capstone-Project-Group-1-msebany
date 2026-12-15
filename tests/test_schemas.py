@@ -37,9 +37,13 @@ def test_source_label():
 
 
 def test_exception_status_only_on_c4():
-    CriterionResult(criterion=CriterionId.C4, status=CriterionStatus.EXCEPTION_APPLIES, rationale="red flag")
+    CriterionResult(
+        criterion=CriterionId.C4, status=CriterionStatus.EXCEPTION_APPLIES, rationale="red flag"
+    )
     with pytest.raises(ValidationError):
-        CriterionResult(criterion=CriterionId.C3, status=CriterionStatus.EXCEPTION_APPLIES, rationale="x")
+        CriterionResult(
+            criterion=CriterionId.C3, status=CriterionStatus.EXCEPTION_APPLIES, rationale="x"
+        )
 
 
 def test_readiness_needs_all_seven_criteria():
@@ -70,7 +74,8 @@ def test_gold_case_validates():
         as_of=date(2026, 12, 1),
         facts={"cpt_code": "72148", "icd10_codes": ["M54.16"]},
         document_types={"referral.pdf": DocumentType.REFERRAL_ORDER},
-        criteria={c: CriterionStatus.MET for c in CriterionId} | {CriterionId.C5: CriterionStatus.NOT_APPLICABLE},
+        criteria={c: CriterionStatus.MET for c in CriterionId}
+        | {CriterionId.C5: CriterionStatus.NOT_APPLICABLE},
         route=Route.STANDARD,
     )
     assert gold.route is Route.STANDARD

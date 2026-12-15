@@ -43,7 +43,7 @@ FACT_HELP = {
     "icd10_codes": "ICD-10 diagnosis code(s), e.g. M51.16",
     "clinical_note_date": "date of the clinic visit",
     "conservative_care_type": "kind of conservative care (physical therapy, chiropractic, "
-                              "home exercise)",
+    "home exercise)",
     "therapy_start_date": "first date of conservative care / therapy",
     "therapy_end_date": "last date of conservative care / therapy",
     "therapy_visit_count": "number of therapy visits",
@@ -101,18 +101,23 @@ def _label(page: int | None, line: int) -> str:
 def _prompt(doc: DocText, wanted: list[str]) -> str:
     facts = "\n".join(f"- {n}: {FACT_HELP[n]}" for n in wanted)
     body = "\n".join(f"{_label(ln.page, ln.number)} {ln.text}" for ln in doc.lines)
-    return (f"Facts to find:\n{facts}\n\n<document>\n{body}\n</document>")
+    return f"Facts to find:\n{facts}\n\n<document>\n{body}\n</document>"
 
 
-def fill_gaps(doc: DocText, doc_type: DocumentType, have: list[Fact], client=None,
-              model: str | None = None) -> LLMResult:
+def fill_gaps(
+    doc: DocText, doc_type: DocumentType, have: list[Fact], client=None, model: str | None = None
+) -> LLMResult:
     wanted = gaps(doc_type, have)
     if not wanted or not doc.lines:
         return LLMResult()
     result = LLMResult()
     parsed, usage = gemini.generate_json(
-        _prompt(doc, wanted), Extraction, SYSTEM, client=client,
-        model=model or os.environ.get(MODEL_ENV) or None)
+        _prompt(doc, wanted),
+        Extraction,
+        SYSTEM,
+        client=client,
+        model=model or os.environ.get(MODEL_ENV) or None,
+    )
     result.input_tokens, result.output_tokens = usage.input_tokens, usage.output_tokens
     if parsed is None:  # request failed, blocked, cut off or not valid JSON (reason logged)
         result.dropped.append("no output")
@@ -131,10 +136,16 @@ def fill_gaps(doc: DocText, doc_type: DocumentType, have: list[Fact], client=Non
         if key in seen:
             continue
         seen.add(key)
-        result.facts.append(Fact(
-            name=item.name, value=value, confidence=CONFIDENCE,
-            source=SourceRef(file=doc.file, page=first.page, line=first.number,
-                             quote=first.text[:200])))
+        result.facts.append(
+            Fact(
+                name=item.name,
+                value=value,
+                confidence=CONFIDENCE,
+                source=SourceRef(
+                    file=doc.file, page=first.page, line=first.number, quote=first.text[:200]
+                ),
+            )
+        )
     return result
 
 

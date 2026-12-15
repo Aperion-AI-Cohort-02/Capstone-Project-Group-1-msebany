@@ -17,9 +17,16 @@ from priorauth.intake.text import DocText, Line
 from priorauth.schemas import DocumentType, Fact, SourceRef
 
 D = DocumentType
-CARD = ["Cedar Ridge Health Plan", "CRHP Select HMO", "Member: Anthony Alexander",
-        "Member ID: CRH015427321", "Group: GRP-83829", "Plan type: Commercial",
-        "Effective: 01/01/2026", "Coverage through: 12/31/2026"]
+CARD = [
+    "Cedar Ridge Health Plan",
+    "CRHP Select HMO",
+    "Member: Anthony Alexander",
+    "Member ID: CRH015427321",
+    "Group: GRP-83829",
+    "Plan type: Commercial",
+    "Effective: 01/01/2026",
+    "Coverage through: 12/31/2026",
+]
 
 
 def _doc(lines, ocr=False, file="insurance_card.png") -> DocText:
@@ -52,49 +59,62 @@ def test_no_gaps_no_call():
 
 
 def test_accepts_value_on_cited_line():
-    client = FakeClient([ExtractedItem(name="member_id", value_text="CRH015427321", page=1,
-                                       line=4)])
+    client = FakeClient(
+        [ExtractedItem(name="member_id", value_text="CRH015427321", page=1, line=4)]
+    )
     res = fill_gaps(_doc(CARD), D.INSURANCE_CARD, _have_all_but("member_id"), client=client)
     assert [(f.name, f.value, f.source.line, f.confidence) for f in res.facts] == [
-        ("member_id", "CRH015427321", 4, 0.8)]
+        ("member_id", "CRH015427321", 4, 0.8)
+    ]
     assert res.input_tokens == 100 and res.output_tokens == 20
 
 
 def test_accepts_value_on_wrapped_continuation_cited_at_block_start():
-    note = [("Conservative care: completed physical therapy at Port Daniellestad Physical "
-             "Therapy from"), "10/02/2026 to 10/18/2026 (9 visits)."]
-    client = FakeClient([ExtractedItem(name="therapy_end_date", value_text="10/18/2026",
-                                       page=1, line=2)])
+    note = [
+        (
+            "Conservative care: completed physical therapy at Port Daniellestad Physical "
+            "Therapy from"
+        ),
+        "10/02/2026 to 10/18/2026 (9 visits).",
+    ]
+    client = FakeClient(
+        [ExtractedItem(name="therapy_end_date", value_text="10/18/2026", page=1, line=2)]
+    )
     res = fill_gaps(_doc(note, file="clinical_note.pdf"), D.CLINICAL_NOTE, [], client=client)
     assert [(f.value, f.source.line) for f in res.facts] == [("2026-10-18", 1)]
 
 
 def test_drops_value_not_on_line():
-    client = FakeClient([ExtractedItem(name="member_id", value_text="CRH999999999", page=1,
-                                       line=4)])
+    client = FakeClient(
+        [ExtractedItem(name="member_id", value_text="CRH999999999", page=1, line=4)]
+    )
     res = fill_gaps(_doc(CARD), D.INSURANCE_CARD, _have_all_but("member_id"), client=client)
     assert res.facts == [] and res.dropped
 
 
 def test_drops_wrong_line():
-    client = FakeClient([ExtractedItem(name="member_id", value_text="CRH015427321", page=1,
-                                       line=2)])
+    client = FakeClient(
+        [ExtractedItem(name="member_id", value_text="CRH015427321", page=1, line=2)]
+    )
     res = fill_gaps(_doc(CARD), D.INSURANCE_CARD, _have_all_but("member_id"), client=client)
     assert res.facts == [] and res.dropped
 
 
 def test_drops_missing_line():
-    client = FakeClient([ExtractedItem(name="member_id", value_text="CRH015427321", page=1,
-                                       line=99)])
+    client = FakeClient(
+        [ExtractedItem(name="member_id", value_text="CRH015427321", page=1, line=99)]
+    )
     res = fill_gaps(_doc(CARD), D.INSURANCE_CARD, _have_all_but("member_id"), client=client)
     assert res.facts == [] and res.dropped
 
 
 def test_drops_non_gap_name():
-    client = FakeClient([
-        ExtractedItem(name="member_name", value_text="Anthony Alexander", page=1, line=3),
-        ExtractedItem(name="cpt_code", value_text="72148", page=1, line=4),
-    ])
+    client = FakeClient(
+        [
+            ExtractedItem(name="member_name", value_text="Anthony Alexander", page=1, line=3),
+            ExtractedItem(name="cpt_code", value_text="72148", page=1, line=4),
+        ]
+    )
     res = fill_gaps(_doc(CARD), D.INSURANCE_CARD, _have_all_but("member_id"), client=client)
     assert res.facts == [] and len(res.dropped) == 2
 

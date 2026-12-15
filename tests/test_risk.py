@@ -59,8 +59,11 @@ def test_features_read_no_files(case_001, monkeypatch):
 
 def test_features_see_missing_documents_and_scans(case_001):
     _, facts, documents = case_001
-    docs = [d.model_copy(update={"is_scan": True}) if d.file == "therapy_record.pdf" else d
-            for d in documents if d.file != "insurance_card.png"]
+    docs = [
+        d.model_copy(update={"is_scan": True}) if d.file == "therapy_record.pdf" else d
+        for d in documents
+        if d.file != "insurance_card.png"
+    ]
     kept = [f for f in facts if f.source.file != "insurance_card.png"]
     r = assess(kept, docs, AS_OF)
     x = feat.features(r, kept, docs)
@@ -72,8 +75,16 @@ def test_features_see_missing_documents_and_scans(case_001):
 # -- training ---------------------------------------------------------------
 
 
-def test_seeds_never_include_eval_seed():
+def _train_module():
+    pytest.importorskip("pandas")  # train.py needs pandas and faker (data extra)
+    pytest.importorskip("faker")
     from priorauth.risk import train
+
+    return train
+
+
+def test_seeds_never_include_eval_seed():
+    train = _train_module()
 
     assert train.EVAL_SEED == 2026
     assert 2026 not in train.TRAIN_SEEDS
@@ -84,7 +95,7 @@ def test_seeds_never_include_eval_seed():
 
 
 def test_build_table_is_deterministic():
-    from priorauth.risk import train
+    train = _train_module()
 
     a, b = train.build_table(1, 30), train.build_table(1, 30)
     assert list(a.columns) == [*feat.FEATURES, "label", "label_clean", "route", "variant"]
@@ -95,7 +106,7 @@ def test_build_table_is_deterministic():
 def test_training_small_run(tmp_path):
     pytest.importorskip("xgboost")
     pytest.importorskip("shap")
-    from priorauth.risk import train
+    train = _train_module()
 
     model_path, report_path = tmp_path / "risk.joblib", tmp_path / "risk.json"
     report = train.run(n_train=200, n_test=100, model_path=model_path, report_path=report_path)
@@ -125,8 +136,9 @@ def test_score_case_001(case_001):
     risk = model.score(readiness, facts, documents)
     assert isinstance(risk, RiskScore)
     assert 0 <= risk.probability <= 1
-    assert risk.label == ("low" if risk.probability < 0.33 else
-                          "medium" if risk.probability < 0.66 else "high")
+    assert risk.label == (
+        "low" if risk.probability < 0.33 else "medium" if risk.probability < 0.66 else "high"
+    )
     assert len(risk.top_factors) == 3
     assert all(f.feature in feat.FEATURES for f in risk.top_factors)
     mags = [abs(f.contribution) for f in risk.top_factors]
