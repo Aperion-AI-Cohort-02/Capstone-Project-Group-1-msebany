@@ -45,6 +45,7 @@ from priorauth.agents.qa import qa_check
 from priorauth.gemini import Usage, available, warn_no_key
 from priorauth.intake.tool import intake_with_stats
 from priorauth.policy.search import clauses_for_case
+from priorauth.risk.model import score as risk_score
 from priorauth.rules.engine import assess
 from priorauth.schemas import (
     Approval,
@@ -165,7 +166,10 @@ def build_graph(intake_fn: IntakeFn | None = None, output_dir: Path = DEFAULT_OU
         return {"policy_clauses": clauses, "guards": _add_tokens(s, usage)}
 
     def assess_readiness(s: CaseState) -> dict:
-        return {"readiness": assess(s.facts, s.documents, s.as_of)}
+        readiness = assess(s.facts, s.documents, s.as_of)
+        # Return-risk is advisory: score() returns None (never raises) without the ml extra.
+        risk = risk_score(readiness, s.facts, s.documents)
+        return {"readiness": readiness.model_copy(update={"risk": risk})}
 
     def draft(s: CaseState) -> dict:
         # A fresh draft has qa=None, so the coordinator sends it to QA next.

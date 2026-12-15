@@ -36,6 +36,13 @@ class Case:
         return self
 
 
+@pytest.fixture(autouse=True)
+def offline(monkeypatch):
+    """No test may reach the Gemini API, even with a key in .env: "auto" means rules.
+    Tests that need Gemini behaviour pass a FakeGemini client explicitly."""
+    monkeypatch.setenv("PRIORAUTH_OFFLINE", "1")
+
+
 @pytest.fixture
 def case() -> Case:
     return Case()

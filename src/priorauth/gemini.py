@@ -2,6 +2,7 @@
 
 - Key: GEMINI_API_KEY, then GOOGLE_API_KEY, from the environment; otherwise read from .env
   with dotenv_values (never load_dotenv, so .env's other settings stay out of os.environ).
+  PRIORAUTH_OFFLINE=1 hides any key (tests/conftest.py sets it for every test).
 - generate_json: a schema-checked JSON answer (temperature 0) or None. It never raises: a
   network error, quota error (429), bad key, or invalid answer is logged, and the caller
   falls back to its rule-based path.
@@ -30,6 +31,7 @@ DEFAULT_EMBED_MODEL = "gemini-embedding-001"
 MODEL_ENV = "PRIORAUTH_GEMINI_MODEL"
 EMBED_MODEL_ENV = "PRIORAUTH_GEMINI_EMBED_MODEL"
 KEY_NAMES = ("GEMINI_API_KEY", "GOOGLE_API_KEY")
+OFFLINE_ENV = "PRIORAUTH_OFFLINE"  # set (the test suite does) to act as if no key exists
 MAX_OUTPUT_TOKENS = 4000
 
 T = TypeVar("T", bound=BaseModel)
@@ -56,6 +58,8 @@ class Usage:
 
 
 def api_key() -> str | None:
+    if os.environ.get(OFFLINE_ENV):
+        return None
     for name in KEY_NAMES:
         if os.environ.get(name):
             return os.environ[name].strip()

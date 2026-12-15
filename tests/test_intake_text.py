@@ -85,6 +85,7 @@ def test_dotenv_lookup_does_not_load_other_settings(tmp_path, monkeypatch):
     for var in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "INTAKE_TEST_OTHER"):
         monkeypatch.setenv(var, "")
         monkeypatch.delenv(var)
+    monkeypatch.delenv("PRIORAUTH_OFFLINE", raising=False)  # this test checks the real lookup
     monkeypatch.chdir(tmp_path)
     _find_tesseract()
     assert credentials_available() is True

@@ -147,6 +147,7 @@ def test_api_error_keeps_rules():
 
 def test_credentials_available(monkeypatch, tmp_path):
     pytest.importorskip("google.genai")
+    monkeypatch.delenv("PRIORAUTH_OFFLINE", raising=False)  # this test checks the real lookup
     for var in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
         monkeypatch.setenv(var, "")
         monkeypatch.delenv(var)

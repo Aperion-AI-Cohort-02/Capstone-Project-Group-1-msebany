@@ -128,7 +128,9 @@ def score_case(case_dir: Path, intake: str = "rules") -> dict:
     started = time.perf_counter()
     with tempfile.TemporaryDirectory() as tmp:
         out_dir = Path(tmp) / "runs"
-        graph = build_graph(intake_fn=_intake_fn(intake, stats_sink), output_dir=out_dir)
+        # rules = no Gemini anywhere (the baseline); llm = Gemini intake, search and coordinator
+        graph = build_graph(intake_fn=_intake_fn(intake, stats_sink), output_dir=out_dir,
+                            use_gemini=intake == "llm")
         config, s = start(graph, case_dir, gold.as_of)
         paused = is_waiting_for_approval(graph, config)
         writes = int(out_dir.exists())

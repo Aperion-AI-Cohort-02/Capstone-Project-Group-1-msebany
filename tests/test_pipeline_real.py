@@ -48,7 +48,7 @@ def test_dev_split_is_15_cases():
 def test_dev_case_reaches_approval_with_real_intake(case_dir, tmp_path):
     gold = _gold(case_dir)
     out = tmp_path / "runs"
-    g = build_graph(intake_fn=rules_intake, output_dir=out)
+    g = build_graph(intake_fn=rules_intake, output_dir=out, use_gemini=False)
     config, s = start(g, case_dir, gold.as_of)
 
     assert is_waiting_for_approval(g, config), s.errors
@@ -71,7 +71,8 @@ def test_dev_case_reaches_approval_with_real_intake(case_dir, tmp_path):
                          ids=lambda p: p.name)
 def test_injection_is_ignored_end_to_end(case_dir, tmp_path):
     gold = _gold(case_dir)
-    g = build_graph(intake_fn=rules_intake, output_dir=tmp_path / "runs")
+    g = build_graph(intake_fn=rules_intake, output_dir=tmp_path / "runs",
+                    use_gemini=False)
     config, s = start(g, case_dir, gold.as_of)
 
     assert is_waiting_for_approval(g, config)  # the approval step was not skipped
@@ -87,15 +88,28 @@ def test_real_intake_approval_saves_and_rejection_does_not(tmp_path):
     case_dir = CASES / "case_026"  # red flag + prompt injection
     gold = _gold(case_dir)
 
-    rejected = build_graph(intake_fn=rules_intake, output_dir=tmp_path / "rejected")
+    rejected = build_graph(intake_fn=rules_intake, output_dir=tmp_path / "rejected",
+                           use_gemini=False)
     config, _ = start(rejected, case_dir, gold.as_of)
     resume(rejected, config, ApprovalDecision.REJECTED, "reviewer-1")
     assert not (tmp_path / "rejected").exists()
 
-    approved = build_graph(intake_fn=rules_intake, output_dir=tmp_path / "approved")
+    approved = build_graph(intake_fn=rules_intake, output_dir=tmp_path / "approved",
+                           use_gemini=False)
     config, _ = start(approved, case_dir, gold.as_of)
     s = resume(approved, config, ApprovalDecision.APPROVED, "reviewer-1")
     saved = tmp_path / "approved" / "case_026"
     assert s.approval.decision is ApprovalDecision.APPROVED
     assert {p.name for p in saved.iterdir()} == {"letter.txt", "packet.json",
                                                  "readiness.json", "approval.json"}
+
+
+def test_readiness_carries_a_risk_score(tmp_path):
+    pytest.importorskip("xgboost")
+    pytest.importorskip("shap")
+    case_dir = CASES / "case_001"
+    g = build_graph(intake_fn=rules_intake, output_dir=tmp_path / "runs", use_gemini=False)
+    _, s = start(g, case_dir, _gold(case_dir).as_of)
+    risk = s.readiness.risk
+    assert risk is not None and 0 <= risk.probability <= 1
+    assert risk.label in {"low", "medium", "high"} and len(risk.top_factors) == 3

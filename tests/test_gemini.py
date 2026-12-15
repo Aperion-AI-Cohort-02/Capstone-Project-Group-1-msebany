@@ -14,6 +14,12 @@ from priorauth.gemini import Usage, api_key, available, embed, generate_json, wa
 KEY_VARS = ("GEMINI_API_KEY", "GOOGLE_API_KEY")
 
 
+@pytest.fixture(autouse=True)
+def online(monkeypatch):
+    """These tests check the key lookup itself, so lift the suite-wide offline switch."""
+    monkeypatch.delenv(gemini.OFFLINE_ENV, raising=False)
+
+
 class Answer(BaseModel):
     x: int
 
@@ -122,3 +128,9 @@ def test_usage_add_and_total():
     u = Usage(1, 2, 1)
     assert u.add(Usage(10, 20, 2)) is u
     assert (u.input_tokens, u.output_tokens, u.calls, u.total) == (11, 22, 3, 33)
+
+
+def test_offline_switch_hides_the_key(no_key, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    monkeypatch.setenv(gemini.OFFLINE_ENV, "1")
+    assert api_key() is None and available() is False
