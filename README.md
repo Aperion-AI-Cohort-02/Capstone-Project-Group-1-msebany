@@ -16,6 +16,12 @@ cp .env.example .env               # then fill in API keys
 pytest
 ```
 
+The intake tool also needs the Tesseract OCR program (not a pip package). Windows:
+`winget install UB-Mannheim.TesseractOCR` (found automatically in `C:\Program Files\Tesseract-OCR`);
+macOS: `brew install tesseract`; Debian/Ubuntu and Docker: `apt-get install tesseract-ocr`.
+If it lives elsewhere, set `TESSERACT_CMD` in `.env`. Without it, OCR tests are skipped and
+scanned files and insurance cards yield no facts.
+
 ## Layout
 
 | Path | Contents | Owner |
@@ -60,6 +66,36 @@ is missing, and in conflicting-dates cases the clinical note gives its own thera
 dates (`details.note_overrides`). Use `priorauth.evaluation.gold.expected_facts(case_dir)`:
 one entry per place a fact is written in `documents/`, with the value as written there. Patient details come from Faker rather
 than Synthea: the scenarios need prior-authorization situations Synthea does not model.
+
+## Intake tool
+
+`priorauth.intake.intake_documents(documents_dir)` replaces the stand-in `intake.oracle` (which
+reads the answer key and is now used only by tests). It opens only the files in a case's
+`documents/` folder and, for each one:
+
+1. reads it into numbered lines (`intake/text.py`): pdfplumber, python-docx, or OpenCV
+   clean-up + Tesseract for image-only PDF pages and card images (cached in `.cache/ocr/`);
+2. classifies its type from the text, never the file name (`intake/classify.py`, TF-IDF +
+   logistic regression trained by `python -m priorauth.intake.train_classifier` on generator
+   seeds 1–2, checked on seed 3; never the evaluation seed 2026);
+3. extracts facts with labelled-line rules and keyword lists (`intake/rules.py`, the
+   baseline). Values that fail validation (bad date, NPI check digit, malformed code) are
+   left out, so the rules engine reports `unknown` rather than act on a wrong value;
+4. if Claude credentials exist (`ANTHROPIC_API_KEY` in `.env`, or `ant auth login`), asks
+   Claude for the facts the rules missed (`intake/llm.py`; needs the `agents` extra). Document
+   text is treated as untrusted data; every value Claude returns must be written on the line
+   it cites, or it is dropped. Model: `claude-opus-5-5` at low effort, override with
+   `PRIORAUTH_INTAKE_MODEL`.
+
+Score it with `python -m priorauth.evaluation.intake_eval --split dev [--llm]`, which writes
+`reports/intake_dev_<rules|llm>.json`. The test split needs `--i-mean-test`: keep it for the
+final evaluation.
+
+Notes for the evaluation report: the documents come from fixed templates, so clean-text
+accuracy is near its ceiling by construction; the informative comparisons are scanned vs clean
+files and rules vs rules + Claude. Page-type classification uses TF-IDF + logistic regression
+(DistilBERT is a stretch goal), and the extraction baseline is regular expressions and
+keyword lists rather than spaCy.
 
 ## Data and licenses
 
