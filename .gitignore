@@ -24,3 +24,6 @@ augraphy_cache/
 
 # OCR text cache and classifier training scratch (safe to delete)
 .cache/
+
+# Claude Code agent worktrees
+.claude/worktrees/
