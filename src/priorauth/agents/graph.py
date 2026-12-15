@@ -66,8 +66,24 @@ _SCHEMA_TYPES = [
 ]
 
 
+def _serde() -> JsonPlusSerializer:
+    return JsonPlusSerializer(allowed_msgpack_modules=_SCHEMA_TYPES)
+
+
 def make_checkpointer() -> InMemorySaver:
-    return InMemorySaver(serde=JsonPlusSerializer(allowed_msgpack_modules=_SCHEMA_TYPES))
+    return InMemorySaver(serde=_serde())
+
+
+def make_sqlite_checkpointer(path: Path):
+    """Checkpoints in a SQLite file, so a run paused for approval survives a restart.
+    Same allow-list serializer as the in-memory one."""
+    import sqlite3
+
+    from langgraph.checkpoint.sqlite import SqliteSaver
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # check_same_thread=False: Streamlit calls from several threads; SqliteSaver locks.
+    return SqliteSaver(sqlite3.connect(str(path), check_same_thread=False), serde=_serde())
 
 
 def _add_tokens(s: CaseState, usage: Usage) -> schemas.RunGuards:
