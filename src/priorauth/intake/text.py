@@ -45,20 +45,35 @@ def read_document(path: Path, cache_dir: Path | None = DEFAULT_CACHE) -> DocText
         return _read_pdf(path, cache_dir)
     if suffix == ".docx":
         return _read_docx(path)
+    if suffix in {".png", ".jpg", ".jpeg"}:
+        return _read_image(path, cache_dir)
     return DocText(path.name, [], False, False, 1)
+
+
+# ---------------------------------------------------------------------------
+# Text layers
+# ---------------------------------------------------------------------------
 
 
 def _read_pdf(path: Path, cache_dir: Path | None) -> DocText:
     import pdfplumber
 
-    lines: list[Line] = []
+    pages: list[list[str] | None] = []  # None = needs OCR
     with pdfplumber.open(path) as pdf:
-        page_count = len(pdf.pages)
-        for p, page in enumerate(pdf.pages, 1):
+        for page in pdf.pages:
             text = page.extract_text() or ""
-            if len("".join(text.split())) >= MIN_TEXT_CHARS:
-                lines += [Line(p, i, t) for i, t in enumerate(text.splitlines(), 1)]
-    return DocText(path.name, lines, False, False, max(page_count, 1))
+            pages.append(text.splitlines() if len("".join(text.split())) >= MIN_TEXT_CHARS
+                         else None)
+
+    image_pages = [i for i, p in enumerate(pages) if p is None]
+    if image_pages:
+        ocred = _cached(path, cache_dir, lambda: _ocr_pdf_pages(path, image_pages))
+        for i, page_lines in zip(image_pages, ocred, strict=True):
+            pages[i] = page_lines
+
+    lines = [Line(p, i, t, ocr=(p - 1) in image_pages)
+             for p, page_lines in enumerate(pages, 1) for i, t in enumerate(page_lines or [], 1)]
+    return DocText(path.name, lines, bool(image_pages), False, max(len(pages), 1))
 
 
 def _read_docx(path: Path) -> DocText:
@@ -66,3 +81,131 @@ def _read_docx(path: Path) -> DocText:
 
     paras = [p.text for p in docx.Document(str(path)).paragraphs if p.text.strip()]
     return DocText(path.name, [Line(None, i, t) for i, t in enumerate(paras, 1)], False, False, 1)
+
+
+def _read_image(path: Path, cache_dir: Path | None) -> DocText:
+    from PIL import Image
+
+    def run() -> list[list[str]]:
+        with Image.open(path) as img:
+            return [ocr_image(img.convert("RGB"))]
+
+    page_lines = _cached(path, cache_dir, run)[0]
+    lines = [Line(1, i, t, ocr=True) for i, t in enumerate(page_lines, 1)]
+    return DocText(path.name, lines, False, True, 1)
+
+
+# ---------------------------------------------------------------------------
+# OCR
+# ---------------------------------------------------------------------------
+
+OCR_DPI = 300
+MIN_WORD_CONF = 40  # Tesseract word confidence (0-100); lower is mostly noise
+MIN_LINE_ALNUM = 4  # a kept OCR line has at least this many letters/digits
+WINDOWS_DEFAULT = Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe")
+_tesseract_cmd: str | None = None
+
+
+def _find_tesseract() -> str | None:
+    """TESSERACT_CMD, then PATH, then the default Windows install folder."""
+    import os
+    import shutil
+
+    env = os.environ.get("TESSERACT_CMD")
+    if env:
+        return env if Path(env).exists() else None
+    found = shutil.which("tesseract")
+    if found:
+        return found
+    return str(WINDOWS_DEFAULT) if WINDOWS_DEFAULT.exists() else None
+
+
+def tesseract_available() -> bool:
+    return _find_tesseract() is not None
+
+
+def _configure() -> bool:
+    import pytesseract
+
+    cmd = _find_tesseract()
+    if cmd is None:
+        return False
+    pytesseract.pytesseract.tesseract_cmd = cmd
+    return True
+
+
+def preprocess(img):
+    """Grayscale, light denoise, deskew, Otsu threshold. Takes and returns a numpy array."""
+    import cv2
+    import numpy as np
+
+    gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY) if img.ndim == 3 else img
+    gray = cv2.medianBlur(gray, 3)
+    dark = np.column_stack(np.where(gray < 128))
+    if len(dark) > 50:
+        angle = cv2.minAreaRect(dark[:, ::-1].astype(np.float32))[-1]
+        if angle > 45:
+            angle -= 90
+        if 0.3 < abs(angle) < 10:
+            h, w = gray.shape
+            m = cv2.getRotationMatrix2D((w / 2, h / 2), angle, 1.0)
+            gray = cv2.warpAffine(gray, m, (w, h), flags=cv2.INTER_CUBIC,
+                                  borderMode=cv2.BORDER_REPLICATE)
+    _, out = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    return out
+
+
+def ocr_image(img) -> list[str]:
+    """OCR a PIL image into text lines, top to bottom. No Tesseract → no lines (logged)."""
+    import logging
+
+    import numpy as np
+    import pytesseract
+
+    if not _configure():
+        logging.getLogger(__name__).warning("Tesseract not found; image text skipped")
+        return []
+    try:
+        data = pytesseract.image_to_data(preprocess(np.array(img)), config="--psm 4",
+                                         output_type=pytesseract.Output.DICT)
+    except (pytesseract.TesseractError, OSError) as e:
+        logging.getLogger(__name__).warning("Tesseract failed: %s", e)
+        return []
+    groups: dict[tuple[int, int, int], list[tuple[int, int, str]]] = {}
+    for i, word in enumerate(data["text"]):
+        if word.strip() and float(data["conf"][i]) >= MIN_WORD_CONF:
+            key = (data["block_num"][i], data["par_num"][i], data["line_num"][i])
+            groups.setdefault(key, []).append((data["top"][i], data["left"][i], word))
+    ordered = sorted(groups.values(), key=lambda ws: min(t for t, _, _ in ws))
+    lines = [" ".join(w for _, _, w in sorted(ws, key=lambda x: x[1])) for ws in ordered]
+    # Fax speckle reads as short junk lines ("&", "eon"); they would shift line numbers.
+    return [ln for ln in lines if sum(c.isalnum() for c in ln) >= MIN_LINE_ALNUM]
+
+
+def _ocr_pdf_pages(path: Path, indexes: list[int]) -> list[list[str]]:
+    import pypdfium2 as pdfium
+
+    pdf = pdfium.PdfDocument(str(path))
+    try:
+        return [ocr_image(pdf[i].render(scale=OCR_DPI / 72).to_pil().convert("RGB"))
+                for i in indexes]
+    finally:
+        pdf.close()
+
+
+def _cached(path: Path, cache_dir: Path | None, run) -> list[list[str]]:
+    """OCR results keyed by the file's bytes. Empty results are not cached."""
+    import hashlib
+    import json
+
+    if cache_dir is None:
+        return run()
+    key = hashlib.sha256(path.read_bytes()).hexdigest()
+    hit = Path(cache_dir) / f"{key}.json"
+    if hit.exists():
+        return json.loads(hit.read_text(encoding="utf-8"))["pages"]
+    pages = run()
+    if any(pages):
+        hit.parent.mkdir(parents=True, exist_ok=True)
+        hit.write_text(json.dumps({"pages": pages}), encoding="utf-8")
+    return pages
