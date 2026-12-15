@@ -53,6 +53,7 @@ agents = [
     "google-genai>=3.9",
     "rank-bm25>=0.2.2",  # policy search (BM25 half of the hybrid)
     "langgraph>=0.2",
+    "langgraph-checkpoint-sqlite>=2.0",  # paused runs survive restarts
     "langsmith>=0.1",
     "fastapi>=0.111",
     "uvicorn>=0.30",
