@@ -109,17 +109,17 @@ def _usage_of(response) -> Usage:
 def generate_json(prompt: str, schema: type[T], system: str, *, client=None,
                   model: str | None = None) -> tuple[T | None, Usage]:
     """Ask for a JSON answer matching schema. (answer, usage); answer is None on any failure."""
-    from google.genai import types
-
-    config = types.GenerateContentConfig(
-        system_instruction=system,
-        response_mime_type="application/json",
-        response_json_schema=schema.model_json_schema(),
-        temperature=0,
-        max_output_tokens=MAX_OUTPUT_TOKENS,
-    )
     usage = Usage(calls=1)
     try:
+        from google.genai import types
+
+        config = types.GenerateContentConfig(
+            system_instruction=system,
+            response_mime_type="application/json",
+            response_json_schema=schema.model_json_schema(),
+            temperature=0,
+            max_output_tokens=MAX_OUTPUT_TOKENS,
+        )
         response = (client or get_client()).models.generate_content(
             model=_model(model, MODEL_ENV, DEFAULT_MODEL), contents=prompt, config=config)
         usage = _usage_of(response)

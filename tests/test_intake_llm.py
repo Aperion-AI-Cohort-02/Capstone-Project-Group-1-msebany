@@ -1,8 +1,8 @@
-from types import SimpleNamespace
-
 import pytest
 
 pytest.importorskip("faker")  # data extra (the generator's INJECTIONS list)
+
+from fakes import FakeGemini
 
 from priorauth.generator.scenarios import INJECTIONS
 from priorauth.intake.llm import (
@@ -26,23 +26,10 @@ def _doc(lines, ocr=False, file="insurance_card.png") -> DocText:
     return DocText(file, [Line(1, i, t, ocr) for i, t in enumerate(lines, 1)], False, False, 1)
 
 
-class FakeClient:
-    """Stands in for google.genai.Client: records calls to models.generate_content."""
-
-    def __init__(self, items=(), finish_reason="STOP", parsed=True, raises=None):
-        self.calls = []
-        self._items, self._finish, self._parsed, self._raises = (
-            list(items), finish_reason, parsed, raises)
-        self.models = SimpleNamespace(generate_content=self._generate)
-
-    def _generate(self, **kw):
-        self.calls.append(kw)
-        if self._raises:
-            raise self._raises
-        return SimpleNamespace(
-            parsed=Extraction(items=self._items) if self._parsed else None,
-            candidates=[SimpleNamespace(finish_reason=self._finish)],
-            usage_metadata=SimpleNamespace(prompt_token_count=100, candidates_token_count=20))
+def FakeClient(items=(), raw: str | Exception | None = None):
+    """A FakeGemini that answers once: an Extraction of items, or a raw answer."""
+    answer = raw if raw is not None else Extraction(items=list(items)).model_dump_json()
+    return FakeGemini([answer])
 
 
 def _fact(name, value, line=1, file="insurance_card.png"):
@@ -129,28 +116,31 @@ def test_prompt_marks_document_untrusted():
 
 def test_request_settings(monkeypatch):
     monkeypatch.delenv("PRIORAUTH_INTAKE_MODEL", raising=False)
+    monkeypatch.delenv("PRIORAUTH_GEMINI_MODEL", raising=False)
     client = FakeClient()
     fill_gaps(_doc(CARD), D.INSURANCE_CARD, _have_all_but("member_id"), client=client)
     pytest.importorskip("google.genai")
     kw = client.calls[0]
     assert kw["model"] == "gemini-3.8-flash"
-    assert kw["config"].response_schema is Extraction
+    assert kw["config"].response_json_schema == Extraction.model_json_schema()
     assert kw["config"].response_mime_type == "application/json"
     assert kw["config"].temperature == 0
     monkeypatch.setenv("PRIORAUTH_INTAKE_MODEL", "gemini-3.5-flash-lite")
+    client = FakeClient()
     fill_gaps(_doc(CARD), D.INSURANCE_CARD, _have_all_but("member_id"), client=client)
-    assert client.calls[1]["model"] == "gemini-3.5-flash-lite"
+    assert client.calls[0]["model"] == "gemini-3.5-flash-lite"
 
 
-def test_blocked_response_keeps_rules():
-    client = FakeClient(finish_reason="SAFETY", parsed=False)
+@pytest.mark.parametrize("raw", ["", "not json", '{"items": [{"name": 1}]}'])
+def test_blocked_or_invalid_response_keeps_rules(raw):
+    client = FakeClient(raw=raw)
     res = fill_gaps(_doc(CARD), D.INSURANCE_CARD, _have_all_but("member_id"), client=client)
-    assert res.facts == [] and res.dropped == ["no output (SAFETY)"]
+    assert res.facts == [] and res.dropped == ["no output"]
 
 
 def test_api_error_keeps_rules():
     errors = pytest.importorskip("google.genai.errors")
-    client = FakeClient(raises=errors.APIError(503, {"error": {"message": "network down"}}))
+    client = FakeClient(raw=errors.APIError(503, {"error": {"message": "network down"}}))
     res = fill_gaps(_doc(CARD), D.INSURANCE_CARD, _have_all_but("member_id"), client=client)
     assert res.facts == [] and res.dropped
 
@@ -158,7 +148,8 @@ def test_api_error_keeps_rules():
 def test_credentials_available(monkeypatch, tmp_path):
     pytest.importorskip("google.genai")
     for var in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
-        monkeypatch.delenv(var, raising=False)
+        monkeypatch.setenv(var, "")
+        monkeypatch.delenv(var)
     monkeypatch.chdir(tmp_path)  # no .env here
     assert credentials_available() is False
     (tmp_path / ".env").write_text("GEMINI_API_KEY=test-key\n", encoding="utf-8")
@@ -166,15 +157,3 @@ def test_credentials_available(monkeypatch, tmp_path):
     (tmp_path / ".env").unlink()
     monkeypatch.setenv("GOOGLE_API_KEY", "test-key")
     assert credentials_available() is True
-
-
-def test_client_gets_key_from_dotenv(monkeypatch, tmp_path):
-    from priorauth.intake.llm import _client_kwargs
-
-    (tmp_path / ".env").write_text("GEMINI_API_KEY=key-from-dotenv\n", encoding="utf-8")
-    for var in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
-        monkeypatch.delenv(var, raising=False)
-    monkeypatch.chdir(tmp_path)
-    assert _client_kwargs() == {"api_key": "key-from-dotenv"}
-    monkeypatch.setenv("GEMINI_API_KEY", "key-from-env")
-    assert _client_kwargs() == {}  # the SDK reads the environment itself

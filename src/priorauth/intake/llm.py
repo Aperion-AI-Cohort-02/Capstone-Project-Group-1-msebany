@@ -12,10 +12,10 @@ from __future__ import annotations
 import logging
 import os
 from dataclasses import dataclass, field
-from pathlib import Path
 
 from pydantic import BaseModel
 
+from priorauth import gemini
 from priorauth.intake.normalize import normalize, value_on_line
 from priorauth.intake.rules import FACTS_BY_TYPE, blocks
 from priorauth.intake.text import DocText
@@ -23,10 +23,8 @@ from priorauth.schemas import DocumentType, Fact, SourceRef
 
 log = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "gemini-3.8-flash"
-MODEL_ENV = "PRIORAUTH_INTAKE_MODEL"
+MODEL_ENV = "PRIORAUTH_INTAKE_MODEL"  # intake-only override of the shared Gemini model
 CONFIDENCE = 0.8
-KEY_NAMES = ("GEMINI_API_KEY", "GOOGLE_API_KEY")  # the names the google-genai SDK reads
 
 FACT_HELP = {
     "member_id": "health plan member ID, e.g. CRH015427321",
@@ -87,40 +85,8 @@ class LLMResult:
 
 
 def credentials_available() -> bool:
-    try:
-        from google import genai  # noqa: F401
-    except ImportError:
-        return False
-    from dotenv import dotenv_values
-
-    if any(os.environ.get(v) for v in KEY_NAMES):
-        return True
-    dotenv = dotenv_values(Path.cwd() / ".env")  # read, never loaded into the environment
-    return any(dotenv.get(v) for v in KEY_NAMES)
-
-
-def _client_kwargs() -> dict:
-    """The API key from .env when it is not in the environment (the SDK reads only the
-    environment)."""
-    from dotenv import dotenv_values
-
-    if any(os.environ.get(v) for v in KEY_NAMES):
-        return {}
-    dotenv = dotenv_values(Path.cwd() / ".env")
-    key = next((dotenv[v].strip() for v in KEY_NAMES if dotenv.get(v)), None)
-    return {"api_key": key} if key else {}
-
-
-def _request_config():
-    from google.genai import types
-
-    return types.GenerateContentConfig(
-        system_instruction=SYSTEM,
-        response_mime_type="application/json",
-        response_schema=Extraction,
-        temperature=0,
-        max_output_tokens=4000,
-    )
+    """True when a Gemini key exists and the SDK is installed (see priorauth.gemini)."""
+    return gemini.available()
 
 
 def gaps(doc_type: DocumentType, have: list[Fact]) -> list[str]:
@@ -144,27 +110,13 @@ def fill_gaps(doc: DocText, doc_type: DocumentType, have: list[Fact], client=Non
     if not wanted or not doc.lines:
         return LLMResult()
     result = LLMResult()
-    try:
-        if client is None:
-            from google import genai
-
-            client = genai.Client(**_client_kwargs())
-        response = client.models.generate_content(
-            model=model or os.environ.get(MODEL_ENV) or DEFAULT_MODEL,
-            contents=_prompt(doc, wanted),
-            config=_request_config(),
-        )
-    except Exception as e:  # noqa: BLE001  any failure here must leave the rules' facts
-        log.warning("Gemini extraction failed for %s: %s", doc.file, e)
-        result.dropped.append(f"request failed: {e}")
-        return result
-
-    usage = getattr(response, "usage_metadata", None)
-    result.input_tokens = getattr(usage, "prompt_token_count", 0) or 0
-    result.output_tokens = getattr(usage, "candidates_token_count", 0) or 0
-    parsed = getattr(response, "parsed", None)
-    if not isinstance(parsed, Extraction):  # blocked, cut off or not valid JSON
-        result.dropped.append(f"no output ({_finish_reason(response)})")
+    parsed, usage = gemini.generate_json(
+        _prompt(doc, wanted), Extraction, SYSTEM, client=client,
+        model=model or os.environ.get(MODEL_ENV) or None)
+    result.input_tokens, result.output_tokens = usage.input_tokens, usage.output_tokens
+    if parsed is None:  # request failed, blocked, cut off or not valid JSON (reason logged)
+        result.dropped.append("no output")
+        log.warning("Gemini gave no usable answer for %s; keeping the rules' facts", doc.file)
         return result
 
     block_of = {(ln.page, ln.number): b for b in blocks(doc) for ln in b.lines}
@@ -184,15 +136,6 @@ def fill_gaps(doc: DocText, doc_type: DocumentType, have: list[Fact], client=Non
             source=SourceRef(file=doc.file, page=first.page, line=first.number,
                              quote=first.text[:200])))
     return result
-
-
-def _finish_reason(response) -> str:
-    candidates = getattr(response, "candidates", None) or []
-    reason = getattr(candidates[0], "finish_reason", None) if candidates else None
-    if reason is None:
-        feedback = getattr(response, "prompt_feedback", None)
-        reason = getattr(feedback, "block_reason", None)
-    return str(getattr(reason, "name", reason))
 
 
 def _check(item: ExtractedItem, wanted: list[str], block_of: dict):
