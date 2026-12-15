@@ -2,7 +2,7 @@
 
 Reads only the regular files directly inside a case's documents/ folder. For each file:
 read its text (OCR when needed), classify its type from the text, extract facts by rules,
-then, when Claude credentials exist, ask Claude for the facts the rules missed.
+then, when Gemini credentials exist, ask Gemini for the facts the rules missed.
 """
 
 from __future__ import annotations

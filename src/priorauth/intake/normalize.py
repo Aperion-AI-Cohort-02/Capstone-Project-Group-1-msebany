@@ -1,6 +1,6 @@
 """Turn text written in a document into fact values in gold.json's formats, and check them.
 
-Shared by the rule extractor and the Claude layer, so both accept exactly the same values.
+Shared by the rule extractor and the Gemini layer, so both accept exactly the same values.
 A value that cannot be parsed or fails its check is rejected (normalize returns ok=False):
 intake leaves the fact out rather than guess.
 """

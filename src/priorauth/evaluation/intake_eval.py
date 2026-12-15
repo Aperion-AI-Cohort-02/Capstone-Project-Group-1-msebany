@@ -172,7 +172,7 @@ def main(argv: list[str] | None = None) -> dict:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--split", choices=["dev", "test"], required=True)
     mode = ap.add_mutually_exclusive_group()
-    mode.add_argument("--llm", dest="llm", action="store_true", help="use Claude for gaps")
+    mode.add_argument("--llm", dest="llm", action="store_true", help="use Gemini for gaps")
     mode.add_argument("--no-llm", dest="llm", action="store_false", help="rules only (default)")
     ap.add_argument("--cases", type=Path, default=Path("data/cases"))
     ap.add_argument("--out", type=Path, default=Path("reports"))

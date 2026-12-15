@@ -104,7 +104,7 @@ def test_llm_auto_off_without_credentials(monkeypatch):
     monkeypatch.setattr(tool_mod, "credentials_available", lambda: False)
 
     def boom(*a, **k):
-        raise AssertionError("Claude called")
+        raise AssertionError("Gemini called")
 
     monkeypatch.setattr(tool_mod, "fill_gaps", boom)
     _, _, stats = intake_with_stats(CASE_001 / "documents", use_llm="auto")

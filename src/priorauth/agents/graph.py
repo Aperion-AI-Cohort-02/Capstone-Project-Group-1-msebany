@@ -16,7 +16,7 @@ Safety by construction:
   * The coordinator picks from the fixed NextStep list and is stopped by RunGuards.
 
 The coordinator here is the FIXED RULE-BASED ROUTER (also the baseline in the evaluation
-plan). Owner #4 replaces it with the Claude-driven coordinator, keeping the same graph.
+plan). Owner #4 replaces it with the Gemini-driven coordinator, keeping the same graph.
 """
 
 from __future__ import annotations

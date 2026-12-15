@@ -81,10 +81,11 @@ reads the answer key and is now used only by tests). It opens only the files in 
 3. extracts facts with labelled-line rules and keyword lists (`intake/rules.py`, the
    baseline). Values that fail validation (bad date, NPI check digit, malformed code) are
    left out, so the rules engine reports `unknown` rather than act on a wrong value;
-4. if Claude credentials exist (`ANTHROPIC_API_KEY` in `.env`, or `ant auth login`), asks
-   Claude for the facts the rules missed (`intake/llm.py`; needs the `agents` extra). Document
-   text is treated as untrusted data; every value Claude returns must be written on the line
-   it cites, or it is dropped. Model: `claude-opus-5-5` at low effort, override with
+4. if Gemini credentials exist (`GEMINI_API_KEY` or `GOOGLE_API_KEY` in `.env` or the
+   environment), asks Gemini for the facts the rules missed (`intake/llm.py`; needs the
+   `agents` extra, which installs `google-genai`). Document text is treated as untrusted
+   data; every value Gemini returns must be written on the line it cites, or it is dropped.
+   Model: `gemini-3.8-flash` (JSON output, temperature 0), override with
    `PRIORAUTH_INTAKE_MODEL`.
 
 Score it with `python -m priorauth.evaluation.intake_eval --split dev [--llm]`, which writes
@@ -93,7 +94,7 @@ final evaluation.
 
 Notes for the evaluation report: the documents come from fixed templates, so clean-text
 accuracy is near its ceiling by construction; the informative comparisons are scanned vs clean
-files and rules vs rules + Claude. Page-type classification uses TF-IDF + logistic regression
+files and rules vs rules + Gemini. Page-type classification uses TF-IDF + logistic regression
 (DistilBERT is a stretch goal), and the extraction baseline is regular expressions and
 keyword lists rather than spaCy.
 

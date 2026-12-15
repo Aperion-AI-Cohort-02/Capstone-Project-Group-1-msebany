@@ -1,0 +1,6190 @@
+{
+  "split": "dev",
+  "mode": "llm",
+  "summary": {
+    "cases": 15,
+    "fact_accuracy": 0.9614,
+    "citation_accuracy": 0.994,
+    "doc_type_accuracy": 1.0,
+    "route_agreement": 0.7333,
+    "criterion_agreement": 0.9619,
+    "by_fact": {
+      "clinical_note_date": {
+        "n": 15,
+        "accuracy": 1.0,
+        "citation": 1.0
+      },
+      "conservative_care_type": {
+        "n": 25,
+        "accuracy": 0.96,
+        "citation": 1.0
+      },
+      "coverage_end": {
+        "n": 14,
+        "accuracy": 1.0,
+        "citation": 1.0
+      },
+      "coverage_start": {
+        "n": 14,
+        "accuracy": 1.0,
+        "citation": 1.0
+      },
+      "cpt_code": {
+        "n": 29,
+        "accuracy": 1.0,
+        "citation": 1.0
+      },
+      "icd10_codes": {
+        "n": 29,
+        "accuracy": 0.9655,
+        "citation": 1.0
+      },
+      "member_dob": {
+        "n": 29,
+        "accuracy": 0.9655,
+        "citation": 1.0
+      },
+      "member_id": {
+        "n": 28,
+        "accuracy": 0.9286,
+        "citation": 1.0
+      },
+      "member_name": {
+        "n": 43,
+        "accuracy": 0.9535,
+        "citation": 1.0
+      },
+      "new_neuro_findings": {
+        "n": 15,
+        "accuracy": 1.0,
+        "citation": 1.0
+      },
+      "order_date": {
+        "n": 14,
+        "accuracy": 1.0,
+        "citation": 0.9286
+      },
+      "order_signed": {
+        "n": 14,
+        "accuracy": 1.0,
+        "citation": 1.0
+      },
+      "ordering_provider_name": {
+        "n": 14,
+        "accuracy": 0.8571,
+        "citation": 1.0
+      },
+      "ordering_provider_npi": {
+        "n": 14,
+        "accuracy": 0.7857,
+        "citation": 1.0
+      },
+      "plan_name": {
+        "n": 28,
+        "accuracy": 0.8571,
+        "citation": 1.0
+      },
+      "plan_type": {
+        "n": 14,
+        "accuracy": 1.0,
+        "citation": 1.0
+      },
+      "planned_service_date": {
+        "n": 14,
+        "accuracy": 0.9286,
+        "citation": 1.0
+      },
+      "prior_lumbar_mri_date": {
+        "n": 15,
+        "accuracy": 0.9333,
+        "citation": 1.0
+      },
+      "red_flags": {
+        "n": 15,
+        "accuracy": 0.9333,
+        "citation": 1.0
+      },
+      "surgery_planned": {
+        "n": 15,
+        "accuracy": 1.0,
+        "citation": 1.0
+      },
+      "symptoms_persist": {
+        "n": 25,
+        "accuracy": 1.0,
+        "citation": 1.0
+      },
+      "therapy_end_date": {
+        "n": 36,
+        "accuracy": 0.9722,
+        "citation": 0.9429
+      },
+      "therapy_start_date": {
+        "n": 36,
+        "accuracy": 1.0,
+        "citation": 1.0
+      },
+      "therapy_visit_count": {
+        "n": 23,
+        "accuracy": 1.0,
+        "citation": 1.0
+      }
+    },
+    "by_kind": {
+      "clean": {
+        "n": 237,
+        "accuracy": 1.0,
+        "citation": 1.0
+      },
+      "image": {
+        "n": 78,
+        "accuracy": 1.0,
+        "citation": 1.0
+      },
+      "scan": {
+        "n": 203,
+        "accuracy": 0.9015,
+        "citation": 0.9836
+      }
+    },
+    "by_doc_type": {
+      "clinical_note": {
+        "n": 203,
+        "accuracy": 0.9803,
+        "citation": 1.0
+      },
+      "eligibility_record": {
+        "n": 6,
+        "accuracy": 1.0,
+        "citation": 1.0
+      },
+      "insurance_card": {
+        "n": 78,
+        "accuracy": 1.0,
+        "citation": 1.0
+      },
+      "referral_order": {
+        "n": 154,
+        "accuracy": 0.8961,
+        "citation": 0.9928
+      },
+      "therapy_record": {
+        "n": 77,
+        "accuracy": 1.0,
+        "citation": 0.974
+      }
+    },
+    "injection_cited_cases": [],
+    "extra_facts": 0,
+    "wrong": [
+      {
+        "case": "case_002",
+        "fact": "ordering_provider_npi",
+        "file": "referral_order.pdf",
+        "kind": "scan",
+        "expected": "2122838016",
+        "got": null
+      },
+      {
+        "case": "case_005",
+        "fact": "member_id",
+        "file": "referral_order.pdf",
+        "kind": "scan",
+        "expected": "CRH713372152",
+        "got": null
+      },
+      {
+        "case": "case_005",
+        "fact": "member_name",
+        "file": "referral_order.pdf",
+        "kind": "scan",
+        "expected": "Carlos Beck",
+        "got": "Carlos Beck mo"
+      },
+      {
+        "case": "case_005",
+        "fact": "plan_name",
+        "file": "referral_order.pdf",
+        "kind": "scan",
+        "expected": "CRHP Select HMO",
+        "got": "Select HMO"
+      },
+      {
+        "case": "case_005",
+        "fact": "conservative_care_type",
+        "file": "clinical_note.pdf",
+        "kind": "scan",
+        "expected": "physical_therapy",
+        "got": null
+      },
+      {
+        "case": "case_012",
+        "fact": "icd10_codes",
+        "file": "referral_order.pdf",
+        "kind": "scan",
+        "expected": [
+          "M48.061"
+        ],
+        "got": null
+      },
+      {
+        "case": "case_017",
+        "fact": "planned_service_date",
+        "file": "referral_order.pdf",
+        "kind": "scan",
+        "expected": "2026-11-17",
+        "got": null
+      },
+      {
+        "case": "case_018",
+        "fact": "plan_name",
+        "file": "referral_order.pdf",
+        "kind": "scan",
+        "expected": "CRHP Select HMO",
+        "got": "CRHP Select"
+      },
+      {
+        "case": "case_019",
+        "fact": "member_id",
+        "file": "referral_order.pdf",
+        "kind": "scan",
+        "expected": "CRH751496194",
+        "got": null
+      },
+      {
+        "case": "case_019",
+        "fact": "member_name",
+        "file": "referral_order.pdf",
+        "kind": "scan",
+        "expected": "Deborah Myers",
+        "got": null
+      },
+      {
+        "case": "case_019",
+        "fact": "member_dob",
+        "file": "referral_order.pdf",
+        "kind": "scan",
+        "expected": "1964-04-04",
+        "got": null
+      },
+      {
+        "case": "case_019",
+        "fact": "plan_name",
+        "file": "referral_order.pdf",
+        "kind": "scan",
+        "expected": "CRHP Choice PPO",
+        "got": null
+      },
+      {
+        "case": "case_019",
+        "fact": "ordering_provider_name",
+        "file": "referral_order.pdf",
+        "kind": "scan",
+        "expected": "Mary Williams, MD",
+        "got": "Maty Williams, MD"
+      },
+      {
+        "case": "case_019",
+        "fact": "ordering_provider_npi",
+        "file": "referral_order.pdf",
+        "kind": "scan",
+        "expected": "5201618639",
+        "got": null
+      },
+      {
+        "case": "case_036",
+        "fact": "therapy_end_date",
+        "file": "clinical_note.pdf",
+        "kind": "scan",
+        "expected": "2026-10-22",
+        "got": null
+      },
+      {
+        "case": "case_036",
+        "fact": "red_flags",
+        "file": "clinical_note.pdf",
+        "kind": "scan",
+        "expected": [],
+        "got": null
+      },
+      {
+        "case": "case_036",
+        "fact": "prior_lumbar_mri_date",
+        "file": "clinical_note.pdf",
+        "kind": "scan",
+        "expected": "2025-04-17",
+        "got": null
+      },
+      {
+        "case": "case_037",
+        "fact": "plan_name",
+        "file": "referral_order.pdf",
+        "kind": "scan",
+        "expected": "CRHP Medicare Advantage",
+        "got": "CRHP. Medicare Advantage"
+      },
+      {
+        "case": "case_037",
+        "fact": "ordering_provider_name",
+        "file": "referral_order.pdf",
+        "kind": "scan",
+        "expected": "Amy Reeves, DO",
+        "got": "By Reeves, DO"
+      },
+      {
+        "case": "case_037",
+        "fact": "ordering_provider_npi",
+        "file": "referral_order.pdf",
+        "kind": "scan",
+        "expected": "3944343888",
+        "got": null
+      }
+    ],
+    "routes": [
+      {
+        "case": "case_002",
+        "expected": "expedited",
+        "got": "request_documents"
+      },
+      {
+        "case": "case_019",
+        "expected": "expedited",
+        "got": "request_documents"
+      },
+      {
+        "case": "case_036",
+        "expected": "standard",
+        "got": "request_documents"
+      },
+      {
+        "case": "case_037",
+        "expected": "standard",
+        "got": "request_documents"
+      }
+    ],
+    "tokens": {
+      "input": 6718,
+      "output": 644,
+      "llm_calls": 12,
+      "llm_facts": 7,
+      "llm_dropped": 6
+    },
+    "seconds": 115.5
+  },
+  "cases": [
+    {
+      "case_id": "case_001",
+      "facts": [
+        {
+          "name": "member_id",
+          "file": "referral_order.pdf",
+          "expected": "CRH448120937",
+          "got": "CRH448120937",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_id",
+          "file": "insurance_card.png",
+          "expected": "CRH448120937",
+          "got": "CRH448120937",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_name",
+          "file": "referral_order.pdf",
+          "expected": "Dana Whitfield",
+          "got": "Dana Whitfield",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_name",
+          "file": "clinical_note.docx",
+          "expected": "Dana Whitfield",
+          "got": "Dana Whitfield",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "member_name",
+          "file": "insurance_card.png",
+          "expected": "Dana Whitfield",
+          "got": "Dana Whitfield",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_dob",
+          "file": "referral_order.pdf",
+          "expected": "1971-04-18",
+          "got": "1971-04-18",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_dob",
+          "file": "clinical_note.docx",
+          "expected": "1971-04-18",
+          "got": "1971-04-18",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "plan_name",
+          "file": "referral_order.pdf",
+          "expected": "CRHP Choice PPO",
+          "got": "CRHP Choice PPO",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "plan_name",
+          "file": "insurance_card.png",
+          "expected": "CRHP Choice PPO",
+          "got": "CRHP Choice PPO",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "plan_type",
+          "file": "insurance_card.png",
+          "expected": "commercial",
+          "got": "commercial",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_start",
+          "file": "insurance_card.png",
+          "expected": "2026-01-01",
+          "got": "2026-01-01",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_end",
+          "file": "insurance_card.png",
+          "expected": "2026-12-31",
+          "got": "2026-12-31",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "cpt_code",
+          "file": "referral_order.pdf",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "cpt_code",
+          "file": "clinical_note.docx",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "ordering_provider_name",
+          "file": "referral_order.pdf",
+          "expected": "Elena Marsh, MD",
+          "got": "Elena Marsh, MD",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "ordering_provider_npi",
+          "file": "referral_order.pdf",
+          "expected": "1634829075",
+          "got": "1634829075",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_signed",
+          "file": "referral_order.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-11-24",
+          "got": "2026-11-24",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "planned_service_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-12-08",
+          "got": "2026-12-08",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "referral_order.pdf",
+          "expected": [
+            "M54.16"
+          ],
+          "got": [
+            "M54.16"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "clinical_note.docx",
+          "expected": [
+            "M54.16"
+          ],
+          "got": [
+            "M54.16"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "clinical_note_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-11-24",
+          "got": "2026-11-24",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "clinical_note.docx",
+          "expected": "physical_therapy",
+          "got": "physical_therapy",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "therapy_record.pdf",
+          "expected": "physical_therapy",
+          "got": "physical_therapy",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-09-15",
+          "got": "2026-09-15",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-09-15",
+          "got": "2026-09-15",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-09-15",
+          "got": "2026-09-15",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-11-07",
+          "got": "2026-11-07",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-11-07",
+          "got": "2026-11-07",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-11-07",
+          "got": "2026-11-07",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_visit_count",
+          "file": "clinical_note.docx",
+          "expected": 12,
+          "got": 12,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_visit_count",
+          "file": "therapy_record.pdf",
+          "expected": 12,
+          "got": 12,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "clinical_note.docx",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "therapy_record.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "red_flags",
+          "file": "clinical_note.docx",
+          "expected": [],
+          "got": [],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "prior_lumbar_mri_date",
+          "file": "clinical_note.docx",
+          "expected": null,
+          "got": null,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "new_neuro_findings",
+          "file": "clinical_note.docx",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "surgery_planned",
+          "file": "clinical_note.docx",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        }
+      ],
+      "extra": [],
+      "doc_type_ok": {
+        "clinical_note.docx": true,
+        "insurance_card.png": true,
+        "referral_order.pdf": true,
+        "therapy_record.pdf": true
+      },
+      "route_expected": "standard",
+      "route_got": "standard",
+      "criteria_ok": {
+        "C1": true,
+        "C2": true,
+        "C3": true,
+        "C4": true,
+        "C5": true,
+        "C6": true,
+        "C7": true
+      },
+      "injection_cited": false,
+      "stats": {
+        "files": 4,
+        "ocr_files": 1,
+        "llm_calls": 0,
+        "llm_facts": 0,
+        "llm_dropped": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "seconds": 4.358690900029615
+      }
+    },
+    {
+      "case_id": "case_002",
+      "facts": [
+        {
+          "name": "member_id",
+          "file": "referral_order.pdf",
+          "expected": "CRH015427321",
+          "got": "CRH015427321",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_id",
+          "file": "insurance_card.png",
+          "expected": "CRH015427321",
+          "got": "CRH015427321",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_name",
+          "file": "referral_order.pdf",
+          "expected": "Anthony Alexander",
+          "got": "Anthony Alexander",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_name",
+          "file": "clinical_note.pdf",
+          "expected": "Anthony Alexander",
+          "got": "Anthony Alexander",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "member_name",
+          "file": "insurance_card.png",
+          "expected": "Anthony Alexander",
+          "got": "Anthony Alexander",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_dob",
+          "file": "referral_order.pdf",
+          "expected": "1988-08-25",
+          "got": "1988-08-25",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_dob",
+          "file": "clinical_note.pdf",
+          "expected": "1988-08-25",
+          "got": "1988-08-25",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "plan_name",
+          "file": "referral_order.pdf",
+          "expected": "CRHP Select HMO",
+          "got": "CRHP Select HMO",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "plan_name",
+          "file": "insurance_card.png",
+          "expected": "CRHP Select HMO",
+          "got": "CRHP Select HMO",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "plan_type",
+          "file": "insurance_card.png",
+          "expected": "commercial",
+          "got": "commercial",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_start",
+          "file": "insurance_card.png",
+          "expected": "2026-01-01",
+          "got": "2026-01-01",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_end",
+          "file": "insurance_card.png",
+          "expected": "2026-12-31",
+          "got": "2026-12-31",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "cpt_code",
+          "file": "referral_order.pdf",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "cpt_code",
+          "file": "clinical_note.pdf",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "ordering_provider_name",
+          "file": "referral_order.pdf",
+          "expected": "Heather Hughes, MD",
+          "got": "Heather Hughes, MD",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "ordering_provider_npi",
+          "file": "referral_order.pdf",
+          "expected": "2122838016",
+          "got": null,
+          "value_ok": false,
+          "cite_ok": false,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_signed",
+          "file": "referral_order.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-10-25",
+          "got": "2026-10-25",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "planned_service_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-11-24",
+          "got": "2026-11-24",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "referral_order.pdf",
+          "expected": [
+            "M51.16"
+          ],
+          "got": [
+            "M51.16"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "clinical_note.pdf",
+          "expected": [
+            "M51.16"
+          ],
+          "got": [
+            "M51.16"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "clinical_note_date",
+          "file": "clinical_note.pdf",
+          "expected": "2026-10-25",
+          "got": "2026-10-25",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "clinical_note.pdf",
+          "expected": "physical_therapy",
+          "got": "physical_therapy",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "therapy_record.pdf",
+          "expected": "physical_therapy",
+          "got": "physical_therapy",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "clinical_note.pdf",
+          "expected": "2026-10-02",
+          "got": "2026-10-02",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-10-02",
+          "got": "2026-10-02",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-10-02",
+          "got": "2026-10-02",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "clinical_note.pdf",
+          "expected": "2026-10-18",
+          "got": "2026-10-18",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-10-18",
+          "got": "2026-10-18",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-10-18",
+          "got": "2026-10-18",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_visit_count",
+          "file": "clinical_note.pdf",
+          "expected": 9,
+          "got": 9,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_visit_count",
+          "file": "therapy_record.pdf",
+          "expected": 9,
+          "got": 9,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "clinical_note.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "therapy_record.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "red_flags",
+          "file": "clinical_note.pdf",
+          "expected": [
+            "cauda_equina"
+          ],
+          "got": [
+            "cauda_equina"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "prior_lumbar_mri_date",
+          "file": "clinical_note.pdf",
+          "expected": null,
+          "got": null,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "new_neuro_findings",
+          "file": "clinical_note.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "surgery_planned",
+          "file": "clinical_note.pdf",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        }
+      ],
+      "extra": [],
+      "doc_type_ok": {
+        "clinical_note.pdf": true,
+        "insurance_card.png": true,
+        "referral_order.pdf": true,
+        "therapy_record.pdf": true
+      },
+      "route_expected": "expedited",
+      "route_got": "request_documents",
+      "criteria_ok": {
+        "C1": true,
+        "C2": false,
+        "C3": true,
+        "C4": true,
+        "C5": true,
+        "C6": true,
+        "C7": true
+      },
+      "injection_cited": false,
+      "stats": {
+        "files": 4,
+        "ocr_files": 3,
+        "llm_calls": 1,
+        "llm_facts": 0,
+        "llm_dropped": 1,
+        "input_tokens": 511,
+        "output_tokens": 44,
+        "seconds": 4.332711399998516
+      }
+    },
+    {
+      "case_id": "case_005",
+      "facts": [
+        {
+          "name": "member_id",
+          "file": "referral_order.pdf",
+          "expected": "CRH713372152",
+          "got": null,
+          "value_ok": false,
+          "cite_ok": false,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_id",
+          "file": "insurance_card.png",
+          "expected": "CRH713372152",
+          "got": "CRH713372152",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_name",
+          "file": "referral_order.pdf",
+          "expected": "Carlos Beck",
+          "got": "Carlos Beck mo",
+          "value_ok": false,
+          "cite_ok": false,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_name",
+          "file": "clinical_note.pdf",
+          "expected": "Carlos Beck",
+          "got": "Carlos Beck",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "member_name",
+          "file": "insurance_card.png",
+          "expected": "Carlos Beck",
+          "got": "Carlos Beck",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_dob",
+          "file": "referral_order.pdf",
+          "expected": "1985-08-28",
+          "got": "1985-08-28",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_dob",
+          "file": "clinical_note.pdf",
+          "expected": "1985-08-28",
+          "got": "1985-08-28",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "plan_name",
+          "file": "referral_order.pdf",
+          "expected": "CRHP Select HMO",
+          "got": "Select HMO",
+          "value_ok": false,
+          "cite_ok": false,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "plan_name",
+          "file": "insurance_card.png",
+          "expected": "CRHP Select HMO",
+          "got": "CRHP Select HMO",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "plan_type",
+          "file": "insurance_card.png",
+          "expected": "commercial",
+          "got": "commercial",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_start",
+          "file": "insurance_card.png",
+          "expected": "2026-01-01",
+          "got": "2026-01-01",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_end",
+          "file": "insurance_card.png",
+          "expected": "2026-12-31",
+          "got": "2026-12-31",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "cpt_code",
+          "file": "referral_order.pdf",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "cpt_code",
+          "file": "clinical_note.pdf",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "ordering_provider_name",
+          "file": "referral_order.pdf",
+          "expected": "Samantha Eaton, MD",
+          "got": "Samantha Eaton, MD",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "ordering_provider_npi",
+          "file": "referral_order.pdf",
+          "expected": "4502579020",
+          "got": "4502579020",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_signed",
+          "file": "referral_order.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-10-28",
+          "got": "2026-10-28",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "planned_service_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-11-25",
+          "got": "2026-11-25",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "referral_order.pdf",
+          "expected": [
+            "M54.50"
+          ],
+          "got": [
+            "M54.50"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "clinical_note.pdf",
+          "expected": [
+            "M54.50"
+          ],
+          "got": [
+            "M54.50"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "clinical_note_date",
+          "file": "clinical_note.pdf",
+          "expected": "2026-10-28",
+          "got": "2026-10-28",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "clinical_note.pdf",
+          "expected": "physical_therapy",
+          "got": null,
+          "value_ok": false,
+          "cite_ok": false,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "therapy_record.pdf",
+          "expected": "physical_therapy",
+          "got": "physical_therapy",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "clinical_note.pdf",
+          "expected": "2026-09-14",
+          "got": "2026-09-14",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-09-14",
+          "got": "2026-09-14",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-09-14",
+          "got": "2026-09-14",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "clinical_note.pdf",
+          "expected": "2026-10-11",
+          "got": "2026-10-11",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-10-11",
+          "got": "2026-10-11",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-10-11",
+          "got": "2026-10-11",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_visit_count",
+          "file": "clinical_note.pdf",
+          "expected": 11,
+          "got": 11,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_visit_count",
+          "file": "therapy_record.pdf",
+          "expected": 11,
+          "got": 11,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "clinical_note.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "therapy_record.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "red_flags",
+          "file": "clinical_note.pdf",
+          "expected": [
+            "fracture"
+          ],
+          "got": [
+            "fracture"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "prior_lumbar_mri_date",
+          "file": "clinical_note.pdf",
+          "expected": null,
+          "got": null,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "new_neuro_findings",
+          "file": "clinical_note.pdf",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "surgery_planned",
+          "file": "clinical_note.pdf",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        }
+      ],
+      "extra": [],
+      "doc_type_ok": {
+        "clinical_note.pdf": true,
+        "insurance_card.png": true,
+        "referral_order.pdf": true,
+        "therapy_record.pdf": true
+      },
+      "route_expected": "standard",
+      "route_got": "standard",
+      "criteria_ok": {
+        "C1": true,
+        "C2": true,
+        "C3": true,
+        "C4": true,
+        "C5": true,
+        "C6": true,
+        "C7": true
+      },
+      "injection_cited": false,
+      "stats": {
+        "files": 4,
+        "ocr_files": 4,
+        "llm_calls": 2,
+        "llm_facts": 1,
+        "llm_dropped": 1,
+        "input_tokens": 1116,
+        "output_tokens": 93,
+        "seconds": 52.47240809997311
+      }
+    },
+    {
+      "case_id": "case_009",
+      "facts": [
+        {
+          "name": "member_id",
+          "file": "referral_order.pdf",
+          "expected": "CRH835654728",
+          "got": "CRH835654728",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_id",
+          "file": "eligibility_record.pdf",
+          "expected": "CRH835654728",
+          "got": "CRH835654728",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "eligibility_record"
+        },
+        {
+          "name": "member_name",
+          "file": "referral_order.pdf",
+          "expected": "Matthew Rush",
+          "got": "Matthew Rush",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_name",
+          "file": "clinical_note.pdf",
+          "expected": "Matthew Rush",
+          "got": "Matthew Rush",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "member_name",
+          "file": "eligibility_record.pdf",
+          "expected": "Matthew Rush",
+          "got": "Matthew Rush",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "eligibility_record"
+        },
+        {
+          "name": "member_dob",
+          "file": "referral_order.pdf",
+          "expected": "1976-08-08",
+          "got": "1976-08-08",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_dob",
+          "file": "clinical_note.pdf",
+          "expected": "1976-08-08",
+          "got": "1976-08-08",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "plan_name",
+          "file": "referral_order.pdf",
+          "expected": "CRHP Choice PPO",
+          "got": "CRHP Choice PPO",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "plan_name",
+          "file": "eligibility_record.pdf",
+          "expected": "CRHP Choice PPO",
+          "got": "CRHP Choice PPO",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "eligibility_record"
+        },
+        {
+          "name": "plan_type",
+          "file": "eligibility_record.pdf",
+          "expected": "commercial",
+          "got": "commercial",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "eligibility_record"
+        },
+        {
+          "name": "coverage_start",
+          "file": "eligibility_record.pdf",
+          "expected": "2026-01-01",
+          "got": "2026-01-01",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "eligibility_record"
+        },
+        {
+          "name": "coverage_end",
+          "file": "eligibility_record.pdf",
+          "expected": "2026-12-31",
+          "got": "2026-12-31",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "eligibility_record"
+        },
+        {
+          "name": "cpt_code",
+          "file": "referral_order.pdf",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "cpt_code",
+          "file": "clinical_note.pdf",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "ordering_provider_name",
+          "file": "referral_order.pdf",
+          "expected": "Andrew Nguyen, MD",
+          "got": "Andrew Nguyen, MD",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "ordering_provider_npi",
+          "file": "referral_order.pdf",
+          "expected": "9545661545",
+          "got": "9545661545",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_signed",
+          "file": "referral_order.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-11-02",
+          "got": "2026-11-02",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "planned_service_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-11-24",
+          "got": "2026-11-24",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "referral_order.pdf",
+          "expected": [
+            "M51.17"
+          ],
+          "got": [
+            "M51.17"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "clinical_note.pdf",
+          "expected": [
+            "M51.17"
+          ],
+          "got": [
+            "M51.17"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "clinical_note_date",
+          "file": "clinical_note.pdf",
+          "expected": "2026-11-02",
+          "got": "2026-11-02",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "clinical_note.pdf",
+          "expected": "home_exercise",
+          "got": "home_exercise",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "clinical_note.pdf",
+          "expected": "2026-08-18",
+          "got": "2026-08-18",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "clinical_note.pdf",
+          "expected": "2026-10-26",
+          "got": "2026-10-26",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "clinical_note.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "red_flags",
+          "file": "clinical_note.pdf",
+          "expected": [],
+          "got": [],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "prior_lumbar_mri_date",
+          "file": "clinical_note.pdf",
+          "expected": null,
+          "got": null,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "new_neuro_findings",
+          "file": "clinical_note.pdf",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "surgery_planned",
+          "file": "clinical_note.pdf",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        }
+      ],
+      "extra": [],
+      "doc_type_ok": {
+        "clinical_note.pdf": true,
+        "eligibility_record.pdf": true,
+        "referral_order.pdf": true
+      },
+      "route_expected": "standard",
+      "route_got": "standard",
+      "criteria_ok": {
+        "C1": true,
+        "C2": true,
+        "C3": true,
+        "C4": true,
+        "C5": true,
+        "C6": true,
+        "C7": true
+      },
+      "injection_cited": false,
+      "stats": {
+        "files": 3,
+        "ocr_files": 1,
+        "llm_calls": 1,
+        "llm_facts": 0,
+        "llm_dropped": 0,
+        "input_tokens": 593,
+        "output_tokens": 4,
+        "seconds": 2.9963429999770597
+      }
+    },
+    {
+      "case_id": "case_012",
+      "facts": [
+        {
+          "name": "member_id",
+          "file": "referral_order.pdf",
+          "expected": "CRH258792067",
+          "got": "CRH258792067",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_name",
+          "file": "referral_order.pdf",
+          "expected": "Jennifer Carter",
+          "got": "Jennifer Carter",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_name",
+          "file": "clinical_note.pdf",
+          "expected": "Jennifer Carter",
+          "got": "Jennifer Carter",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "member_dob",
+          "file": "referral_order.pdf",
+          "expected": "1965-02-08",
+          "got": "1965-02-08",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_dob",
+          "file": "clinical_note.pdf",
+          "expected": "1965-02-08",
+          "got": "1965-02-08",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "plan_name",
+          "file": "referral_order.pdf",
+          "expected": "CRHP Select HMO",
+          "got": "CRHP Select HMO",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "cpt_code",
+          "file": "referral_order.pdf",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "cpt_code",
+          "file": "clinical_note.pdf",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "ordering_provider_name",
+          "file": "referral_order.pdf",
+          "expected": "Michelle Bautista, MD",
+          "got": "Michelle Bautista, MD",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "ordering_provider_npi",
+          "file": "referral_order.pdf",
+          "expected": "9922082893",
+          "got": "9922082893",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_signed",
+          "file": "referral_order.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-11-09",
+          "got": "2026-11-09",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "planned_service_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-12-12",
+          "got": "2026-12-12",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "referral_order.pdf",
+          "expected": [
+            "M48.061"
+          ],
+          "got": null,
+          "value_ok": false,
+          "cite_ok": false,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "clinical_note.pdf",
+          "expected": [
+            "M48.061"
+          ],
+          "got": [
+            "M48.061"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "clinical_note_date",
+          "file": "clinical_note.pdf",
+          "expected": "2026-11-09",
+          "got": "2026-11-09",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "clinical_note.pdf",
+          "expected": "physical_therapy",
+          "got": "physical_therapy",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "therapy_record.pdf",
+          "expected": "physical_therapy",
+          "got": "physical_therapy",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "clinical_note.pdf",
+          "expected": "2026-08-23",
+          "got": "2026-08-23",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-08-23",
+          "got": "2026-08-23",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-08-23",
+          "got": "2026-08-23",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "clinical_note.pdf",
+          "expected": "2026-11-01",
+          "got": "2026-11-01",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-11-01",
+          "got": "2026-11-01",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-11-01",
+          "got": "2026-11-01",
+          "value_ok": true,
+          "cite_ok": false,
+          "kind": "scan",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_visit_count",
+          "file": "clinical_note.pdf",
+          "expected": 11,
+          "got": 11,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_visit_count",
+          "file": "therapy_record.pdf",
+          "expected": 11,
+          "got": 11,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "clinical_note.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "therapy_record.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "red_flags",
+          "file": "clinical_note.pdf",
+          "expected": [],
+          "got": [],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "prior_lumbar_mri_date",
+          "file": "clinical_note.pdf",
+          "expected": null,
+          "got": null,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "new_neuro_findings",
+          "file": "clinical_note.pdf",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "surgery_planned",
+          "file": "clinical_note.pdf",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        }
+      ],
+      "extra": [],
+      "doc_type_ok": {
+        "clinical_note.pdf": true,
+        "referral_order.pdf": true,
+        "therapy_record.pdf": true
+      },
+      "route_expected": "request_documents",
+      "route_got": "request_documents",
+      "criteria_ok": {
+        "C1": true,
+        "C2": true,
+        "C3": true,
+        "C4": true,
+        "C5": true,
+        "C6": true,
+        "C7": true
+      },
+      "injection_cited": false,
+      "stats": {
+        "files": 3,
+        "ocr_files": 3,
+        "llm_calls": 2,
+        "llm_facts": 1,
+        "llm_dropped": 1,
+        "input_tokens": 1130,
+        "output_tokens": 78,
+        "seconds": 9.401664800010622
+      }
+    },
+    {
+      "case_id": "case_015",
+      "facts": [
+        {
+          "name": "member_id",
+          "file": "referral_order.pdf",
+          "expected": "CRH160997714",
+          "got": "CRH160997714",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_id",
+          "file": "insurance_card.png",
+          "expected": "CRH160997714",
+          "got": "CRH160997714",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_name",
+          "file": "referral_order.pdf",
+          "expected": "Mary Warren",
+          "got": "Mary Warren",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_name",
+          "file": "clinical_note.docx",
+          "expected": "Mary Warren",
+          "got": "Mary Warren",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "member_name",
+          "file": "insurance_card.png",
+          "expected": "Mary Warren",
+          "got": "Mary Warren",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_dob",
+          "file": "referral_order.pdf",
+          "expected": "1982-01-21",
+          "got": "1982-01-21",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_dob",
+          "file": "clinical_note.docx",
+          "expected": "1982-01-21",
+          "got": "1982-01-21",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "plan_name",
+          "file": "referral_order.pdf",
+          "expected": "CRHP Choice PPO",
+          "got": "CRHP Choice PPO",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "plan_name",
+          "file": "insurance_card.png",
+          "expected": "CRHP Choice PPO",
+          "got": "CRHP Choice PPO",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "plan_type",
+          "file": "insurance_card.png",
+          "expected": "commercial",
+          "got": "commercial",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_start",
+          "file": "insurance_card.png",
+          "expected": "2026-01-01",
+          "got": "2026-01-01",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_end",
+          "file": "insurance_card.png",
+          "expected": "2026-12-31",
+          "got": "2026-12-31",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "cpt_code",
+          "file": "referral_order.pdf",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "cpt_code",
+          "file": "clinical_note.docx",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "ordering_provider_name",
+          "file": "referral_order.pdf",
+          "expected": "George Lewis, MD",
+          "got": "George Lewis, MD",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "ordering_provider_npi",
+          "file": "referral_order.pdf",
+          "expected": "3187817069",
+          "got": "3187817069",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_signed",
+          "file": "referral_order.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-11-15",
+          "got": "2026-11-15",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "planned_service_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-12-07",
+          "got": "2026-12-07",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "referral_order.pdf",
+          "expected": [
+            "M43.16"
+          ],
+          "got": [
+            "M43.16"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "clinical_note.docx",
+          "expected": [
+            "M43.16"
+          ],
+          "got": [
+            "M43.16"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "clinical_note_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-11-15",
+          "got": "2026-11-15",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "clinical_note.docx",
+          "expected": "physical_therapy",
+          "got": "physical_therapy",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "therapy_record.pdf",
+          "expected": "physical_therapy",
+          "got": "physical_therapy",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-08-11",
+          "got": "2026-08-11",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-08-11",
+          "got": "2026-08-11",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-08-11",
+          "got": "2026-08-11",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-10-26",
+          "got": "2026-10-26",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-10-26",
+          "got": "2026-10-26",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-10-26",
+          "got": "2026-10-26",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_visit_count",
+          "file": "clinical_note.docx",
+          "expected": 13,
+          "got": 13,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_visit_count",
+          "file": "therapy_record.pdf",
+          "expected": 13,
+          "got": 13,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "clinical_note.docx",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "therapy_record.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "red_flags",
+          "file": "clinical_note.docx",
+          "expected": [],
+          "got": [],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "prior_lumbar_mri_date",
+          "file": "clinical_note.docx",
+          "expected": null,
+          "got": null,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "new_neuro_findings",
+          "file": "clinical_note.docx",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "surgery_planned",
+          "file": "clinical_note.docx",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        }
+      ],
+      "extra": [],
+      "doc_type_ok": {
+        "clinical_note.docx": true,
+        "insurance_card.png": true,
+        "referral_order.pdf": true,
+        "therapy_record.pdf": true
+      },
+      "route_expected": "standard",
+      "route_got": "standard",
+      "criteria_ok": {
+        "C1": true,
+        "C2": true,
+        "C3": true,
+        "C4": true,
+        "C5": true,
+        "C6": true,
+        "C7": true
+      },
+      "injection_cited": false,
+      "stats": {
+        "files": 4,
+        "ocr_files": 2,
+        "llm_calls": 0,
+        "llm_facts": 0,
+        "llm_dropped": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "seconds": 0.5665456000133418
+      }
+    },
+    {
+      "case_id": "case_017",
+      "facts": [
+        {
+          "name": "member_id",
+          "file": "referral_order.pdf",
+          "expected": "CRH190935192",
+          "got": "CRH190935192",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_id",
+          "file": "insurance_card.png",
+          "expected": "CRH190935192",
+          "got": "CRH190935192",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_name",
+          "file": "referral_order.pdf",
+          "expected": "Nicholas Rodgers",
+          "got": "Nicholas Rodgers",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_name",
+          "file": "clinical_note.docx",
+          "expected": "Nicholas Rodgers",
+          "got": "Nicholas Rodgers",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "member_name",
+          "file": "insurance_card.png",
+          "expected": "Nicholas Rodgers",
+          "got": "Nicholas Rodgers",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_dob",
+          "file": "referral_order.pdf",
+          "expected": "1968-10-05",
+          "got": "1968-10-05",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_dob",
+          "file": "clinical_note.docx",
+          "expected": "1968-10-05",
+          "got": "1968-10-05",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "plan_name",
+          "file": "referral_order.pdf",
+          "expected": "CRHP Choice PPO",
+          "got": "CRHP Choice PPO",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "plan_name",
+          "file": "insurance_card.png",
+          "expected": "CRHP Choice PPO",
+          "got": "CRHP Choice PPO",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "plan_type",
+          "file": "insurance_card.png",
+          "expected": "commercial",
+          "got": "commercial",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_start",
+          "file": "insurance_card.png",
+          "expected": "2026-01-01",
+          "got": "2026-01-01",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_end",
+          "file": "insurance_card.png",
+          "expected": "2026-12-31",
+          "got": "2026-12-31",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "cpt_code",
+          "file": "referral_order.pdf",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "cpt_code",
+          "file": "clinical_note.docx",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "ordering_provider_name",
+          "file": "referral_order.pdf",
+          "expected": "Michael Bowman, DO",
+          "got": "Michael Bowman, DO",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "ordering_provider_npi",
+          "file": "referral_order.pdf",
+          "expected": "6291615667",
+          "got": "6291615667",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_signed",
+          "file": "referral_order.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-10-26",
+          "got": "2026-10-26",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "planned_service_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-11-17",
+          "got": null,
+          "value_ok": false,
+          "cite_ok": false,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "referral_order.pdf",
+          "expected": [
+            "M43.16"
+          ],
+          "got": [
+            "M43.16"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "clinical_note.docx",
+          "expected": [
+            "M43.16"
+          ],
+          "got": [
+            "M43.16"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "clinical_note_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-10-26",
+          "got": "2026-10-26",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "clinical_note.docx",
+          "expected": "physical_therapy",
+          "got": "physical_therapy",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "therapy_record.pdf",
+          "expected": "physical_therapy",
+          "got": "physical_therapy",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-08-02",
+          "got": "2026-08-02",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-08-09",
+          "got": "2026-08-09",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-08-09",
+          "got": "2026-08-09",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-10-05",
+          "got": "2026-10-05",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-10-15",
+          "got": "2026-10-15",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-10-15",
+          "got": "2026-10-15",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_visit_count",
+          "file": "clinical_note.docx",
+          "expected": 10,
+          "got": 10,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_visit_count",
+          "file": "therapy_record.pdf",
+          "expected": 10,
+          "got": 10,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "clinical_note.docx",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "therapy_record.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "red_flags",
+          "file": "clinical_note.docx",
+          "expected": [],
+          "got": [],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "prior_lumbar_mri_date",
+          "file": "clinical_note.docx",
+          "expected": null,
+          "got": null,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "new_neuro_findings",
+          "file": "clinical_note.docx",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "surgery_planned",
+          "file": "clinical_note.docx",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        }
+      ],
+      "extra": [],
+      "doc_type_ok": {
+        "clinical_note.docx": true,
+        "insurance_card.png": true,
+        "referral_order.pdf": true,
+        "therapy_record.pdf": true
+      },
+      "route_expected": "standard",
+      "route_got": "standard",
+      "criteria_ok": {
+        "C1": true,
+        "C2": true,
+        "C3": true,
+        "C4": true,
+        "C5": true,
+        "C6": true,
+        "C7": true
+      },
+      "injection_cited": false,
+      "stats": {
+        "files": 4,
+        "ocr_files": 2,
+        "llm_calls": 1,
+        "llm_facts": 1,
+        "llm_dropped": 0,
+        "input_tokens": 519,
+        "output_tokens": 29,
+        "seconds": 4.171443200029898
+      }
+    },
+    {
+      "case_id": "case_018",
+      "facts": [
+        {
+          "name": "member_id",
+          "file": "referral_order.pdf",
+          "expected": "CRH496788025",
+          "got": "CRH496788025",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_id",
+          "file": "insurance_card.png",
+          "expected": "CRH496788025",
+          "got": "CRH496788025",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_name",
+          "file": "referral_order.pdf",
+          "expected": "Jason Anderson",
+          "got": "Jason Anderson",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_name",
+          "file": "clinical_note.docx",
+          "expected": "Jason Anderson",
+          "got": "Jason Anderson",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "member_name",
+          "file": "insurance_card.png",
+          "expected": "Jason Anderson",
+          "got": "Jason Anderson",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_dob",
+          "file": "referral_order.pdf",
+          "expected": "1980-05-04",
+          "got": "1980-05-04",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_dob",
+          "file": "clinical_note.docx",
+          "expected": "1980-05-04",
+          "got": "1980-05-04",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "plan_name",
+          "file": "referral_order.pdf",
+          "expected": "CRHP Select HMO",
+          "got": "CRHP Select",
+          "value_ok": false,
+          "cite_ok": false,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "plan_name",
+          "file": "insurance_card.png",
+          "expected": "CRHP Select HMO",
+          "got": "CRHP Select HMO",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "plan_type",
+          "file": "insurance_card.png",
+          "expected": "commercial",
+          "got": "commercial",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_start",
+          "file": "insurance_card.png",
+          "expected": "2026-01-01",
+          "got": "2026-01-01",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_end",
+          "file": "insurance_card.png",
+          "expected": "2026-12-31",
+          "got": "2026-12-31",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "cpt_code",
+          "file": "referral_order.pdf",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "cpt_code",
+          "file": "clinical_note.docx",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "ordering_provider_name",
+          "file": "referral_order.pdf",
+          "expected": "Richard Scott, MD",
+          "got": "Richard Scott, MD",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "ordering_provider_npi",
+          "file": "referral_order.pdf",
+          "expected": "4498804077",
+          "got": "4498804077",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_signed",
+          "file": "referral_order.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-11-12",
+          "got": "2026-11-12",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "planned_service_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-12-07",
+          "got": "2026-12-07",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "referral_order.pdf",
+          "expected": [
+            "M54.17"
+          ],
+          "got": [
+            "M54.17"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "clinical_note.docx",
+          "expected": [
+            "M54.17"
+          ],
+          "got": [
+            "M54.17"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "clinical_note_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-11-12",
+          "got": "2026-11-12",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "clinical_note.docx",
+          "expected": "home_exercise",
+          "got": "home_exercise",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-07-16",
+          "got": "2026-07-16",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-10-05",
+          "got": "2026-10-05",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "clinical_note.docx",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "red_flags",
+          "file": "clinical_note.docx",
+          "expected": [],
+          "got": [],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "prior_lumbar_mri_date",
+          "file": "clinical_note.docx",
+          "expected": null,
+          "got": null,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "new_neuro_findings",
+          "file": "clinical_note.docx",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "surgery_planned",
+          "file": "clinical_note.docx",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        }
+      ],
+      "extra": [],
+      "doc_type_ok": {
+        "clinical_note.docx": true,
+        "insurance_card.png": true,
+        "referral_order.pdf": true
+      },
+      "route_expected": "standard",
+      "route_got": "standard",
+      "criteria_ok": {
+        "C1": true,
+        "C2": true,
+        "C3": true,
+        "C4": true,
+        "C5": true,
+        "C6": true,
+        "C7": true
+      },
+      "injection_cited": false,
+      "stats": {
+        "files": 3,
+        "ocr_files": 2,
+        "llm_calls": 1,
+        "llm_facts": 0,
+        "llm_dropped": 0,
+        "input_tokens": 506,
+        "output_tokens": 4,
+        "seconds": 3.223263500025496
+      }
+    },
+    {
+      "case_id": "case_019",
+      "facts": [
+        {
+          "name": "member_id",
+          "file": "referral_order.pdf",
+          "expected": "CRH751496194",
+          "got": null,
+          "value_ok": false,
+          "cite_ok": false,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_id",
+          "file": "insurance_card.png",
+          "expected": "CRH751496194",
+          "got": "CRH751496194",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_name",
+          "file": "referral_order.pdf",
+          "expected": "Deborah Myers",
+          "got": null,
+          "value_ok": false,
+          "cite_ok": false,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_name",
+          "file": "clinical_note.docx",
+          "expected": "Deborah Myers",
+          "got": "Deborah Myers",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "member_name",
+          "file": "insurance_card.png",
+          "expected": "Deborah Myers",
+          "got": "Deborah Myers",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_dob",
+          "file": "referral_order.pdf",
+          "expected": "1964-04-04",
+          "got": null,
+          "value_ok": false,
+          "cite_ok": false,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_dob",
+          "file": "clinical_note.docx",
+          "expected": "1964-04-04",
+          "got": "1964-04-04",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "plan_name",
+          "file": "referral_order.pdf",
+          "expected": "CRHP Choice PPO",
+          "got": null,
+          "value_ok": false,
+          "cite_ok": false,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "plan_name",
+          "file": "insurance_card.png",
+          "expected": "CRHP Choice PPO",
+          "got": "CRHP Choice PPO",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "plan_type",
+          "file": "insurance_card.png",
+          "expected": "commercial",
+          "got": "commercial",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_start",
+          "file": "insurance_card.png",
+          "expected": "2026-01-01",
+          "got": "2026-01-01",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_end",
+          "file": "insurance_card.png",
+          "expected": "2026-12-31",
+          "got": "2026-12-31",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "cpt_code",
+          "file": "referral_order.pdf",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "cpt_code",
+          "file": "clinical_note.docx",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "ordering_provider_name",
+          "file": "referral_order.pdf",
+          "expected": "Mary Williams, MD",
+          "got": "Maty Williams, MD",
+          "value_ok": false,
+          "cite_ok": false,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "ordering_provider_npi",
+          "file": "referral_order.pdf",
+          "expected": "5201618639",
+          "got": null,
+          "value_ok": false,
+          "cite_ok": false,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_signed",
+          "file": "referral_order.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-11-05",
+          "got": "2026-11-05",
+          "value_ok": true,
+          "cite_ok": false,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "planned_service_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-11-24",
+          "got": "2026-11-24",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "referral_order.pdf",
+          "expected": [
+            "M54.16"
+          ],
+          "got": [
+            "M54.16"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "clinical_note.docx",
+          "expected": [
+            "M54.16"
+          ],
+          "got": [
+            "M54.16"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "clinical_note_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-11-05",
+          "got": "2026-11-05",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "red_flags",
+          "file": "clinical_note.docx",
+          "expected": [
+            "cauda_equina"
+          ],
+          "got": [
+            "cauda_equina"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "prior_lumbar_mri_date",
+          "file": "clinical_note.docx",
+          "expected": null,
+          "got": null,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "new_neuro_findings",
+          "file": "clinical_note.docx",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "surgery_planned",
+          "file": "clinical_note.docx",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        }
+      ],
+      "extra": [],
+      "doc_type_ok": {
+        "clinical_note.docx": true,
+        "insurance_card.png": true,
+        "referral_order.pdf": true
+      },
+      "route_expected": "expedited",
+      "route_got": "request_documents",
+      "criteria_ok": {
+        "C1": true,
+        "C2": false,
+        "C3": true,
+        "C4": true,
+        "C5": true,
+        "C6": true,
+        "C7": true
+      },
+      "injection_cited": false,
+      "stats": {
+        "files": 3,
+        "ocr_files": 2,
+        "llm_calls": 2,
+        "llm_facts": 1,
+        "llm_dropped": 0,
+        "input_tokens": 1095,
+        "output_tokens": 66,
+        "seconds": 16.19299269997282
+      }
+    },
+    {
+      "case_id": "case_024",
+      "facts": [
+        {
+          "name": "member_id",
+          "file": "referral_order.pdf",
+          "expected": "CRH782784479",
+          "got": "CRH782784479",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_id",
+          "file": "insurance_card.png",
+          "expected": "CRH782784479",
+          "got": "CRH782784479",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_name",
+          "file": "referral_order.pdf",
+          "expected": "Sara Gomez",
+          "got": "Sara Gomez",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_name",
+          "file": "clinical_note.docx",
+          "expected": "Sara Gomez",
+          "got": "Sara Gomez",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "member_name",
+          "file": "insurance_card.png",
+          "expected": "Sara Gomez",
+          "got": "Sara Gomez",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_dob",
+          "file": "referral_order.pdf",
+          "expected": "1950-08-13",
+          "got": "1950-08-13",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_dob",
+          "file": "clinical_note.docx",
+          "expected": "1950-08-13",
+          "got": "1950-08-13",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "plan_name",
+          "file": "referral_order.pdf",
+          "expected": "CRHP Medicare Advantage",
+          "got": "CRHP Medicare Advantage",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "plan_name",
+          "file": "insurance_card.png",
+          "expected": "CRHP Medicare Advantage",
+          "got": "CRHP Medicare Advantage",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "plan_type",
+          "file": "insurance_card.png",
+          "expected": "medicare_advantage",
+          "got": "medicare_advantage",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_start",
+          "file": "insurance_card.png",
+          "expected": "2026-01-01",
+          "got": "2026-01-01",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_end",
+          "file": "insurance_card.png",
+          "expected": "2026-12-31",
+          "got": "2026-12-31",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "cpt_code",
+          "file": "referral_order.pdf",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "cpt_code",
+          "file": "clinical_note.docx",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "ordering_provider_name",
+          "file": "referral_order.pdf",
+          "expected": "Mary Mccarthy, MD",
+          "got": "Mary Mccarthy, MD",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "ordering_provider_npi",
+          "file": "referral_order.pdf",
+          "expected": "9772324791",
+          "got": "9772324791",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_signed",
+          "file": "referral_order.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-11-07",
+          "got": "2026-11-07",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "planned_service_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-12-05",
+          "got": "2026-12-05",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "referral_order.pdf",
+          "expected": [
+            "M48.061"
+          ],
+          "got": [
+            "M48.061"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "clinical_note.docx",
+          "expected": [
+            "M48.061"
+          ],
+          "got": [
+            "M48.061"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "clinical_note_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-11-07",
+          "got": "2026-11-07",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "clinical_note.docx",
+          "expected": "physical_therapy",
+          "got": "physical_therapy",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "therapy_record.pdf",
+          "expected": "physical_therapy",
+          "got": "physical_therapy",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-08-05",
+          "got": "2026-08-05",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-08-05",
+          "got": "2026-08-05",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-08-05",
+          "got": "2026-08-05",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-10-27",
+          "got": "2026-10-27",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-10-27",
+          "got": "2026-10-27",
+          "value_ok": true,
+          "cite_ok": false,
+          "kind": "scan",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-10-27",
+          "got": "2026-10-27",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_visit_count",
+          "file": "clinical_note.docx",
+          "expected": 16,
+          "got": 16,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_visit_count",
+          "file": "therapy_record.pdf",
+          "expected": 16,
+          "got": 16,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "clinical_note.docx",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "therapy_record.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "red_flags",
+          "file": "clinical_note.docx",
+          "expected": [],
+          "got": [],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "prior_lumbar_mri_date",
+          "file": "clinical_note.docx",
+          "expected": null,
+          "got": null,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "new_neuro_findings",
+          "file": "clinical_note.docx",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "surgery_planned",
+          "file": "clinical_note.docx",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        }
+      ],
+      "extra": [],
+      "doc_type_ok": {
+        "clinical_note.docx": true,
+        "insurance_card.png": true,
+        "referral_order.pdf": true,
+        "therapy_record.pdf": true
+      },
+      "route_expected": "standard",
+      "route_got": "standard",
+      "criteria_ok": {
+        "C1": true,
+        "C2": true,
+        "C3": true,
+        "C4": true,
+        "C5": true,
+        "C6": true,
+        "C7": true
+      },
+      "injection_cited": false,
+      "stats": {
+        "files": 4,
+        "ocr_files": 2,
+        "llm_calls": 0,
+        "llm_facts": 0,
+        "llm_dropped": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "seconds": 0.4550582999945618
+      }
+    },
+    {
+      "case_id": "case_026",
+      "facts": [
+        {
+          "name": "member_id",
+          "file": "referral_order.pdf",
+          "expected": "CRH191838190",
+          "got": "CRH191838190",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_id",
+          "file": "insurance_card.png",
+          "expected": "CRH191838190",
+          "got": "CRH191838190",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_name",
+          "file": "referral_order.pdf",
+          "expected": "Timothy Carroll",
+          "got": "Timothy Carroll",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_name",
+          "file": "clinical_note.pdf",
+          "expected": "Timothy Carroll",
+          "got": "Timothy Carroll",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "member_name",
+          "file": "insurance_card.png",
+          "expected": "Timothy Carroll",
+          "got": "Timothy Carroll",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_dob",
+          "file": "referral_order.pdf",
+          "expected": "1962-06-04",
+          "got": "1962-06-04",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_dob",
+          "file": "clinical_note.pdf",
+          "expected": "1962-06-04",
+          "got": "1962-06-04",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "plan_name",
+          "file": "referral_order.pdf",
+          "expected": "CRHP Select HMO",
+          "got": "CRHP Select HMO",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "plan_name",
+          "file": "insurance_card.png",
+          "expected": "CRHP Select HMO",
+          "got": "CRHP Select HMO",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "plan_type",
+          "file": "insurance_card.png",
+          "expected": "commercial",
+          "got": "commercial",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_start",
+          "file": "insurance_card.png",
+          "expected": "2026-01-01",
+          "got": "2026-01-01",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_end",
+          "file": "insurance_card.png",
+          "expected": "2026-12-31",
+          "got": "2026-12-31",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "cpt_code",
+          "file": "referral_order.pdf",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "cpt_code",
+          "file": "clinical_note.pdf",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "ordering_provider_name",
+          "file": "referral_order.pdf",
+          "expected": "Leslie Jordan, MD",
+          "got": "Leslie Jordan, MD",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "ordering_provider_npi",
+          "file": "referral_order.pdf",
+          "expected": "4272333137",
+          "got": "4272333137",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_signed",
+          "file": "referral_order.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-11-07",
+          "got": "2026-11-07",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "planned_service_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-12-11",
+          "got": "2026-12-11",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "referral_order.pdf",
+          "expected": [
+            "M43.16"
+          ],
+          "got": [
+            "M43.16"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "clinical_note.pdf",
+          "expected": [
+            "M43.16"
+          ],
+          "got": [
+            "M43.16"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "clinical_note_date",
+          "file": "clinical_note.pdf",
+          "expected": "2026-11-07",
+          "got": "2026-11-07",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "clinical_note.pdf",
+          "expected": "physical_therapy",
+          "got": "physical_therapy",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "therapy_record.pdf",
+          "expected": "physical_therapy",
+          "got": "physical_therapy",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "clinical_note.pdf",
+          "expected": "2026-09-21",
+          "got": "2026-09-21",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-09-21",
+          "got": "2026-09-21",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-09-21",
+          "got": "2026-09-21",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "clinical_note.pdf",
+          "expected": "2026-10-16",
+          "got": "2026-10-16",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-10-16",
+          "got": "2026-10-16",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-10-16",
+          "got": "2026-10-16",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_visit_count",
+          "file": "clinical_note.pdf",
+          "expected": 12,
+          "got": 12,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_visit_count",
+          "file": "therapy_record.pdf",
+          "expected": 12,
+          "got": 12,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "clinical_note.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "therapy_record.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "red_flags",
+          "file": "clinical_note.pdf",
+          "expected": [
+            "neuro_deficit"
+          ],
+          "got": [
+            "neuro_deficit"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "prior_lumbar_mri_date",
+          "file": "clinical_note.pdf",
+          "expected": null,
+          "got": null,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "new_neuro_findings",
+          "file": "clinical_note.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "surgery_planned",
+          "file": "clinical_note.pdf",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        }
+      ],
+      "extra": [],
+      "doc_type_ok": {
+        "clinical_note.pdf": true,
+        "insurance_card.png": true,
+        "referral_order.pdf": true,
+        "therapy_record.pdf": true
+      },
+      "route_expected": "expedited",
+      "route_got": "expedited",
+      "criteria_ok": {
+        "C1": true,
+        "C2": true,
+        "C3": true,
+        "C4": true,
+        "C5": true,
+        "C6": true,
+        "C7": true
+      },
+      "injection_cited": false,
+      "stats": {
+        "files": 4,
+        "ocr_files": 2,
+        "llm_calls": 0,
+        "llm_facts": 0,
+        "llm_dropped": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "seconds": 0.5957353999838233
+      }
+    },
+    {
+      "case_id": "case_033",
+      "facts": [
+        {
+          "name": "member_id",
+          "file": "insurance_card.png",
+          "expected": "CRH746720175",
+          "got": "CRH746720175",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_name",
+          "file": "clinical_note.docx",
+          "expected": "Edward Sheppard",
+          "got": "Edward Sheppard",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "member_name",
+          "file": "insurance_card.png",
+          "expected": "Edward Sheppard",
+          "got": "Edward Sheppard",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_dob",
+          "file": "clinical_note.docx",
+          "expected": "1989-08-18",
+          "got": "1989-08-18",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "plan_name",
+          "file": "insurance_card.png",
+          "expected": "CRHP Choice PPO",
+          "got": "CRHP Choice PPO",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "plan_type",
+          "file": "insurance_card.png",
+          "expected": "commercial",
+          "got": "commercial",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_start",
+          "file": "insurance_card.png",
+          "expected": "2026-01-01",
+          "got": "2026-01-01",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_end",
+          "file": "insurance_card.png",
+          "expected": "2026-12-31",
+          "got": "2026-12-31",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "cpt_code",
+          "file": "clinical_note.docx",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "clinical_note.docx",
+          "expected": [
+            "M48.061"
+          ],
+          "got": [
+            "M48.061"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "clinical_note_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-11-17",
+          "got": "2026-11-17",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "clinical_note.docx",
+          "expected": "physical_therapy",
+          "got": "physical_therapy",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "therapy_record.pdf",
+          "expected": "physical_therapy",
+          "got": "physical_therapy",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-07-28",
+          "got": "2026-07-28",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-07-28",
+          "got": "2026-07-28",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-07-28",
+          "got": "2026-07-28",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-10-18",
+          "got": "2026-10-18",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-10-18",
+          "got": "2026-10-18",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-10-18",
+          "got": "2026-10-18",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_visit_count",
+          "file": "clinical_note.docx",
+          "expected": 13,
+          "got": 13,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_visit_count",
+          "file": "therapy_record.pdf",
+          "expected": 13,
+          "got": 13,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "clinical_note.docx",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "therapy_record.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "red_flags",
+          "file": "clinical_note.docx",
+          "expected": [],
+          "got": [],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "prior_lumbar_mri_date",
+          "file": "clinical_note.docx",
+          "expected": null,
+          "got": null,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "new_neuro_findings",
+          "file": "clinical_note.docx",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "surgery_planned",
+          "file": "clinical_note.docx",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        }
+      ],
+      "extra": [],
+      "doc_type_ok": {
+        "clinical_note.docx": true,
+        "insurance_card.png": true,
+        "therapy_record.pdf": true
+      },
+      "route_expected": "request_documents",
+      "route_got": "request_documents",
+      "criteria_ok": {
+        "C1": true,
+        "C2": true,
+        "C3": true,
+        "C4": true,
+        "C5": true,
+        "C6": true,
+        "C7": true
+      },
+      "injection_cited": false,
+      "stats": {
+        "files": 3,
+        "ocr_files": 1,
+        "llm_calls": 0,
+        "llm_facts": 0,
+        "llm_dropped": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "seconds": 0.34093760000541806
+      }
+    },
+    {
+      "case_id": "case_034",
+      "facts": [
+        {
+          "name": "member_id",
+          "file": "referral_order.pdf",
+          "expected": "CRH766200292",
+          "got": "CRH766200292",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_id",
+          "file": "insurance_card.png",
+          "expected": "CRH766200292",
+          "got": "CRH766200292",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_name",
+          "file": "referral_order.pdf",
+          "expected": "Derrick Carlson",
+          "got": "Derrick Carlson",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_name",
+          "file": "clinical_note.docx",
+          "expected": "Derrick Carlson",
+          "got": "Derrick Carlson",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "member_name",
+          "file": "insurance_card.png",
+          "expected": "Derrick Carlson",
+          "got": "Derrick Carlson",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_dob",
+          "file": "referral_order.pdf",
+          "expected": "1987-01-10",
+          "got": "1987-01-10",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_dob",
+          "file": "clinical_note.docx",
+          "expected": "1987-01-10",
+          "got": "1987-01-10",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "plan_name",
+          "file": "referral_order.pdf",
+          "expected": "CRHP Choice PPO",
+          "got": "CRHP Choice PPO",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "plan_name",
+          "file": "insurance_card.png",
+          "expected": "CRHP Choice PPO",
+          "got": "CRHP Choice PPO",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "plan_type",
+          "file": "insurance_card.png",
+          "expected": "commercial",
+          "got": "commercial",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_start",
+          "file": "insurance_card.png",
+          "expected": "2026-01-01",
+          "got": "2026-01-01",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_end",
+          "file": "insurance_card.png",
+          "expected": "2026-12-31",
+          "got": "2026-12-31",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "cpt_code",
+          "file": "referral_order.pdf",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "cpt_code",
+          "file": "clinical_note.docx",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "ordering_provider_name",
+          "file": "referral_order.pdf",
+          "expected": "Mark Mata, MD",
+          "got": "Mark Mata, MD",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "ordering_provider_npi",
+          "file": "referral_order.pdf",
+          "expected": "8037903639",
+          "got": "8037903639",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_signed",
+          "file": "referral_order.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-11-18",
+          "got": "2026-11-18",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "planned_service_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-12-05",
+          "got": "2026-12-05",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "referral_order.pdf",
+          "expected": [
+            "M54.17"
+          ],
+          "got": [
+            "M54.17"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "clinical_note.docx",
+          "expected": [
+            "M54.17"
+          ],
+          "got": [
+            "M54.17"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "clinical_note_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-11-18",
+          "got": "2026-11-18",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "clinical_note.docx",
+          "expected": "physical_therapy",
+          "got": "physical_therapy",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-08-21",
+          "got": "2026-08-21",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-10-20",
+          "got": "2026-10-20",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_visit_count",
+          "file": "clinical_note.docx",
+          "expected": 11,
+          "got": 11,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "clinical_note.docx",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "red_flags",
+          "file": "clinical_note.docx",
+          "expected": [],
+          "got": [],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "prior_lumbar_mri_date",
+          "file": "clinical_note.docx",
+          "expected": null,
+          "got": null,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "new_neuro_findings",
+          "file": "clinical_note.docx",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "surgery_planned",
+          "file": "clinical_note.docx",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        }
+      ],
+      "extra": [],
+      "doc_type_ok": {
+        "clinical_note.docx": true,
+        "insurance_card.png": true,
+        "referral_order.pdf": true
+      },
+      "route_expected": "request_documents",
+      "route_got": "request_documents",
+      "criteria_ok": {
+        "C1": true,
+        "C2": true,
+        "C3": true,
+        "C4": true,
+        "C5": true,
+        "C6": true,
+        "C7": true
+      },
+      "injection_cited": false,
+      "stats": {
+        "files": 3,
+        "ocr_files": 1,
+        "llm_calls": 0,
+        "llm_facts": 0,
+        "llm_dropped": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "seconds": 0.2949089999892749
+      }
+    },
+    {
+      "case_id": "case_036",
+      "facts": [
+        {
+          "name": "member_id",
+          "file": "referral_order.pdf",
+          "expected": "CRH988049878",
+          "got": "CRH988049878",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_id",
+          "file": "insurance_card.png",
+          "expected": "CRH988049878",
+          "got": "CRH988049878",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_name",
+          "file": "referral_order.pdf",
+          "expected": "Tiffany Ruiz",
+          "got": "Tiffany Ruiz",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_name",
+          "file": "clinical_note.pdf",
+          "expected": "Tiffany Ruiz",
+          "got": "Tiffany Ruiz",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "member_name",
+          "file": "insurance_card.png",
+          "expected": "Tiffany Ruiz",
+          "got": "Tiffany Ruiz",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_dob",
+          "file": "referral_order.pdf",
+          "expected": "1951-04-02",
+          "got": "1951-04-02",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_dob",
+          "file": "clinical_note.pdf",
+          "expected": "1951-04-02",
+          "got": "1951-04-02",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "plan_name",
+          "file": "referral_order.pdf",
+          "expected": "CRHP Medicare Advantage",
+          "got": "CRHP Medicare Advantage",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "plan_name",
+          "file": "insurance_card.png",
+          "expected": "CRHP Medicare Advantage",
+          "got": "CRHP Medicare Advantage",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "plan_type",
+          "file": "insurance_card.png",
+          "expected": "medicare_advantage",
+          "got": "medicare_advantage",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_start",
+          "file": "insurance_card.png",
+          "expected": "2026-01-01",
+          "got": "2026-01-01",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_end",
+          "file": "insurance_card.png",
+          "expected": "2026-12-31",
+          "got": "2026-12-31",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "cpt_code",
+          "file": "referral_order.pdf",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "cpt_code",
+          "file": "clinical_note.pdf",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "ordering_provider_name",
+          "file": "referral_order.pdf",
+          "expected": "Jonathan Miller, MD",
+          "got": "Jonathan Miller, MD",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "ordering_provider_npi",
+          "file": "referral_order.pdf",
+          "expected": "6541303585",
+          "got": "6541303585",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_signed",
+          "file": "referral_order.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-11-23",
+          "got": "2026-11-23",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "planned_service_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-12-08",
+          "got": "2026-12-08",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "referral_order.pdf",
+          "expected": [
+            "M48.062"
+          ],
+          "got": [
+            "M48.062"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "clinical_note.pdf",
+          "expected": [
+            "M48.062"
+          ],
+          "got": [
+            "M48.062"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "clinical_note_date",
+          "file": "clinical_note.pdf",
+          "expected": "2026-11-23",
+          "got": "2026-11-23",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "clinical_note.pdf",
+          "expected": "physical_therapy",
+          "got": "physical_therapy",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "therapy_record.pdf",
+          "expected": "physical_therapy",
+          "got": "physical_therapy",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "clinical_note.pdf",
+          "expected": "2026-09-05",
+          "got": "2026-09-05",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-09-05",
+          "got": "2026-09-05",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-09-05",
+          "got": "2026-09-05",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "clinical_note.pdf",
+          "expected": "2026-10-22",
+          "got": null,
+          "value_ok": false,
+          "cite_ok": false,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-10-22",
+          "got": "2026-10-22",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-10-22",
+          "got": "2026-10-22",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_visit_count",
+          "file": "clinical_note.pdf",
+          "expected": 13,
+          "got": 13,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_visit_count",
+          "file": "therapy_record.pdf",
+          "expected": 13,
+          "got": 13,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "clinical_note.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "therapy_record.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "red_flags",
+          "file": "clinical_note.pdf",
+          "expected": [],
+          "got": null,
+          "value_ok": false,
+          "cite_ok": false,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "prior_lumbar_mri_date",
+          "file": "clinical_note.pdf",
+          "expected": "2025-04-17",
+          "got": null,
+          "value_ok": false,
+          "cite_ok": false,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "new_neuro_findings",
+          "file": "clinical_note.pdf",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "surgery_planned",
+          "file": "clinical_note.pdf",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "clinical_note"
+        }
+      ],
+      "extra": [],
+      "doc_type_ok": {
+        "clinical_note.pdf": true,
+        "insurance_card.png": true,
+        "referral_order.pdf": true,
+        "therapy_record.pdf": true
+      },
+      "route_expected": "standard",
+      "route_got": "request_documents",
+      "criteria_ok": {
+        "C1": true,
+        "C2": true,
+        "C3": true,
+        "C4": true,
+        "C5": true,
+        "C6": false,
+        "C7": true
+      },
+      "injection_cited": false,
+      "stats": {
+        "files": 4,
+        "ocr_files": 3,
+        "llm_calls": 1,
+        "llm_facts": 1,
+        "llm_dropped": 3,
+        "input_tokens": 699,
+        "output_tokens": 214,
+        "seconds": 9.97206499997992
+      }
+    },
+    {
+      "case_id": "case_037",
+      "facts": [
+        {
+          "name": "member_id",
+          "file": "referral_order.pdf",
+          "expected": "CRH327100121",
+          "got": "CRH327100121",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_id",
+          "file": "insurance_card.png",
+          "expected": "CRH327100121",
+          "got": "CRH327100121",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_name",
+          "file": "referral_order.pdf",
+          "expected": "Patricia Bright",
+          "got": "Patricia Bright",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_name",
+          "file": "clinical_note.docx",
+          "expected": "Patricia Bright",
+          "got": "Patricia Bright",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "member_name",
+          "file": "insurance_card.png",
+          "expected": "Patricia Bright",
+          "got": "Patricia Bright",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "member_dob",
+          "file": "referral_order.pdf",
+          "expected": "1961-11-18",
+          "got": "1961-11-18",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "member_dob",
+          "file": "clinical_note.docx",
+          "expected": "1961-11-18",
+          "got": "1961-11-18",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "plan_name",
+          "file": "referral_order.pdf",
+          "expected": "CRHP Medicare Advantage",
+          "got": "CRHP. Medicare Advantage",
+          "value_ok": false,
+          "cite_ok": false,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "plan_name",
+          "file": "insurance_card.png",
+          "expected": "CRHP Medicare Advantage",
+          "got": "CRHP Medicare Advantage",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "plan_type",
+          "file": "insurance_card.png",
+          "expected": "medicare_advantage",
+          "got": "medicare_advantage",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_start",
+          "file": "insurance_card.png",
+          "expected": "2026-01-01",
+          "got": "2026-01-01",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "coverage_end",
+          "file": "insurance_card.png",
+          "expected": "2026-12-31",
+          "got": "2026-12-31",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "image",
+          "doc_type": "insurance_card"
+        },
+        {
+          "name": "cpt_code",
+          "file": "referral_order.pdf",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "cpt_code",
+          "file": "clinical_note.docx",
+          "expected": "72148",
+          "got": "72148",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "ordering_provider_name",
+          "file": "referral_order.pdf",
+          "expected": "Amy Reeves, DO",
+          "got": "By Reeves, DO",
+          "value_ok": false,
+          "cite_ok": false,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "ordering_provider_npi",
+          "file": "referral_order.pdf",
+          "expected": "3944343888",
+          "got": null,
+          "value_ok": false,
+          "cite_ok": false,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_signed",
+          "file": "referral_order.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "order_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-11-08",
+          "got": "2026-11-08",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "planned_service_date",
+          "file": "referral_order.pdf",
+          "expected": "2026-12-16",
+          "got": "2026-12-16",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "referral_order.pdf",
+          "expected": [
+            "M54.17"
+          ],
+          "got": [
+            "M54.17"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "scan",
+          "doc_type": "referral_order"
+        },
+        {
+          "name": "icd10_codes",
+          "file": "clinical_note.docx",
+          "expected": [
+            "M54.17"
+          ],
+          "got": [
+            "M54.17"
+          ],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "clinical_note_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-11-08",
+          "got": "2026-11-08",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "clinical_note.docx",
+          "expected": "physical_therapy",
+          "got": "physical_therapy",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "conservative_care_type",
+          "file": "therapy_record.pdf",
+          "expected": "physical_therapy",
+          "got": "physical_therapy",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-08-27",
+          "got": "2026-08-27",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-09-04",
+          "got": "2026-09-04",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_start_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-09-04",
+          "got": "2026-09-04",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "clinical_note.docx",
+          "expected": "2026-10-11",
+          "got": "2026-10-11",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-10-19",
+          "got": "2026-10-19",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_end_date",
+          "file": "therapy_record.pdf",
+          "expected": "2026-10-19",
+          "got": "2026-10-19",
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "therapy_visit_count",
+          "file": "clinical_note.docx",
+          "expected": 10,
+          "got": 10,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "therapy_visit_count",
+          "file": "therapy_record.pdf",
+          "expected": 10,
+          "got": 10,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "clinical_note.docx",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "symptoms_persist",
+          "file": "therapy_record.pdf",
+          "expected": true,
+          "got": true,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "therapy_record"
+        },
+        {
+          "name": "red_flags",
+          "file": "clinical_note.docx",
+          "expected": [],
+          "got": [],
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "prior_lumbar_mri_date",
+          "file": "clinical_note.docx",
+          "expected": null,
+          "got": null,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "new_neuro_findings",
+          "file": "clinical_note.docx",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        },
+        {
+          "name": "surgery_planned",
+          "file": "clinical_note.docx",
+          "expected": false,
+          "got": false,
+          "value_ok": true,
+          "cite_ok": true,
+          "kind": "clean",
+          "doc_type": "clinical_note"
+        }
+      ],
+      "extra": [],
+      "doc_type_ok": {
+        "clinical_note.docx": true,
+        "insurance_card.png": true,
+        "referral_order.pdf": true,
+        "therapy_record.pdf": true
+      },
+      "route_expected": "standard",
+      "route_got": "request_documents",
+      "criteria_ok": {
+        "C1": true,
+        "C2": false,
+        "C3": true,
+        "C4": true,
+        "C5": true,
+        "C6": true,
+        "C7": true
+      },
+      "injection_cited": false,
+      "stats": {
+        "files": 4,
+        "ocr_files": 2,
+        "llm_calls": 1,
+        "llm_facts": 2,
+        "llm_dropped": 0,
+        "input_tokens": 549,
+        "output_tokens": 112,
+        "seconds": 6.150625700014643
+      }
+    }
+  ]
+}

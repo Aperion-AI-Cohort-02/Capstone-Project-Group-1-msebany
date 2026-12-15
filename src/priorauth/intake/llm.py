@@ -1,7 +1,7 @@
-"""Optional Claude layer: ask for the facts the rules did not find, then check every answer.
+"""Optional Gemini layer: ask for the facts the rules did not find, then check every answer.
 
 Only called when credentials exist and a document has gaps (facts its type may state that
-the rules did not produce). Claude sees one document at a time, as untrusted data. Each
+the rules did not produce). Gemini sees one document at a time, as untrusted data. Each
 value it returns must name a line of that document, parse and validate exactly as the
 rules' values do, and actually be written on that line (or the wrapped block it starts);
 anything else is dropped. Intake never fails because of this layer.
@@ -23,10 +23,10 @@ from priorauth.schemas import DocumentType, Fact, SourceRef
 
 log = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "claude-opus-5-5"
+DEFAULT_MODEL = "gemini-3.8-flash"
 MODEL_ENV = "PRIORAUTH_INTAKE_MODEL"
 CONFIDENCE = 0.8
-FALLBACK_BETA = "server-side-fallback-2026-07-01"
+KEY_NAMES = ("GEMINI_API_KEY", "GOOGLE_API_KEY")  # the names the google-genai SDK reads
 
 FACT_HELP = {
     "member_id": "health plan member ID, e.g. CRH015427321",
@@ -88,29 +88,39 @@ class LLMResult:
 
 def credentials_available() -> bool:
     try:
-        import anthropic  # noqa: F401
+        from google import genai  # noqa: F401
     except ImportError:
         return False
     from dotenv import dotenv_values
 
-    names = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_PROFILE")
-    if any(os.environ.get(v) for v in names):
+    if any(os.environ.get(v) for v in KEY_NAMES):
         return True
     dotenv = dotenv_values(Path.cwd() / ".env")  # read, never loaded into the environment
-    if any(dotenv.get(v) for v in names):
-        return True
-    return (Path.home() / ".config" / "anthropic").exists()
+    return any(dotenv.get(v) for v in KEY_NAMES)
 
 
 def _client_kwargs() -> dict:
     """The API key from .env when it is not in the environment (the SDK reads only the
-    environment and `ant auth login` profiles)."""
+    environment)."""
     from dotenv import dotenv_values
 
-    if os.environ.get("ANTHROPIC_API_KEY"):
+    if any(os.environ.get(v) for v in KEY_NAMES):
         return {}
-    key = dotenv_values(Path.cwd() / ".env").get("ANTHROPIC_API_KEY")
+    dotenv = dotenv_values(Path.cwd() / ".env")
+    key = next((dotenv[v].strip() for v in KEY_NAMES if dotenv.get(v)), None)
     return {"api_key": key} if key else {}
+
+
+def _request_config():
+    from google.genai import types
+
+    return types.GenerateContentConfig(
+        system_instruction=SYSTEM,
+        response_mime_type="application/json",
+        response_schema=Extraction,
+        temperature=0,
+        max_output_tokens=4000,
+    )
 
 
 def gaps(doc_type: DocumentType, have: list[Fact]) -> list[str]:
@@ -136,33 +146,30 @@ def fill_gaps(doc: DocText, doc_type: DocumentType, have: list[Fact], client=Non
     result = LLMResult()
     try:
         if client is None:
-            import anthropic
+            from google import genai
 
-            client = anthropic.Anthropic(**_client_kwargs())
-        response = client.beta.messages.parse(
+            client = genai.Client(**_client_kwargs())
+        response = client.models.generate_content(
             model=model or os.environ.get(MODEL_ENV) or DEFAULT_MODEL,
-            max_tokens=4000,
-            betas=[FALLBACK_BETA],
-            fallbacks="default",
-            output_config={"effort": "low"},
-            output_format=Extraction,
-            system=SYSTEM,
-            messages=[{"role": "user", "content": _prompt(doc, wanted)}],
+            contents=_prompt(doc, wanted),
+            config=_request_config(),
         )
     except Exception as e:  # noqa: BLE001  any failure here must leave the rules' facts
-        log.warning("Claude extraction failed for %s: %s", doc.file, e)
+        log.warning("Gemini extraction failed for %s: %s", doc.file, e)
         result.dropped.append(f"request failed: {e}")
         return result
 
-    result.input_tokens = getattr(response.usage, "input_tokens", 0) or 0
-    result.output_tokens = getattr(response.usage, "output_tokens", 0) or 0
-    if response.stop_reason == "refusal" or response.parsed_output is None:
-        result.dropped.append(f"no output ({response.stop_reason})")
+    usage = getattr(response, "usage_metadata", None)
+    result.input_tokens = getattr(usage, "prompt_token_count", 0) or 0
+    result.output_tokens = getattr(usage, "candidates_token_count", 0) or 0
+    parsed = getattr(response, "parsed", None)
+    if not isinstance(parsed, Extraction):  # blocked, cut off or not valid JSON
+        result.dropped.append(f"no output ({_finish_reason(response)})")
         return result
 
     block_of = {(ln.page, ln.number): b for b in blocks(doc) for ln in b.lines}
     seen = set()
-    for item in response.parsed_output.items:
+    for item in parsed.items:
         why = _check(item, wanted, block_of)
         if isinstance(why, str):
             result.dropped.append(f"{item.name}@{_label(item.page, item.line)}: {why}")
@@ -177,6 +184,15 @@ def fill_gaps(doc: DocText, doc_type: DocumentType, have: list[Fact], client=Non
             source=SourceRef(file=doc.file, page=first.page, line=first.number,
                              quote=first.text[:200])))
     return result
+
+
+def _finish_reason(response) -> str:
+    candidates = getattr(response, "candidates", None) or []
+    reason = getattr(candidates[0], "finish_reason", None) if candidates else None
+    if reason is None:
+        feedback = getattr(response, "prompt_feedback", None)
+        reason = getattr(feedback, "block_reason", None)
+    return str(getattr(reason, "name", reason))
 
 
 def _check(item: ExtractedItem, wanted: list[str], block_of: dict):

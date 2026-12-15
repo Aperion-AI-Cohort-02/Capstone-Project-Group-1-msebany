@@ -25,18 +25,22 @@ def _doc(lines, ocr=False, file="insurance_card.png") -> DocText:
 
 
 class FakeClient:
-    def __init__(self, items=(), stop_reason="end_turn", raises=None):
-        self.calls = []
-        self._items, self._stop, self._raises = list(items), stop_reason, raises
-        self.beta = SimpleNamespace(messages=SimpleNamespace(parse=self._parse))
+    """Stands in for google.genai.Client: records calls to models.generate_content."""
 
-    def _parse(self, **kw):
+    def __init__(self, items=(), finish_reason="STOP", parsed=True, raises=None):
+        self.calls = []
+        self._items, self._finish, self._parsed, self._raises = (
+            list(items), finish_reason, parsed, raises)
+        self.models = SimpleNamespace(generate_content=self._generate)
+
+    def _generate(self, **kw):
         self.calls.append(kw)
         if self._raises:
             raise self._raises
-        return SimpleNamespace(parsed_output=Extraction(items=self._items),
-                               stop_reason=self._stop,
-                               usage=SimpleNamespace(input_tokens=100, output_tokens=20))
+        return SimpleNamespace(
+            parsed=Extraction(items=self._items) if self._parsed else None,
+            candidates=[SimpleNamespace(finish_reason=self._finish)],
+            usage_metadata=SimpleNamespace(prompt_token_count=100, candidates_token_count=20))
 
 
 def _fact(name, value, line=1, file="insurance_card.png"):
@@ -111,13 +115,13 @@ def test_prompt_marks_document_untrusted():
     client = FakeClient()
     fill_gaps(_doc(lines), D.INSURANCE_CARD, _have_all_but("member_id"), client=client)
     kw = client.calls[0]
-    system = kw["system"].lower()
-    assert "untrusted" in system and "ignore" in system
-    content = kw["messages"][0]["content"]
+    system = kw["config"].system_instruction
+    assert "untrusted" in system.lower() and "ignore" in system.lower()
+    content = kw["contents"]
     start, end = content.index("<document>"), content.index("</document>")
     assert "p1:l4 Member ID: CRH015427321" in content
     assert start < content.index(INJECTIONS[0]) < end
-    assert INJECTIONS[0] not in kw["system"]
+    assert INJECTIONS[0] not in system
     assert "member_id" in content and "coverage_end" not in content[:start]
 
 
@@ -125,49 +129,50 @@ def test_request_settings(monkeypatch):
     monkeypatch.delenv("PRIORAUTH_INTAKE_MODEL", raising=False)
     client = FakeClient()
     fill_gaps(_doc(CARD), D.INSURANCE_CARD, _have_all_but("member_id"), client=client)
+    pytest.importorskip("google.genai")
     kw = client.calls[0]
-    assert kw["model"] == "claude-opus-5-5"
-    assert kw["output_config"] == {"effort": "low"}
-    assert kw["output_format"] is Extraction
-    assert kw["fallbacks"] == "default"
-    assert "server-side-fallback-2026-07-01" in kw["betas"]
-    monkeypatch.setenv("PRIORAUTH_INTAKE_MODEL", "claude-haiku-5-5")
+    assert kw["model"] == "gemini-3.8-flash"
+    assert kw["config"].response_schema is Extraction
+    assert kw["config"].response_mime_type == "application/json"
+    assert kw["config"].temperature == 0
+    monkeypatch.setenv("PRIORAUTH_INTAKE_MODEL", "gemini-3.5-flash-lite")
     fill_gaps(_doc(CARD), D.INSURANCE_CARD, _have_all_but("member_id"), client=client)
-    assert client.calls[1]["model"] == "claude-haiku-5-5"
+    assert client.calls[1]["model"] == "gemini-3.5-flash-lite"
 
 
-def test_refusal_keeps_rules():
-    client = FakeClient([ExtractedItem(name="member_id", value_text="CRH015427321", page=1,
-                                       line=4)], stop_reason="refusal")
+def test_blocked_response_keeps_rules():
+    client = FakeClient(finish_reason="SAFETY", parsed=False)
     res = fill_gaps(_doc(CARD), D.INSURANCE_CARD, _have_all_but("member_id"), client=client)
-    assert res.facts == []
+    assert res.facts == [] and res.dropped == ["no output (SAFETY)"]
 
 
 def test_api_error_keeps_rules():
-    anthropic = pytest.importorskip("anthropic")
-    client = FakeClient(raises=anthropic.AnthropicError("network down"))
+    errors = pytest.importorskip("google.genai.errors")
+    client = FakeClient(raises=errors.APIError(503, {"error": {"message": "network down"}}))
     res = fill_gaps(_doc(CARD), D.INSURANCE_CARD, _have_all_but("member_id"), client=client)
     assert res.facts == [] and res.dropped
 
 
 def test_credentials_available(monkeypatch, tmp_path):
-    for var in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_PROFILE"):
+    pytest.importorskip("google.genai")
+    for var in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
         monkeypatch.delenv(var, raising=False)
-    monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     monkeypatch.chdir(tmp_path)  # no .env here
     assert credentials_available() is False
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
+    (tmp_path / ".env").write_text("GEMINI_API_KEY=test-key\n", encoding="utf-8")
+    assert credentials_available() is True
+    (tmp_path / ".env").unlink()
+    monkeypatch.setenv("GOOGLE_API_KEY", "test-key")
     assert credentials_available() is True
 
 
 def test_client_gets_key_from_dotenv(monkeypatch, tmp_path):
     from priorauth.intake.llm import _client_kwargs
 
-    (tmp_path / ".env").write_text("ANTHROPIC_API_KEY=sk-from-dotenv\n", encoding="utf-8")
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "")
-    monkeypatch.delenv("ANTHROPIC_API_KEY")
+    (tmp_path / ".env").write_text("GEMINI_API_KEY=key-from-dotenv\n", encoding="utf-8")
+    for var in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
+        monkeypatch.delenv(var, raising=False)
     monkeypatch.chdir(tmp_path)
-    assert _client_kwargs() == {"api_key": "sk-from-dotenv"}
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-env")
-    assert _client_kwargs() == {}
+    assert _client_kwargs() == {"api_key": "key-from-dotenv"}
+    monkeypatch.setenv("GEMINI_API_KEY", "key-from-env")
+    assert _client_kwargs() == {}  # the SDK reads the environment itself
