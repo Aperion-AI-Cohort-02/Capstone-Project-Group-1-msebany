@@ -104,6 +104,8 @@ def test_build_table_is_deterministic():
 
 
 def test_training_small_run(tmp_path):
+    pytest.importorskip("sklearn")  # ml extra
+    pytest.importorskip("joblib")
     pytest.importorskip("xgboost")
     pytest.importorskip("shap")
     train = _train_module()
@@ -120,12 +122,74 @@ def test_training_small_run(tmp_path):
     assert 2026 not in report["seeds"]["train"] + [report["seeds"]["test"]]
     assert report["selected"] in report["models"]
     assert report["features"] == feat.FEATURES
+    assert report["versions"]["xgboost"] and report["versions"]["scikit-learn"]
+    assert report["versions"]["python"]
+
+
+def test_bundle_roundtrip_xgboost_is_not_pickled(tmp_path, capfd):
+    """The booster is stored with XGBoost's save_model, so no pickle version warning."""
+    for lib in ("pandas", "sklearn", "joblib", "xgboost"):
+        pytest.importorskip(lib)
+    import joblib
+    import numpy as np
+    import pandas as pd
+    from xgboost import XGBClassifier
+
+    from priorauth.risk import model
+
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame(rng.random((60, len(feat.FEATURES))), columns=feat.FEATURES)
+    y = (X.iloc[:, 0] > 0.5).astype(int).to_numpy()
+    clf = XGBClassifier(n_estimators=5, max_depth=2, n_jobs=1, random_state=0).fit(X, y)
+
+    path = tmp_path / "risk.joblib"
+    model.save_bundle(clf, "xgboost", feat.FEATURES, X.head(10), path)
+    assert (tmp_path / "risk.ubj").exists()
+    raw = joblib.load(path)
+    assert raw["model"] is None and raw["booster_file"] == "risk.ubj"
+    assert raw["versions"]["xgboost"]
+    assert isinstance(raw["background"], np.ndarray)  # no pickled DataFrame
+
+    capfd.readouterr()
+    loaded = model.load_bundle(path)
+    out, err = capfd.readouterr()
+    assert "warning" not in (out + err).lower()
+    assert np.array_equal(loaded["model"].predict_proba(X), clf.predict_proba(X))
+    assert loaded["features"] == feat.FEATURES
+    assert loaded["background"].equals(X.head(10))
+
+
+def test_bundle_logistic_regression_removes_stale_booster(tmp_path):
+    for lib in ("pandas", "sklearn", "joblib"):
+        pytest.importorskip(lib)
+    import pandas as pd
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    from priorauth.risk import model
+
+    X = pd.DataFrame([[float(i % 2)] * len(feat.FEATURES) for i in range(10)])
+    X.columns = feat.FEATURES
+    pipe = make_pipeline(StandardScaler(), LogisticRegression()).fit(X, [i % 2 for i in range(10)])
+    path = tmp_path / "risk.joblib"
+    (tmp_path / "risk.ubj").write_bytes(b"stale")
+    model.save_bundle(pipe, "logistic_regression", feat.FEATURES, X, path)
+    assert not (tmp_path / "risk.ubj").exists()
+    loaded = model.load_bundle(path)
+    assert loaded["booster_file"] is None
+    assert loaded["model"].predict_proba(X).shape == (10, 2)
 
 
 # -- scoring ----------------------------------------------------------------
 
 
 def test_score_case_001(case_001):
+    # Loading the bundle needs pandas (background rows), sklearn and joblib as well; without
+    # them score() returns None by design, which must skip here, not fail.
+    pytest.importorskip("pandas")
+    pytest.importorskip("sklearn")
+    pytest.importorskip("joblib")
     pytest.importorskip("xgboost")
     pytest.importorskip("shap")
     from priorauth.risk import model

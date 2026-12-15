@@ -2,11 +2,20 @@
 
 score() never raises: if the model file, xgboost or shap is unavailable, or scoring
 fails, it logs a warning and returns None, so the pipeline runs without the ML extra.
+
+Storage: risk.joblib holds the model name, feature order, SHAP background rows and the
+library versions used for training. An XGBoost model is NOT pickled into it: pickles are
+tied to the xgboost version that wrote them (loading under another version warns and may
+break), so the booster is saved with XGBoost's own save_model as risk.ubj next to the
+joblib file, a format every later xgboost reads. A logistic-regression pipeline is plain
+sklearn and stays in the joblib file.
 """
 
 from __future__ import annotations
 
+import importlib.metadata
 import logging
+import platform
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -18,6 +27,62 @@ log = logging.getLogger(__name__)
 
 MODEL_PATH = Path(__file__).resolve().parent / "models" / "risk.joblib"
 TOP_FACTORS = 3
+BOOSTER_SUFFIX = ".ubj"  # XGBoost's binary JSON (UBJSON) model format
+VERSIONED_LIBRARIES = ("numpy", "pandas", "scikit-learn", "xgboost", "joblib")
+
+
+def library_versions() -> dict[str, str | None]:
+    """Python and library versions, recorded with the model and in reports/risk.json."""
+    versions: dict[str, str | None] = {"python": platform.python_version()}
+    for lib in VERSIONED_LIBRARIES:
+        try:
+            versions[lib] = importlib.metadata.version(lib)
+        except importlib.metadata.PackageNotFoundError:
+            versions[lib] = None
+    return versions
+
+
+def save_bundle(
+    model: Any, model_name: str, feature_names: list[str], background: Any, path: Path
+) -> None:
+    """Write the model to path (joblib) and, for xgboost, the booster to path.ubj."""
+    import joblib
+    import numpy as np
+
+    booster_path = path.with_suffix(BOOSTER_SUFFIX)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    bundle = {
+        "model": model,
+        "model_name": model_name,
+        "features": list(feature_names),
+        # A plain float array, not a DataFrame: a pickled DataFrame depends on the pandas
+        # version and string backend (pyarrow) of the machine that trained it.
+        "background": np.asarray(background, dtype=float),
+        "versions": library_versions(),
+        "booster_file": None,
+    }
+    if model_name == "xgboost":
+        model.save_model(booster_path)
+        bundle["model"], bundle["booster_file"] = None, booster_path.name
+    else:
+        booster_path.unlink(missing_ok=True)  # no stale booster from an earlier run
+    joblib.dump(bundle, path, compress=3)
+
+
+def load_bundle(path: Path) -> dict[str, Any]:
+    """Read a bundle written by save_bundle; an xgboost model is rebuilt from its .ubj file."""
+    import joblib
+    import pandas as pd
+
+    bundle = joblib.load(path)
+    bundle["background"] = pd.DataFrame(bundle["background"], columns=bundle["features"])
+    if bundle.get("booster_file"):
+        from xgboost import XGBClassifier
+
+        model = XGBClassifier()
+        model.load_model(Path(path).parent / bundle["booster_file"])
+        bundle["model"] = model
+    return bundle
 
 
 def risk_label(probability: float) -> str:
@@ -68,9 +133,7 @@ def _load(path: str) -> _Scorer | None:
         log.warning("Risk model not found at %s; run python -m priorauth.risk.train", path)
         return None
     try:
-        import joblib
-
-        return _Scorer(joblib.load(path))
+        return _Scorer(load_bundle(Path(path)))
     except ImportError as e:
         log.warning("Risk model unavailable (%s); install the 'ml' extra", e)
     except Exception as e:  # noqa: BLE001 - scoring is advisory and must not stop a run

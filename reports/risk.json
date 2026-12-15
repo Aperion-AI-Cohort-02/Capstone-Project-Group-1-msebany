@@ -96,5 +96,13 @@
     "prior_mri_within_year",
     "order_to_service_days"
   ],
-  "seconds": 11.3
+  "versions": {
+    "python": "3.12.10",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "xgboost": "3.4.1",
+    "joblib": "1.6.0"
+  },
+  "seconds": 8.5
 }
