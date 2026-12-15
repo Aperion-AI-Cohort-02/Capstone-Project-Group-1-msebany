@@ -27,3 +27,9 @@ augraphy_cache/
 
 # Claude Code agent worktrees
 .claude/worktrees/
+
+# Personal Claude Code notes
+CLAUDE.local.md
+
+# Course guide: local reference only (2.2 MB, over the pre-commit large-file limit)
+docs/guide/

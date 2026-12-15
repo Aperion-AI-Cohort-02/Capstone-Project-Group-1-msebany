@@ -1,0 +1,16 @@
+# Backend rules
+
+- Python 3.12, type hints on public functions, ruff (line length 100). Module docstrings explain WHY.
+- Config only via priorauth.config.Settings (planned; until it exists, only gemini.py reads settings).
+  gemini.py reads .env with dotenv_values and never load_dotenv (tested) — keep it that way.
+- LLM calls go through priorauth.gemini (wrapped for LangSmith). They never raise: on failure
+  they return None and the caller falls back to rules. Add Usage to run guards.
+- Tracing: use @traceable from langsmith for tools/functions; never send images or full
+  document text in traces (process_inputs). Call tracing.flush_traces() at the end of requests
+  (once the tracing module exists).
+- Layers: api/ (HTTP only) -> service.py (runs, events) -> agents/, intake/, policy/, rules/, risk/.
+  No business logic in api/ or ui/. Storage only through priorauth.storage (once it exists).
+- The filesystem is read-only in production except /tmp. Caches go to Settings.cache_dir.
+- Tests: pytest, tests/fakes.py FakeGemini for LLM behaviour, tmp_path for files,
+  pytest.importorskip for optional extras. New API tests go in tests/api/.
+- Errors in the API: {"error": {"code": "...", "message": "..."}}; no stack traces in responses.
