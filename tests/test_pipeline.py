@@ -13,9 +13,26 @@ from priorauth.run import is_waiting_for_approval, resume, start
 from priorauth.schemas import ApprovalDecision, LetterClaim, NextStep, Route
 
 
+@pytest.fixture(autouse=True)
+def no_gemini_key(tmp_path, monkeypatch):
+    """No key anywhere (and no .env in the working folder): use_gemini="auto" means rules."""
+    for v in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
+        monkeypatch.setenv(v, "")
+        monkeypatch.delenv(v)
+    monkeypatch.chdir(tmp_path)
+
+
 @pytest.fixture
 def out(tmp_path):
     return tmp_path / "runs"
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    """A fake run clock: tests move it forward instead of sleeping."""
+    now = [1000.0]
+    monkeypatch.setattr(graph_module, "_now", lambda: now[0])
+    return now
 
 
 def test_pauses_for_approval_and_saves_nothing_yet(out):
@@ -84,4 +101,45 @@ def test_step_guard_stops_the_run(out):
     s = graph_module.CaseState.model_validate(g.get_state(config).values)
     assert s.step_history[-1] is NextStep.FINISH
     assert "step limit" in s.errors[0]
+    assert not is_waiting_for_approval(g, config)
+
+
+def test_time_guard_finishes(out, clock):
+    def slow_intake(case_dir):
+        clock[0] += 301  # intake takes longer than max_seconds (300)
+        return oracle_intake(case_dir)
+
+    g = build_graph(intake_fn=slow_intake, output_dir=out)
+    config, s = start(g, CASE_001, AS_OF)
+    assert s.step_history == [NextStep.INTAKE_DOCUMENTS, NextStep.FINISH]
+    assert s.errors == ["time limit of 300 s reached"]
+    assert not is_waiting_for_approval(g, config)
+
+
+def test_time_guard_counts_from_each_run_start(out, clock):
+    g = build_graph(intake_fn=oracle_intake, output_dir=out)
+    start(g, CASE_001, AS_OF)
+    clock[0] += 10_000  # a second run on the same graph and thread starts its own clock
+    _, s = start(g, CASE_001, AS_OF)
+    assert s.step_history[-1] is NextStep.AWAIT_APPROVAL and s.errors == []
+
+
+def test_time_paused_at_approval_does_not_count(out, clock):
+    g = build_graph(intake_fn=oracle_intake, output_dir=out)
+    config, _ = start(g, CASE_001, AS_OF)
+    clock[0] += 10_000  # the reviewer takes hours
+    s = resume(g, config, ApprovalDecision.APPROVED, "reviewer-1")
+    assert s.approval.decision is ApprovalDecision.APPROVED and s.errors == []
+    assert (out / "case_001" / "letter.txt").exists()  # guards never block an approved save
+
+
+def test_token_guard_finishes(out):
+    from priorauth.schemas import CaseState, RunGuards
+    g = build_graph(intake_fn=oracle_intake, output_dir=out)
+    config = {"configurable": {"thread_id": "tokens"}}
+    g.invoke(CaseState(case_id="case_001", case_dir=str(CASE_001 / "documents"), as_of=AS_OF,
+                       guards=RunGuards(max_tokens=500, tokens_used=500)), config)
+    s = graph_module.CaseState.model_validate(g.get_state(config).values)
+    assert s.step_history == [NextStep.FINISH]
+    assert s.errors == ["token limit of 500 reached"]
     assert not is_waiting_for_approval(g, config)

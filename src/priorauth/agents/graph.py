@@ -13,29 +13,38 @@ Safety by construction:
   * save_packet is reachable ONLY from await_approval, and only after the reviewer approves.
     The coordinator has no route to it.
   * await_approval pauses the graph with interrupt(); only a person resumes it.
-  * The coordinator picks from the fixed NextStep list and is stopped by RunGuards.
+  * The coordinator picks from the fixed NextStep list and is stopped by RunGuards:
+    steps, tokens (every Gemini call's tokens are added to guards.tokens_used) and active
+    run time (measured outside the state, per thread; time paused for approval not counted).
+    The guards are checked only by the coordinator, so they never block save_packet after
+    the reviewer approved.
 
-The coordinator here is the FIXED RULE-BASED ROUTER (also the baseline in the evaluation
-plan). Owner #4 replaces it with the Gemini-driven coordinator, keeping the same graph.
+The coordinator is the Gemini coordinator (agents/coordinator.py), limited to valid steps and
+falling back to the fixed rule router, which is also the baseline and the no-key path.
 """
 
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
+from typing import Literal
 
+from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
 from priorauth import schemas
+from priorauth.agents.coordinator import gemini_next_step, rule_next_step
 from priorauth.agents.packet import draft_packet
 from priorauth.agents.qa import qa_check
-from priorauth.intake.tool import intake_documents as real_intake
-from priorauth.policy.loader import load_policy
+from priorauth.gemini import Usage, available, warn_no_key
+from priorauth.intake.tool import intake_with_stats
+from priorauth.policy.search import clauses_for_case
 from priorauth.rules.engine import assess
 from priorauth.schemas import (
     Approval,
@@ -60,50 +69,100 @@ def make_checkpointer() -> InMemorySaver:
     return InMemorySaver(serde=JsonPlusSerializer(allowed_msgpack_modules=_SCHEMA_TYPES))
 
 
-def choose_next_step(s: CaseState) -> tuple[NextStep, str | None]:
-    """Rule-based router. Returns the step and, when stopping early, the reason."""
-    g = s.guards
-    if g.steps_taken >= g.max_steps:
-        return NextStep.FINISH, f"step limit of {g.max_steps} reached"
-    if not s.documents:
-        return NextStep.INTAKE_DOCUMENTS, None
-    if not s.policy_clauses:
-        return NextStep.SEARCH_POLICY, None
-    if s.readiness is None:
-        return NextStep.ASSESS_READINESS, None
-    if s.packet is None:
-        return NextStep.DRAFT_PACKET, None
-    if s.packet.qa is None:
-        return NextStep.QA_PACKET, None
-    if not s.packet.qa.passed:
-        if s.packet.qa.attempt < g.max_qa_attempts:
-            return NextStep.DRAFT_PACKET, None
-        return NextStep.FINISH, f"letter failed QA {g.max_qa_attempts} times"
-    if s.approval.decision is ApprovalDecision.PENDING:
-        return NextStep.AWAIT_APPROVAL, None
-    return NextStep.FINISH, None
+def _add_tokens(s: CaseState, usage: Usage) -> schemas.RunGuards:
+    return s.guards.model_copy(update={"tokens_used": s.guards.tokens_used + usage.total})
 
 
-def build_graph(intake_fn: IntakeFn = real_intake, output_dir: Path = DEFAULT_OUTPUT_DIR,
-                checkpointer=None):
-    def coordinator(s: CaseState) -> dict:
-        step, reason = choose_next_step(s)
+# Kept under its old name for existing callers and tests.
+choose_next_step = rule_next_step
+
+
+def _now() -> float:
+    """The run clock (tests replace it instead of sleeping)."""
+    return time.monotonic()
+
+
+class _RunClock:
+    """Active run time per LangGraph thread, kept outside the state (RunGuards has no start
+    time). Time paused at the approval interrupt is not counted."""
+
+    def __init__(self) -> None:
+        self._runs: dict[str, dict] = {}
+
+    def start(self, thread: str) -> None:
+        self._runs[thread] = {"start": _now(), "paused": 0.0, "paused_at": None}
+
+    def elapsed(self, thread: str) -> float:
+        if thread not in self._runs:  # e.g. a checkpoint restored in a new process
+            self.start(thread)
+        r = self._runs[thread]
+        now = _now()
+        pausing = now - r["paused_at"] if r["paused_at"] is not None else 0.0
+        return now - r["start"] - r["paused"] - pausing
+
+    def pause(self, thread: str) -> None:
+        r = self._runs.get(thread)
+        if r is not None and r["paused_at"] is None:  # the node re-runs on resume: keep first
+            r["paused_at"] = _now()
+
+    def resume(self, thread: str) -> None:
+        r = self._runs.get(thread)
+        if r is not None and r["paused_at"] is not None:
+            r["paused"] += _now() - r["paused_at"]
+            r["paused_at"] = None
+
+
+def _thread(config: RunnableConfig | None) -> str:
+    return str(((config or {}).get("configurable") or {}).get("thread_id", ""))
+
+
+def build_graph(intake_fn: IntakeFn | None = None, output_dir: Path = DEFAULT_OUTPUT_DIR,
+                checkpointer=None, use_gemini: bool | Literal["auto"] = "auto", client=None):
+    """The compiled workflow.
+
+    use_gemini: True = Gemini coordinator, intake gap-filling and hybrid policy search;
+    False = rules only (the baseline); "auto" = Gemini when a client is given or a key is
+    available, else rules (one warning). intake_fn=None means the real intake tool; a custom
+    intake_fn returns (documents, facts).
+    """
+    use = (client is not None or available()) if use_gemini == "auto" else bool(use_gemini)
+    if not use and use_gemini == "auto":
+        warn_no_key("coordinator")
+    clock = _RunClock()
+
+    def coordinator(s: CaseState, config: RunnableConfig) -> dict:
+        thread = _thread(config)
+        if s.guards.steps_taken == 0:  # a new run: start its clock
+            clock.start(thread)
+        elapsed = clock.elapsed(thread)
+        if use:
+            step, reason, usage = gemini_next_step(s, client=client, elapsed_seconds=elapsed)
+        else:
+            (step, reason), usage = rule_next_step(s, elapsed_seconds=elapsed), Usage()
         update = {
             "next_step": step,
             "step_history": [*s.step_history, step],
-            "guards": s.guards.model_copy(update={"steps_taken": s.guards.steps_taken + 1}),
+            "guards": s.guards.model_copy(update={
+                "steps_taken": s.guards.steps_taken + 1,
+                "tokens_used": s.guards.tokens_used + usage.total,
+            }),
         }
         if reason:
             update["errors"] = [*s.errors, reason]
         return update
 
     def intake_documents(s: CaseState) -> dict:
-        documents, facts = intake_fn(s.case_dir)
-        return {"documents": documents, "facts": facts}
+        if intake_fn is not None:
+            documents, facts = intake_fn(s.case_dir)
+            return {"documents": documents, "facts": facts}
+        documents, facts, stats = intake_with_stats(s.case_dir, use_llm=use, client=client)
+        usage = Usage(input_tokens=getattr(stats, "input_tokens", 0),
+                      output_tokens=getattr(stats, "output_tokens", 0))
+        return {"documents": documents, "facts": facts, "guards": _add_tokens(s, usage)}
 
     def search_policy(s: CaseState) -> dict:
-        # STUB: returns every clause. Owner #3 replaces it with hybrid BM25 + embedding search.
-        return {"policy_clauses": list(load_policy())}
+        clauses, usage = clauses_for_case(s, client=client, use_embeddings=use)
+        return {"policy_clauses": clauses, "guards": _add_tokens(s, usage)}
 
     def assess_readiness(s: CaseState) -> dict:
         return {"readiness": assess(s.facts, s.documents, s.as_of)}
@@ -119,13 +178,15 @@ def build_graph(intake_fn: IntakeFn = real_intake, output_dir: Path = DEFAULT_OU
         report = qa_check(s.packet, s.facts, attempt=attempt, as_of=s.as_of)
         return {"packet": s.packet.model_copy(update={"qa": report})}
 
-    def await_approval(s: CaseState) -> dict:
+    def await_approval(s: CaseState, config: RunnableConfig) -> dict:
+        clock.pause(_thread(config))  # waiting for the reviewer is not run time
         answer = interrupt({
             "case_id": s.case_id,
             "route": s.packet.route,
             "letter": s.packet.letter_text,
             "qa_passed": s.packet.qa.passed,
         })
+        clock.resume(_thread(config))
         return {"approval": Approval(
             decision=ApprovalDecision(answer["decision"]),
             reviewer=answer.get("reviewer"),
