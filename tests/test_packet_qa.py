@@ -53,6 +53,23 @@ def test_expedited_letter_asks_for_expedited_review(case):
     assert "expedited review" in draft_packet(state_for(case)).letter_text
 
 
+def test_red_flag_sentence_reads_naturally(case):
+    case.drop_doc(DocumentType.THERAPY_RECORD).set("red_flags", ["neuro_deficit"])
+    letter = draft_packet(state_for(case)).letter_text
+    assert (
+        "The clinical note documents a progressive or severe neurologic deficit, a red "
+        "flag under the policy, so the conservative-care requirement is waived."
+    ) in letter
+    assert "Red flags documented" not in letter and "neuro_deficit" not in letter
+
+
+def test_request_documents_sentences_read_naturally(case):
+    case.drop_doc(DocumentType.THERAPY_RECORD)
+    letter = draft_packet(state_for(case)).letter_text
+    assert "Criterion C4 (conservative care) needs attention. " in letter
+    assert "Please provide the therapy records." in letter
+
+
 def test_conflict_is_mentioned_in_letter(case):
     case.set("therapy_start_date", "2026-10-01", only_file="clinical_note.docx")
     letter = draft_packet(state_for(case)).letter_text

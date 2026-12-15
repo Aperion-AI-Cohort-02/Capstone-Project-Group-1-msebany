@@ -174,14 +174,20 @@ def _vectors(text: str) -> list[float]:
 
 
 def test_graph_with_fake_gemini_reaches_approval(tmp_path):
-    fake = FakeGemini([choice(s.value) for s in RULE_STEPS], vectors=_vectors)
+    # The draft node asks Gemini for the letter right after the coordinator picks draft_packet.
+    letter = json.dumps(
+        {"claims": [{"text": "The diagnosis is M54.16.", "facts": ["F20"], "clauses": ["C3.1"]}]}
+    )
+    answers = [choice(s.value) for s in RULE_STEPS]
+    answers.insert(RULE_STEPS.index(NextStep.DRAFT_PACKET) + 1, letter)
+    fake = FakeGemini(answers, vectors=_vectors)
     g = build_graph(
         intake_fn=oracle_intake, output_dir=tmp_path / "runs", use_gemini=True, client=fake
     )
     config, s = start(g, CASE_001, AS_OF)
     assert is_waiting_for_approval(g, config)
     assert s.step_history == RULE_STEPS
-    assert s.guards.tokens_used == 120 * len(RULE_STEPS)  # fake embeddings report 0 tokens
+    assert s.guards.tokens_used == 120 * len(answers)  # fake embeddings report 0 tokens
     assert any(c["config"] is None for c in fake.calls)  # the hybrid search embedded
     assert s.errors == []
 

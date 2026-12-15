@@ -40,6 +40,7 @@ from langgraph.types import interrupt
 
 from priorauth import schemas
 from priorauth.agents.coordinator import gemini_next_step, rule_next_step
+from priorauth.agents.gemini_packet import gemini_draft
 from priorauth.agents.packet import draft_packet
 from priorauth.agents.qa import qa_check
 from priorauth.gemini import Usage, available, warn_no_key
@@ -199,7 +200,12 @@ def build_graph(
 
     def draft(s: CaseState) -> dict:
         # A fresh draft has qa=None, so the coordinator sends it to QA next.
-        return {"packet": draft_packet(s)}
+        if not use:
+            return {"packet": draft_packet(s)}
+        failed = s.packet if s.packet and s.packet.qa and not s.packet.qa.passed else None
+        packet, usage = gemini_draft(s, previous=failed, client=client)
+        # A failed Gemini call: the template drafts this attempt; QA judges either way.
+        return {"packet": packet or draft_packet(s), "guards": _add_tokens(s, usage)}
 
     def qa_packet(s: CaseState) -> dict:
         # Attempt number = how many times QA has been chosen so far (the coordinator

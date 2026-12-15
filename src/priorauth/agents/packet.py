@@ -42,6 +42,45 @@ def _claim(
     )
 
 
+# Policy C5.1(a)-(e) wording, so the sentence claims no more than the red_flags fact does.
+_RED_FLAG_WORDS = {
+    "cauda_equina": "signs of cauda equina syndrome",
+    "neuro_deficit": "a progressive or severe neurologic deficit",
+    "malignancy": "suspected malignancy",
+    "infection": "suspected infection",
+    "fracture": "suspected fracture",
+}
+
+_CRITERION_NAMES = {
+    CriterionId.C1: "active coverage",
+    CriterionId.C2: "complete order",
+    CriterionId.C3: "qualifying diagnosis",
+    CriterionId.C4: "conservative care",
+    CriterionId.C5: "red-flag exception",
+    CriterionId.C6: "prior lumbar imaging",
+    CriterionId.C7: "required documents",
+}
+
+
+def _red_flag_phrase(flags) -> str:
+    """['neuro_deficit'] -> 'a progressive neurologic deficit, a red flag under the policy'."""
+    words = [_RED_FLAG_WORDS.get(str(f), str(f).replace("_", " ")) for f in flags or []]
+    if not words:
+        return "red flags under the policy"
+    if len(words) == 1:
+        return f"{words[0]}, a red flag under the policy"
+    listed = ", ".join(words[:-1]) + " and " + words[-1]
+    return f"{listed}, which are red flags under the policy"
+
+
+def _criterion(c: CriterionResult) -> str:
+    return f"Criterion {c.criterion} ({_CRITERION_NAMES[c.criterion]})"
+
+
+def _lower_first(s: str) -> str:
+    return s[:1].lower() + s[1:] if s[:2].upper() != s[:2] else s
+
+
 def _therapy_value(state: CaseState, name: str) -> str:
     """C4.4: prefer the value found in the therapy records."""
     types = {d.file: d.doc_type for d in state.documents}
@@ -131,8 +170,8 @@ def _approval_letter(state, route, by_id, member, val, srcs) -> Packet:
     else:
         claims.append(
             _claim(
-                f"The clinical note documents red flags ({c5.rationale}); the "
-                "conservative-care requirement is waived.",
+                f"The clinical note documents {_red_flag_phrase(val('red_flags'))}"
+                ", so the conservative-care requirement is waived.",
                 c5,
             )
         )
@@ -167,9 +206,11 @@ def _request_documents(state, by_id, member) -> Packet:
     claims = [member]
     for c in by_id.values():
         if c.status in (CriterionStatus.UNKNOWN, CriterionStatus.NOT_MET):
-            claims.append(_claim(f"{c.criterion} needs attention: {c.rationale}", c))
+            claims.append(_claim(f"{_criterion(c)} needs attention. {c.rationale}", c))
     for m in state.readiness.missing_documents:
-        claims.append(_claim(f"Please provide: {m.reason}.", extra_clauses=[m.policy_clause]))
+        claims.append(
+            _claim(f"Please provide the {_lower_first(m.reason)}.", extra_clauses=[m.policy_clause])
+        )
     body = "\n\n".join(c.text for c in claims)
     letter = (
         f"To: Ordering provider's office\n\nRe: Documents needed before the prior "
@@ -180,7 +221,7 @@ def _request_documents(state, by_id, member) -> Packet:
 
 def _not_eligible(by_id, member) -> Packet:
     claims = [member] + [
-        _claim(f"{c.criterion} not met: {c.rationale}", c)
+        _claim(f"{_criterion(c)} is not met. {c.rationale}", c)
         for c in by_id.values()
         if c.status is CriterionStatus.NOT_MET
     ]
