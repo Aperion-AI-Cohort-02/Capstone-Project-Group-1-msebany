@@ -5,7 +5,8 @@ on:
   pull_request:
 
 jobs:
-  test:
+  # Job ids are the check names that branch protection on main requires: backend, frontend, docker.
+  backend:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -50,6 +51,49 @@ jobs:
         with:
           name: e2e-dev-rules
           path: ci-reports/
+
+  # Until the Next.js app is scaffolded (no frontend/package.json), this job passes with a notice,
+  # so it can already be a required check.
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Detect frontend app
+        id: detect
+        run: |
+          if [ -f package.json ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No frontend/package.json yet, skipping frontend checks"
+          fi
+
+      - uses: actions/setup-node@v7
+        if: steps.detect.outputs.present == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        if: steps.detect.outputs.present == 'true'
+        run: npm ci
+
+      - name: Lint
+        if: steps.detect.outputs.present == 'true'
+        run: npm run lint
+
+      - name: Type check
+        if: steps.detect.outputs.present == 'true'
+        run: npm run typecheck
+
+      - name: Tests
+        if: steps.detect.outputs.present == 'true'
+        run: npm test
 
   docker:
     runs-on: ubuntu-latest
