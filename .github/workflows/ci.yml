@@ -21,7 +21,7 @@ jobs:
       - name: Install Tesseract
         run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
 
-      # Exactly what the tests import: dev (pytest, ruff), data (generator, intake),
+      # Exactly what the tests import: dev (pytest, ruff, pre-commit), data (generator, intake),
       # ml (risk model, policy search), agents (graph, checkpointer, Gemini client).
       - name: Install package
         run: uv pip install -e ".[dev,data,ml,agents]"
@@ -31,6 +31,9 @@ jobs:
 
       - name: Lint
         run: ruff check src tests
+
+      - name: Format check
+        run: ruff format --check src tests
 
       - name: Tests (offline, no secrets)
         run: pytest -q

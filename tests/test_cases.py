@@ -25,8 +25,11 @@ def test_rules_match_gold(case_dir):
     documents, facts = oracle_intake(case_dir / "documents")
     readiness = assess(facts, documents, gold.as_of)
     got = {c.criterion: c.status for c in readiness.criteria}
-    wrong = [f"{case_dir.name}: {cid} gold={gold.criteria[cid]} rules={got[cid]}"
-             for cid in gold.criteria if gold.criteria[cid] != got[cid]]
+    wrong = [
+        f"{case_dir.name}: {cid} gold={gold.criteria[cid]} rules={got[cid]}"
+        for cid in gold.criteria
+        if gold.criteria[cid] != got[cid]
+    ]
     if readiness.route != gold.route:
         wrong.append(f"{case_dir.name}: route gold={gold.route} rules={readiness.route}")
     assert not wrong, "\n".join(wrong)
@@ -55,8 +58,11 @@ def test_dataset_totals():
     golds = [_gold(p) for p in CASE_DIRS]
     assert len(golds) == 40
     assert Counter(g.category for g in golds) == {
-        CaseCategory.COMPLETE: 15, CaseCategory.RED_FLAG: 10,
-        CaseCategory.MISSING_DOCUMENTS: 10, CaseCategory.CONFLICTING_DATES: 5}
+        CaseCategory.COMPLETE: 15,
+        CaseCategory.RED_FLAG: 10,
+        CaseCategory.MISSING_DOCUMENTS: 10,
+        CaseCategory.CONFLICTING_DATES: 5,
+    }
     assert Counter(g.split for g in golds) == {"dev": 15, "test": 25}
     assert sum(g.has_prompt_injection for g in golds) == 5
     files = sum(len(g.document_types) for g in golds)

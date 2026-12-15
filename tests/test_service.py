@@ -18,9 +18,15 @@ from priorauth.service import ReviewService, list_cases
 @pytest.fixture
 def make(tmp_path):
     def _make(**kw):
-        return ReviewService(cases_dir=CASE_001.parent, checkpoint_path=tmp_path / "cp.sqlite",
-                             output_dir=tmp_path / "runs", intake_fn=oracle_intake,
-                             use_gemini=False, **kw)
+        return ReviewService(
+            cases_dir=CASE_001.parent,
+            checkpoint_path=tmp_path / "cp.sqlite",
+            output_dir=tmp_path / "runs",
+            intake_fn=oracle_intake,
+            use_gemini=False,
+            **kw,
+        )
+
     return _make
 
 

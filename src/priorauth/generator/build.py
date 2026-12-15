@@ -32,8 +32,9 @@ def choose_scans(cases: list[GoldCase], seed: int, share: float = 0.40) -> list[
     PNG cards are never scanned. A scanned clinical note is renamed clinical_note.pdf.
     """
     total = CASE_001_FILES + sum(len(c.document_types) for c in cases)
-    candidates = [(i, f) for i, c in enumerate(cases) for f in c.document_types
-                  if not f.endswith(".png")]
+    candidates = [
+        (i, f) for i, c in enumerate(cases) for f in c.document_types if not f.endswith(".png")
+    ]
     rng = random.Random(seed)
     chosen = sorted(rng.sample(candidates, round(share * total)))
 
@@ -42,8 +43,9 @@ def choose_scans(cases: list[GoldCase], seed: int, share: float = 0.40) -> list[
         case = out[i]
         if name.endswith(".docx"):
             new = name.removesuffix(".docx") + ".pdf"
-            case.document_types = {(new if f == name else f): t
-                                   for f, t in case.document_types.items()}
+            case.document_types = {
+                (new if f == name else f): t for f, t in case.document_types.items()
+            }
             inj = case.details.get("injection")
             if inj and inj["file"] == name:
                 inj["file"] = new
@@ -54,10 +56,16 @@ def choose_scans(cases: list[GoldCase], seed: int, share: float = 0.40) -> list[
 
 # Rebuilds are identical only with the same library versions (Faker names, Augraphy
 # noise), so each build records them in BUILD_INFO.json.
-VERSIONED = {"faker": ["faker"], "augraphy": ["augraphy"], "numpy": ["numpy"],
-             "opencv-python": ["opencv-python", "opencv-python-headless"],
-             "pillow": ["pillow"], "reportlab": ["reportlab"],
-             "python-docx": ["python-docx"], "pypdfium2": ["pypdfium2"]}
+VERSIONED = {
+    "faker": ["faker"],
+    "augraphy": ["augraphy"],
+    "numpy": ["numpy"],
+    "opencv-python": ["opencv-python", "opencv-python-headless"],
+    "pillow": ["pillow"],
+    "reportlab": ["reportlab"],
+    "python-docx": ["python-docx"],
+    "pypdfium2": ["pypdfium2"],
+}
 
 
 def build_info(seed: int, scan: bool) -> dict:
@@ -90,13 +98,11 @@ def build_all(seed: int, out_dir: Path, force: bool = False, scan: bool = True) 
         if case_dir.exists():
             shutil.rmtree(case_dir)
         case_dir.mkdir(parents=True)
-        (case_dir / "gold.json").write_text(case.model_dump_json(indent=2) + "\n",
-                                            encoding="utf-8")
+        (case_dir / "gold.json").write_text(case.model_dump_json(indent=2) + "\n", encoding="utf-8")
         render_case(case_dir)
         written.append(case_dir)
     info = build_info(seed, scan)
-    (out_dir / "BUILD_INFO.json").write_text(json.dumps(info, indent=2) + "\n",
-                                         encoding="utf-8")
+    (out_dir / "BUILD_INFO.json").write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
     return written
 
 
@@ -110,8 +116,10 @@ def main(argv: list[str] | None = None) -> None:
     for case_dir in build_all(args.seed, args.out, args.force, not args.no_scan):
         gold = GoldCase.model_validate_json((case_dir / "gold.json").read_text("utf-8"))
         scans = len(gold.details.get("scanned_files", {}))
-        print(f"{case_dir.name}: {gold.category.value:<18} {gold.split:<4} "
-              f"{len(gold.document_types)} files, {scans} scanned")
+        print(
+            f"{case_dir.name}: {gold.category.value:<18} {gold.split:<4} "
+            f"{len(gold.document_types)} files, {scans} scanned"
+        )
 
 
 if __name__ == "__main__":

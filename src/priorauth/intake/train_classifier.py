@@ -61,8 +61,7 @@ def main(argv: list[str] | None = None) -> None:
     ho_texts, ho_labels = corpus(args.holdout, args.work)
     pred = [DocumentType(p) for p in model.predict(ho_texts)]
     right = sum(p is y for p, y in zip(pred, ho_labels, strict=True))
-    print(f"held-out seed {args.holdout}: {right}/{len(ho_labels)} = "
-          f"{right / len(ho_labels):.3f}")
+    print(f"held-out seed {args.holdout}: {right}/{len(ho_labels)} = {right / len(ho_labels):.3f}")
     errors = Counter((y.value, p.value) for p, y in zip(pred, ho_labels, strict=True) if p is not y)
     for (y, p), n in errors.most_common():
         print(f"  {y} -> {p}: {n}")

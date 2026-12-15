@@ -104,6 +104,7 @@ def test_action_request_changes_nothing(paused):
 
 def test_ask_then_approve_still_saves(paused, tmp_path):
     from priorauth.run import resume
+
     g, config, _ = paused
     ask(g, config, "Covered?", client=FakeGemini([_answer("Yes.", ["F2"])]))
     ask(g, config, "Signed?", client=FakeGemini([_answer("Yes.", ["C2.1"])]))

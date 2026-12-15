@@ -31,8 +31,9 @@ class IntakeStats:
     seconds: float = 0.0
 
 
-def intake_with_stats(documents_dir: str | Path, use_llm: bool | Literal["auto"] = "auto",
-                      client=None) -> tuple[list[CaseDocument], list[Fact], IntakeStats]:
+def intake_with_stats(
+    documents_dir: str | Path, use_llm: bool | Literal["auto"] = "auto", client=None
+) -> tuple[list[CaseDocument], list[Fact], IntakeStats]:
     folder = Path(documents_dir)
     if folder.name != "documents" or not folder.is_dir():
         raise ValueError(f"intake reads a case's documents/ folder, got {folder}")
@@ -55,16 +56,24 @@ def intake_with_stats(documents_dir: str | Path, use_llm: bool | Literal["auto"]
             found += res.facts
         stats.files += 1
         stats.ocr_files += any(ln.ocr for ln in doc.lines)
-        documents.append(CaseDocument(
-            file=path.name, doc_type=doc_type, doc_type_confidence=round(confidence, 4),
-            is_scan=doc.is_scan, page_count=doc.page_count, text=doc.text or None))
+        documents.append(
+            CaseDocument(
+                file=path.name,
+                doc_type=doc_type,
+                doc_type_confidence=round(confidence, 4),
+                is_scan=doc.is_scan,
+                page_count=doc.page_count,
+                text=doc.text or None,
+            )
+        )
         facts += found
     stats.seconds = time.perf_counter() - started
     return documents, facts, stats
 
 
-def intake_documents(documents_dir: str | Path, use_llm: bool | Literal["auto"] = "auto"
-                     ) -> tuple[list[CaseDocument], list[Fact]]:
+def intake_documents(
+    documents_dir: str | Path, use_llm: bool | Literal["auto"] = "auto"
+) -> tuple[list[CaseDocument], list[Fact]]:
     """The IntakeFn the agent graph calls: (documents, facts) for one case."""
     documents, facts, _ = intake_with_stats(documents_dir, use_llm=use_llm)
     return documents, facts

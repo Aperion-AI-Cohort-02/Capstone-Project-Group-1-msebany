@@ -61,7 +61,8 @@ DEFAULT_OUTPUT_DIR = Path("runs")
 
 # Checkpoints may only rebuild our own schema classes (an allow-list, not pickle).
 _SCHEMA_TYPES = [
-    ("priorauth.schemas", name) for name, obj in vars(schemas).items()
+    ("priorauth.schemas", name)
+    for name, obj in vars(schemas).items()
     if isinstance(obj, type) and obj.__module__ == "priorauth.schemas"
 ]
 
@@ -133,8 +134,13 @@ def _thread(config: RunnableConfig | None) -> str:
     return str(((config or {}).get("configurable") or {}).get("thread_id", ""))
 
 
-def build_graph(intake_fn: IntakeFn | None = None, output_dir: Path = DEFAULT_OUTPUT_DIR,
-                checkpointer=None, use_gemini: bool | Literal["auto"] = "auto", client=None):
+def build_graph(
+    intake_fn: IntakeFn | None = None,
+    output_dir: Path = DEFAULT_OUTPUT_DIR,
+    checkpointer=None,
+    use_gemini: bool | Literal["auto"] = "auto",
+    client=None,
+):
     """The compiled workflow.
 
     use_gemini: True = Gemini coordinator, intake gap-filling and hybrid policy search;
@@ -159,10 +165,12 @@ def build_graph(intake_fn: IntakeFn | None = None, output_dir: Path = DEFAULT_OU
         update = {
             "next_step": step,
             "step_history": [*s.step_history, step],
-            "guards": s.guards.model_copy(update={
-                "steps_taken": s.guards.steps_taken + 1,
-                "tokens_used": s.guards.tokens_used + usage.total,
-            }),
+            "guards": s.guards.model_copy(
+                update={
+                    "steps_taken": s.guards.steps_taken + 1,
+                    "tokens_used": s.guards.tokens_used + usage.total,
+                }
+            ),
         }
         if reason:
             update["errors"] = [*s.errors, reason]
@@ -173,8 +181,10 @@ def build_graph(intake_fn: IntakeFn | None = None, output_dir: Path = DEFAULT_OU
             documents, facts = intake_fn(s.case_dir)
             return {"documents": documents, "facts": facts}
         documents, facts, stats = intake_with_stats(s.case_dir, use_llm=use, client=client)
-        usage = Usage(input_tokens=getattr(stats, "input_tokens", 0),
-                      output_tokens=getattr(stats, "output_tokens", 0))
+        usage = Usage(
+            input_tokens=getattr(stats, "input_tokens", 0),
+            output_tokens=getattr(stats, "output_tokens", 0),
+        )
         return {"documents": documents, "facts": facts, "guards": _add_tokens(s, usage)}
 
     def search_policy(s: CaseState) -> dict:
@@ -200,19 +210,23 @@ def build_graph(intake_fn: IntakeFn | None = None, output_dir: Path = DEFAULT_OU
 
     def await_approval(s: CaseState, config: RunnableConfig) -> dict:
         clock.pause(_thread(config))  # waiting for the reviewer is not run time
-        answer = interrupt({
-            "case_id": s.case_id,
-            "route": s.packet.route,
-            "letter": s.packet.letter_text,
-            "qa_passed": s.packet.qa.passed,
-        })
+        answer = interrupt(
+            {
+                "case_id": s.case_id,
+                "route": s.packet.route,
+                "letter": s.packet.letter_text,
+                "qa_passed": s.packet.qa.passed,
+            }
+        )
         clock.resume(_thread(config))
-        return {"approval": Approval(
-            decision=ApprovalDecision(answer["decision"]),
-            reviewer=answer.get("reviewer"),
-            note=answer.get("note"),
-            decided_at=datetime.now(),
-        )}
+        return {
+            "approval": Approval(
+                decision=ApprovalDecision(answer["decision"]),
+                reviewer=answer.get("reviewer"),
+                note=answer.get("note"),
+                decided_at=datetime.now(),
+            )
+        }
 
     def save_packet(s: CaseState) -> dict:
         if s.approval.decision is not ApprovalDecision.APPROVED:  # defence in depth
@@ -222,8 +236,9 @@ def build_graph(intake_fn: IntakeFn | None = None, output_dir: Path = DEFAULT_OU
         (out / "letter.txt").write_text(s.packet.letter_text, encoding="utf-8")
         (out / "packet.json").write_text(s.packet.model_dump_json(indent=2), encoding="utf-8")
         (out / "readiness.json").write_text(s.readiness.model_dump_json(indent=2), encoding="utf-8")
-        (out / "approval.json").write_text(json.dumps(s.approval.model_dump(mode="json"), indent=2),
-                                           encoding="utf-8")
+        (out / "approval.json").write_text(
+            json.dumps(s.approval.model_dump(mode="json"), indent=2), encoding="utf-8"
+        )
         return {}
 
     def finish(s: CaseState) -> dict:
@@ -241,8 +256,13 @@ def build_graph(intake_fn: IntakeFn | None = None, output_dir: Path = DEFAULT_OU
     g.add_node("save_packet", save_packet)
 
     g.add_edge(START, "coordinator")
-    workers = [NextStep.INTAKE_DOCUMENTS, NextStep.SEARCH_POLICY, NextStep.ASSESS_READINESS,
-               NextStep.DRAFT_PACKET, NextStep.QA_PACKET]
+    workers = [
+        NextStep.INTAKE_DOCUMENTS,
+        NextStep.SEARCH_POLICY,
+        NextStep.ASSESS_READINESS,
+        NextStep.DRAFT_PACKET,
+        NextStep.QA_PACKET,
+    ]
     g.add_conditional_edges(
         "coordinator",
         lambda s: s.next_step.value,

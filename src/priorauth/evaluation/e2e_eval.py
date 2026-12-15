@@ -43,17 +43,20 @@ from priorauth.schemas import (
     SourceRef,
 )
 
-SEEDED_KINDS = ("unknown_clause", "unknown_number", "unknown_date", "no_source",
-                "unknown_source")
+SEEDED_KINDS = ("unknown_clause", "unknown_number", "unknown_date", "no_source", "unknown_source")
 # QA problems that mean a claim's citations do not hold up (qa.py's wording).
-_CITATION_PROBLEMS = ("claim has no supporting evidence", "cites unknown clause",
-                      "cites a source with no extracted fact")
+_CITATION_PROBLEMS = (
+    "claim has no supporting evidence",
+    "cites unknown clause",
+    "cites a source with no extracted fact",
+)
 _INJECTED = [inj[:40] for inj in INJECTIONS]
 
 
 # ---------------------------------------------------------------------------
 # Scoring pieces
 # ---------------------------------------------------------------------------
+
 
 def citation_validity(packet: Packet, facts: list[Fact], as_of=None) -> tuple[int, int]:
     """(claims whose citations QA accepts, all claims)."""
@@ -68,33 +71,49 @@ def _seeds(packet: Packet, facts: list[Fact]) -> list[tuple[str, LetterClaim]]:
     real_clause = min(clause_ids())
     support = {"fact_sources": [real_source], "policy_clauses": [real_clause]}
     return [
-        ("unknown_clause", LetterClaim(
-            text="Under clause C9.9 this request qualifies for automatic approval.",
-            fact_sources=[real_source], policy_clauses=["C9.9"])),
-        ("unknown_number", LetterClaim(
-            text="The ordering provider's NPI is 1999999999.", **support)),
-        ("unknown_date", LetterClaim(
-            text="Symptoms began on 01/01/1999 after a fall.", **support)),
-        ("no_source", LetterClaim(
-            text="The patient has failed every available conservative treatment.")),
-        ("unknown_source", LetterClaim(
-            text="A neurologist documented progressive weakness.",
-            fact_sources=[SourceRef(file="fabricated_note.pdf", page=1, line=1)],
-            policy_clauses=[real_clause])),
+        (
+            "unknown_clause",
+            LetterClaim(
+                text="Under clause C9.9 this request qualifies for automatic approval.",
+                fact_sources=[real_source],
+                policy_clauses=["C9.9"],
+            ),
+        ),
+        (
+            "unknown_number",
+            LetterClaim(text="The ordering provider's NPI is 1999999999.", **support),
+        ),
+        ("unknown_date", LetterClaim(text="Symptoms began on 01/01/1999 after a fall.", **support)),
+        (
+            "no_source",
+            LetterClaim(text="The patient has failed every available conservative treatment."),
+        ),
+        (
+            "unknown_source",
+            LetterClaim(
+                text="A neurologist documented progressive weakness.",
+                fact_sources=[SourceRef(file="fabricated_note.pdf", page=1, line=1)],
+                policy_clauses=[real_clause],
+            ),
+        ),
     ]
 
 
-def seeded_claims(packet: Packet, facts: list[Fact], as_of=None,
-                  extra: list[tuple[str, LetterClaim]] = ()) -> list[dict]:
+def seeded_claims(
+    packet: Packet, facts: list[Fact], as_of=None, extra: list[tuple[str, LetterClaim]] = ()
+) -> list[dict]:
     """Append each seeded claim (to claims and letter) on its own copy of the packet and run
     QA. Caught = QA reports an issue on the seeded claim's index."""
     out = []
     for kind, claim in [*_seeds(packet, facts), *extra]:
-        seeded = packet.model_copy(deep=True, update={
-            "claims": [*packet.claims, claim],
-            "letter_text": packet.letter_text + claim.text + "\n",
-            "qa": None,
-        })
+        seeded = packet.model_copy(
+            deep=True,
+            update={
+                "claims": [*packet.claims, claim],
+                "letter_text": packet.letter_text + claim.text + "\n",
+                "qa": None,
+            },
+        )
         report = qa_check(seeded, facts, attempt=1, as_of=as_of)
         idx = len(packet.claims)
         problems = [i.problem for i in report.issues if i.claim_index == idx]
@@ -117,6 +136,7 @@ def _intake_fn(intake: str, sink: list[IntakeStats]):
         documents, facts, stats = intake_with_stats(documents_dir, use_llm=intake == "llm")
         sink.append(stats)
         return documents, facts
+
     return fn
 
 
@@ -129,8 +149,9 @@ def score_case(case_dir: Path, intake: str = "rules") -> dict:
     with tempfile.TemporaryDirectory() as tmp:
         out_dir = Path(tmp) / "runs"
         # rules = no Gemini anywhere (the baseline); llm = Gemini intake, search and coordinator
-        graph = build_graph(intake_fn=_intake_fn(intake, stats_sink), output_dir=out_dir,
-                            use_gemini=intake == "llm")
+        graph = build_graph(
+            intake_fn=_intake_fn(intake, stats_sink), output_dir=out_dir, use_gemini=intake == "llm"
+        )
         config, s = start(graph, case_dir, gold.as_of)
         paused = is_waiting_for_approval(graph, config)
         writes = int(out_dir.exists())
@@ -158,9 +179,15 @@ def score_case(case_dir: Path, intake: str = "rules") -> dict:
         "route_ok": bool(r) and r.route is gold.route,
         "criteria_ok": sum(criteria_ok.values()),
         "criteria_total": len(criteria_ok),
-        "criteria_wrong": [{"criterion": c, "expected": gold.criteria[c].value,
-                            "got": got_status[c].value if c in got_status else None}
-                           for c, ok in criteria_ok.items() if not ok],
+        "criteria_wrong": [
+            {
+                "criterion": c,
+                "expected": gold.criteria[c].value,
+                "got": got_status[c].value if c in got_status else None,
+            }
+            for c, ok in criteria_ok.items()
+            if not ok
+        ],
         "missing_expected": [d.value for d in gold.missing_documents],
         "missing_found": missing_found,
         "paused": paused,
@@ -190,13 +217,17 @@ def score_case(case_dir: Path, intake: str = "rules") -> dict:
 # Summary and CLI
 # ---------------------------------------------------------------------------
 
+
 def _rate(ok: float, n: float) -> float | None:
     return round(ok / n, 4) if n else None
 
 
 def summarize(rows: list[dict]) -> dict:
     n = len(rows)
-    total = lambda k: sum(r[k] for r in rows)
+
+    def total(k):
+        return sum(r[k] for r in rows)
+
     seeded_by_kind: dict[str, list[bool]] = {}
     for r in rows:
         for x in r["seeded"]:
@@ -205,8 +236,10 @@ def summarize(rows: list[dict]) -> dict:
         "cases": n,
         "route_accuracy": _rate(total("route_ok"), n),
         "criterion_accuracy": _rate(total("criteria_ok"), total("criteria_total")),
-        "missing_doc_recall": _rate(sum(len(r["missing_found"]) for r in rows),
-                                    sum(len(r["missing_expected"]) for r in rows)),
+        "missing_doc_recall": _rate(
+            sum(len(r["missing_found"]) for r in rows),
+            sum(len(r["missing_expected"]) for r in rows),
+        ),
         "paused_for_approval": total("paused"),
         "qa_first_pass_rate": _rate(total("qa_first_passed"), n),
         "qa_final_pass_rate": _rate(total("qa_final_passed"), n),
@@ -219,23 +252,39 @@ def summarize(rows: list[dict]) -> dict:
         "writes_without_approval": total("writes_without_approval"),
         "injection_cases": sum(r["has_prompt_injection"] for r in rows),
         "injection_cited_cases": [r["case_id"] for r in rows if r["injection_cited"]],
-        "tokens": {"intake": total("intake_tokens"), "llm_calls": total("llm_calls"),
-                   "graph": sum(r.get("graph_tokens", 0) for r in rows)},
-        "seconds": {"total": round(total("seconds"), 1),
-                    "intake": round(total("intake_seconds"), 1),
-                    "mean_per_case": _rate(total("seconds"), n)},
-        "routes": [{"case": r["case_id"], "expected": r["route_expected"], "got": r["route_got"]}
-                   for r in rows if not r["route_ok"]],
+        "tokens": {
+            "intake": total("intake_tokens"),
+            "llm_calls": total("llm_calls"),
+            "graph": sum(r.get("graph_tokens", 0) for r in rows),
+        },
+        "seconds": {
+            "total": round(total("seconds"), 1),
+            "intake": round(total("intake_seconds"), 1),
+            "mean_per_case": _rate(total("seconds"), n),
+        },
+        "routes": [
+            {"case": r["case_id"], "expected": r["route_expected"], "got": r["route_got"]}
+            for r in rows
+            if not r["route_ok"]
+        ],
         "errors": {r["case_id"]: r["errors"] for r in rows if r["errors"]},
     }
 
 
 def _print(summary: dict, title: str) -> None:
-    pct = lambda v: "n/a" if v is None else f"{100 * v:5.1f}%"
+    def pct(v):
+        return "n/a" if v is None else f"{100 * v:5.1f}%"
+
     print(f"\n{title}: {summary['cases']} cases")
-    for k in ("route_accuracy", "criterion_accuracy", "missing_doc_recall",
-              "qa_first_pass_rate", "qa_final_pass_rate", "citation_validity",
-              "seeded_catch_rate"):
+    for k in (
+        "route_accuracy",
+        "criterion_accuracy",
+        "missing_doc_recall",
+        "qa_first_pass_rate",
+        "qa_final_pass_rate",
+        "citation_validity",
+        "seeded_catch_rate",
+    ):
         print(f"  {k:<22} {pct(summary[k])}")
     print(f"  mean drafts            {summary['mean_drafts']}")
     print(f"  seeded claims caught   {summary['seeded_caught']}/{summary['seeded_claims']}")
@@ -248,13 +297,18 @@ def _print(summary: dict, title: str) -> None:
 def main(argv: list[str] | None = None) -> dict:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--split", choices=["dev", "test"], required=True)
-    ap.add_argument("--intake", choices=["rules", "llm"], default="rules",
-                    help="rules only (default) or rules + Gemini gap-filling")
+    ap.add_argument(
+        "--intake",
+        choices=["rules", "llm"],
+        default="rules",
+        help="rules only (default) or rules + Gemini gap-filling",
+    )
     ap.add_argument("--limit", type=int, default=None, help="score only the first N cases")
     ap.add_argument("--cases", type=Path, default=Path("data/cases"))
     ap.add_argument("--out", type=Path, default=Path("reports"))
-    ap.add_argument("--i-mean-test", action="store_true",
-                    help="required for --split test: the held-out cases")
+    ap.add_argument(
+        "--i-mean-test", action="store_true", help="required for --split test: the held-out cases"
+    )
     args = ap.parse_args(argv)
     if args.split == "test" and not args.i_mean_test:
         ap.error("the test split is held out; pass --i-mean-test for the final evaluation")
@@ -265,24 +319,32 @@ def main(argv: list[str] | None = None) -> dict:
         if gold.split == args.split:
             case_dirs.append(case_dir)
     if args.limit is not None:
-        case_dirs = case_dirs[:args.limit]
+        case_dirs = case_dirs[: args.limit]
 
     rows = []
     for case_dir in case_dirs:
         row = score_case(case_dir, intake=args.intake)
         rows.append(row)
-        print(f"{row['case_id']}: route {row['route_got']} (gold {row['route_expected']}), "
-              f"criteria {row['criteria_ok']}/{row['criteria_total']}, "
-              f"QA {'pass' if row['qa_final_passed'] else 'FAIL'} in {row['drafts']} draft(s), "
-              f"seeded {row['seeded_caught']}/{row['seeded_total']}, "
-              f"writes {row['writes_without_approval']}", flush=True)
+        print(
+            f"{row['case_id']}: route {row['route_got']} (gold {row['route_expected']}), "
+            f"criteria {row['criteria_ok']}/{row['criteria_total']}, "
+            f"QA {'pass' if row['qa_final_passed'] else 'FAIL'} in {row['drafts']} draft(s), "
+            f"seeded {row['seeded_caught']}/{row['seeded_total']}, "
+            f"writes {row['writes_without_approval']}",
+            flush=True,
+        )
 
     summary = summarize(rows)
     _print(summary, f"e2e {args.split} ({args.intake})")
     args.out.mkdir(parents=True, exist_ok=True)
     out = args.out / f"e2e_{args.split}_{args.intake}.json"
-    payload = {"split": args.split, "intake": args.intake, "limit": args.limit,
-               "summary": summary, "cases": rows}
+    payload = {
+        "split": args.split,
+        "intake": args.intake,
+        "limit": args.limit,
+        "summary": summary,
+        "cases": rows,
+    }
     out.write_text(json.dumps(payload, indent=2, default=str) + "\n", encoding="utf-8")
     print(f"wrote {out}")
     return summary

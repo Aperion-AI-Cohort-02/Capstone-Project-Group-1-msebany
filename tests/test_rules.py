@@ -25,6 +25,7 @@ def test_case_001_matches_gold(case):
 
 def test_every_result_cites_existing_clauses(case):
     from priorauth.policy.loader import clause_ids
+
     r, _ = run(case)
     for c in r.criteria:
         assert c.policy_clauses and set(c.policy_clauses) <= clause_ids(), c
@@ -133,7 +134,8 @@ def test_oracle_applies_note_overrides(tmp_path):
     from priorauth.intake.oracle import oracle_intake
 
     case_dir, _ = render_variant(
-        tmp_path, details={"note_overrides": {"therapy_end_date": "2026-11-20"}})
+        tmp_path, details={"note_overrides": {"therapy_end_date": "2026-11-20"}}
+    )
     documents, facts = oracle_intake(case_dir / "documents")
     ends = {f.source.file: f.value for f in facts if f.name == "therapy_end_date"}
     assert ends["clinical_note.docx"] == "2026-11-20"

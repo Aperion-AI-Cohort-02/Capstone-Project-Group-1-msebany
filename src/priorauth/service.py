@@ -32,6 +32,7 @@ DEFAULT_CHECKPOINTS = Path(".cache/review_checkpoints.sqlite")
 @dataclass(frozen=True)
 class CaseInfo:
     """What the case picker shows: the ID and preparation date, never gold answers."""
+
     case_id: str
     as_of: date
 
@@ -47,24 +48,37 @@ def list_cases(cases_dir: Path = DEFAULT_CASES_DIR) -> list[CaseInfo]:
     out = []
     for d in sorted(p for p in cases_dir.iterdir() if (p / "documents").is_dir()):
         gold = d / "gold.json"
-        as_of = (date.fromisoformat(json.loads(gold.read_text(encoding="utf-8"))["as_of"])
-                 if gold.exists() else date.today())
+        as_of = (
+            date.fromisoformat(json.loads(gold.read_text(encoding="utf-8"))["as_of"])
+            if gold.exists()
+            else date.today()
+        )
         out.append(CaseInfo(case_id=d.name, as_of=as_of))
     return out
 
 
 class ReviewService:
-    def __init__(self, cases_dir: Path = DEFAULT_CASES_DIR,
-                 checkpoint_path: Path = DEFAULT_CHECKPOINTS,
-                 output_dir: Path = DEFAULT_OUTPUT_DIR, *, intake_fn: IntakeFn | None = None,
-                 use_gemini: bool | Literal["auto"] = "auto", client=None):
+    def __init__(
+        self,
+        cases_dir: Path = DEFAULT_CASES_DIR,
+        checkpoint_path: Path = DEFAULT_CHECKPOINTS,
+        output_dir: Path = DEFAULT_OUTPUT_DIR,
+        *,
+        intake_fn: IntakeFn | None = None,
+        use_gemini: bool | Literal["auto"] = "auto",
+        client=None,
+    ):
         self.cases_dir = cases_dir
         self.output_dir = output_dir
         self.client = client
         self.checkpointer = make_sqlite_checkpointer(checkpoint_path)
-        self.graph = build_graph(intake_fn=intake_fn, output_dir=output_dir,
-                                 checkpointer=self.checkpointer, use_gemini=use_gemini,
-                                 client=client)
+        self.graph = build_graph(
+            intake_fn=intake_fn,
+            output_dir=output_dir,
+            checkpointer=self.checkpointer,
+            use_gemini=use_gemini,
+            client=client,
+        )
         self._cases = {c.case_id: c for c in list_cases(cases_dir)}
 
     @property
@@ -85,8 +99,11 @@ class ReviewService:
         state = current_state(self.graph, config)
         saved = self.output_dir / case_id
         approved = state.approval.decision is ApprovalDecision.APPROVED
-        return CaseView(state=state, waiting=is_waiting_for_approval(self.graph, config),
-                        saved_to=saved if approved and saved.exists() else None)
+        return CaseView(
+            state=state,
+            waiting=is_waiting_for_approval(self.graph, config),
+            saved_to=saved if approved and saved.exists() else None,
+        )
 
     def prepare(self, case_id: str, as_of: date | None = None) -> CaseView:
         """Run the case from the start until the approval gate (or an early finish)."""
@@ -108,8 +125,9 @@ class ReviewService:
             raise ValueError("empty question")
         return ask(self.graph, self._config(case_id), question, client=self.client)
 
-    def decide(self, case_id: str, decision: ApprovalDecision, reviewer: str,
-               note: str | None = None) -> CaseView:
+    def decide(
+        self, case_id: str, decision: ApprovalDecision, reviewer: str, note: str | None = None
+    ) -> CaseView:
         """The reviewer's decision. Only APPROVED saves the packet."""
         self._info(case_id)
         if not reviewer.strip():

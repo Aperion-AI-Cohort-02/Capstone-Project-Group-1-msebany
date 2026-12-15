@@ -8,17 +8,20 @@ from priorauth.schemas import CaseState, DocumentType, LetterClaim, Route, Sourc
 
 
 def state_for(case) -> CaseState:
-    s = CaseState(case_id="t", case_dir="x", as_of=AS_OF, documents=case.documents,
-                  facts=case.facts)
+    s = CaseState(
+        case_id="t", case_dir="x", as_of=AS_OF, documents=case.documents, facts=case.facts
+    )
     s.readiness = assess(case.facts, case.documents, AS_OF)
     return s
 
 
 def with_claim(packet, claim: LetterClaim):
-    return packet.model_copy(update={
-        "claims": [*packet.claims, claim],
-        "letter_text": packet.letter_text + "\n" + claim.text,
-    })
+    return packet.model_copy(
+        update={
+            "claims": [*packet.claims, claim],
+            "letter_text": packet.letter_text + "\n" + claim.text,
+        }
+    )
 
 
 @pytest.mark.parametrize("variant", ["complete", "red_flag", "missing", "not_eligible", "conflict"])
@@ -35,9 +38,13 @@ def test_drafted_letters_pass_qa(case, variant):
     packet = draft_packet(s)
     report = qa_check(packet, s.facts, as_of=s.as_of)
     assert report.passed, report.issues
-    expected = {"complete": Route.STANDARD, "red_flag": Route.EXPEDITED,
-                "missing": Route.REQUEST_DOCUMENTS, "not_eligible": Route.NOT_ELIGIBLE,
-                "conflict": Route.STANDARD}[variant]
+    expected = {
+        "complete": Route.STANDARD,
+        "red_flag": Route.EXPEDITED,
+        "missing": Route.REQUEST_DOCUMENTS,
+        "not_eligible": Route.NOT_ELIGIBLE,
+        "conflict": Route.STANDARD,
+    }[variant]
     assert packet.route is expected
 
 
@@ -54,6 +61,7 @@ def test_conflict_is_mentioned_in_letter(case):
 
 
 # Seeded unsupported claims: QA must catch every one (proposal target: 100%).
+
 
 def _good(case):
     s = state_for(case)
@@ -82,19 +90,22 @@ def test_qa_catches_invented_diagnosis_code(case):
 
 def test_qa_catches_invented_source(case):
     s, p = _good(case)
-    claim = LetterClaim(text="Symptoms persist.",
-                        fact_sources=[SourceRef(file="clinical_note.docx", line=500)])
+    claim = LetterClaim(
+        text="Symptoms persist.", fact_sources=[SourceRef(file="clinical_note.docx", line=500)]
+    )
     assert not qa_check(with_claim(p, claim), s.facts).passed
 
 
 def test_qa_catches_unsupported_claim(case):
     s, p = _good(case)
-    assert not qa_check(with_claim(p, LetterClaim(text="The patient needs surgery.")),
-                        s.facts).passed
+    assert not qa_check(
+        with_claim(p, LetterClaim(text="The patient needs surgery.")), s.facts
+    ).passed
 
 
 def test_qa_catches_claim_missing_from_letter(case):
     s, p = _good(case)
-    bad = p.model_copy(update={"claims": [*p.claims, LetterClaim(text="Hidden.",
-                                                                  policy_clauses=["C1.1"])]})
+    bad = p.model_copy(
+        update={"claims": [*p.claims, LetterClaim(text="Hidden.", policy_clauses=["C1.1"])]}
+    )
     assert not qa_check(bad, s.facts).passed

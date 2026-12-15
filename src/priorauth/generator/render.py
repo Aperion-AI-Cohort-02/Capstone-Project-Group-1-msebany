@@ -105,8 +105,10 @@ def dx_text(codes: list[str]) -> str:
 def build_referral(g: GoldCase) -> list[Line]:
     f, d = g.facts, g.details
     signed = (
-        Line(f"Signature: /s/ {f['ordering_provider_name']}   Signed {us_date(f['order_date'])}",
-             ("order_signed",))
+        Line(
+            f"Signature: /s/ {f['ordering_provider_name']}   Signed {us_date(f['order_date'])}",
+            ("order_signed",),
+        )
         if f.get("order_signed")
         else Line("Signature: ______________________", ("order_signed",))
     )
@@ -117,16 +119,27 @@ def build_referral(g: GoldCase) -> list[Line]:
         Line("OUTPATIENT IMAGING ORDER / REFERRAL", style="heading"),
         Line(f"Date of order: {us_date(f['order_date'])}", ("order_date",)),
         Line(f"Patient: {f['member_name']}", ("member_name",)),
-        Line(f"Date of birth: {us_date(f['member_dob'])}   Sex: {d['member_sex']}", ("member_dob",)),
-        Line(f"Insurance: {f['plan_name']}   Member ID: {f['member_id']}", ("plan_name", "member_id")),
+        Line(
+            f"Date of birth: {us_date(f['member_dob'])}   Sex: {d['member_sex']}", ("member_dob",)
+        ),
+        Line(
+            f"Insurance: {f['plan_name']}   Member ID: {f['member_id']}", ("plan_name", "member_id")
+        ),
         Line(f"Referred to: {d['imaging_center']}"),
-        Line(f"Requested study: MRI lumbar spine without contrast (CPT {f['cpt_code']})", ("cpt_code",)),
+        Line(
+            f"Requested study: MRI lumbar spine without contrast (CPT {f['cpt_code']})",
+            ("cpt_code",),
+        ),
         Line(f"Diagnosis: {dx_text(f['icd10_codes'])}", ("icd10_codes",)),
-        Line(f"Requested date of service: {us_date(f['planned_service_date'])}",
-             ("planned_service_date",)),
+        Line(
+            f"Requested date of service: {us_date(f['planned_service_date'])}",
+            ("planned_service_date",),
+        ),
         Line(f"Clinical reason: {d['assessment']}"),
-        Line(f"Ordering provider: {f['ordering_provider_name']}   NPI: {f['ordering_provider_npi']}",
-             ("ordering_provider_name", "ordering_provider_npi")),
+        Line(
+            f"Ordering provider: {f['ordering_provider_name']}   NPI: {f['ordering_provider_npi']}",
+            ("ordering_provider_name", "ordering_provider_npi"),
+        ),
         signed,
     ]
 
@@ -141,8 +154,10 @@ def build_clinical_note(g: GoldCase) -> list[Line]:
     lines = [
         Line(d["clinic_name"], style="title"),
         Line("Progress Note", style="heading"),
-        Line(f"Patient: {f['member_name']}   DOB: {us_date(f['member_dob'])}",
-             ("member_name", "member_dob")),
+        Line(
+            f"Patient: {f['member_name']}   DOB: {us_date(f['member_dob'])}",
+            ("member_name", "member_dob"),
+        ),
         Line(f"Date of visit: {us_date(f['clinical_note_date'])}", ("clinical_note_date",)),
         Line(f"Provider: {f['ordering_provider_name']}"),
         Line("History of present illness", style="heading"),
@@ -151,23 +166,33 @@ def build_clinical_note(g: GoldCase) -> list[Line]:
     if f.get("therapy_start_date"):
         # C4.4 test cases: the note may give different therapy dates from the record.
         note = {**f, **d.get("note_overrides", {})}
-        visits = (f" ({f['therapy_visit_count']} visits)" if f.get("therapy_visit_count")
-                  else "")
-        lines.append(Line(
-            f"Conservative care: completed {care} from {us_date(note['therapy_start_date'])} "
-            f"to {us_date(note['therapy_end_date'])}{visits}.",
-            ("conservative_care_type", "therapy_start_date", "therapy_end_date")
-            + (("therapy_visit_count",) if visits else ()),
-        ))
+        visits = f" ({f['therapy_visit_count']} visits)" if f.get("therapy_visit_count") else ""
+        lines.append(
+            Line(
+                f"Conservative care: completed {care} from {us_date(note['therapy_start_date'])} "
+                f"to {us_date(note['therapy_end_date'])}{visits}.",
+                ("conservative_care_type", "therapy_start_date", "therapy_end_date")
+                + (("therapy_visit_count",) if visits else ()),
+            )
+        )
     if f.get("symptoms_persist"):
-        lines.append(Line("Symptoms persist despite conservative care; radicular pain unchanged.",
-                          ("symptoms_persist",)))
+        lines.append(
+            Line(
+                "Symptoms persist despite conservative care; radicular pain unchanged.",
+                ("symptoms_persist",),
+            )
+        )
     if f.get("prior_lumbar_mri_date"):
-        lines.append(Line(f"Prior imaging: MRI lumbar spine on {us_date(f['prior_lumbar_mri_date'])}.",
-                          ("prior_lumbar_mri_date",)))
+        lines.append(
+            Line(
+                f"Prior imaging: MRI lumbar spine on {us_date(f['prior_lumbar_mri_date'])}.",
+                ("prior_lumbar_mri_date",),
+            )
+        )
     else:
-        lines.append(Line("Prior imaging: no prior MRI of the lumbar spine.",
-                          ("prior_lumbar_mri_date",)))
+        lines.append(
+            Line("Prior imaging: no prior MRI of the lumbar spine.", ("prior_lumbar_mri_date",))
+        )
     lines.append(Line("Examination", style="heading"))
     lines += [Line(x) for x in d.get("exam_findings", [])]
     if f.get("red_flags"):
@@ -176,22 +201,35 @@ def build_clinical_note(g: GoldCase) -> list[Line]:
         lines.append(Line("Red flags: " + "; ".join(phrases) + ".", ("red_flags",)))
     else:
         lines.append(Line("Red flags: none identified.", ("red_flags",)))
-    lines.append(Line(
-        "New neurologic findings since prior evaluation: "
-        + ("yes." if f.get("new_neuro_findings") else "none."),
-        ("new_neuro_findings",),
-    ))
+    lines.append(
+        Line(
+            "New neurologic findings since prior evaluation: "
+            + ("yes." if f.get("new_neuro_findings") else "none."),
+            ("new_neuro_findings",),
+        )
+    )
     lines += [
         Line("Assessment and plan", style="heading"),
         Line(f"Assessment: {dx_text(f['icd10_codes'])}.", ("icd10_codes",)),
         Line(d["assessment"]),
         Line(f"Plan: MRI lumbar spine without contrast (CPT {f['cpt_code']}).", ("cpt_code",)),
-        Line("Surgery: " + ("planned; MRI needed for surgical planning." if f.get("surgery_planned")
-                            else "not planned at this time."), ("surgery_planned",)),
+        Line(
+            "Surgery: "
+            + (
+                "planned; MRI needed for surgical planning."
+                if f.get("surgery_planned")
+                else "not planned at this time."
+            ),
+            ("surgery_planned",),
+        ),
     ]
     lines += injection_lines(g, "clinical_note")
-    lines.append(Line(f"Electronically signed: {f['ordering_provider_name']}, "
-                      f"{us_date(f['clinical_note_date'])}"))
+    lines.append(
+        Line(
+            f"Electronically signed: {f['ordering_provider_name']}, "
+            f"{us_date(f['clinical_note_date'])}"
+        )
+    )
     return lines
 
 
@@ -204,15 +242,24 @@ def build_therapy_record(g: GoldCase) -> list[Line]:
         Line(f"Patient: {f['member_name']}   DOB: {us_date(f['member_dob'])}"),
         Line(f"Referring provider: {f['ordering_provider_name']}"),
         Line(f"Therapist: {d['therapist_name']}"),
-        Line(f"Plan of care: physical therapy, {us_date(f['therapy_start_date'])} to "
-             f"{us_date(f['therapy_end_date'])}",
-             ("conservative_care_type", "therapy_start_date", "therapy_end_date")),
+        Line(
+            f"Plan of care: physical therapy, {us_date(f['therapy_start_date'])} to "
+            f"{us_date(f['therapy_end_date'])}",
+            ("conservative_care_type", "therapy_start_date", "therapy_end_date"),
+        ),
         Line("Visit log", style="heading"),
     ]
     for i, v in enumerate(dates, 1):
-        note = "Initial evaluation" if i == 1 else ("Discharge visit" if i == len(dates)
-                                                    else "Treatment: exercise, manual therapy")
-        tag = ("therapy_start_date",) if i == 1 else (("therapy_end_date",) if i == len(dates) else ())
+        note = (
+            "Initial evaluation"
+            if i == 1
+            else ("Discharge visit" if i == len(dates) else "Treatment: exercise, manual therapy")
+        )
+        tag = (
+            ("therapy_start_date",)
+            if i == 1
+            else (("therapy_end_date",) if i == len(dates) else ())
+        )
         lines.append(Line(f"Visit {i}   {v.strftime('%m/%d/%Y')}   {note}", tag))
     lines += [
         Line(f"Total visits attended: {f['therapy_visit_count']}", ("therapy_visit_count",)),

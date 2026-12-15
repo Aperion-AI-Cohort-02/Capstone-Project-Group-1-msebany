@@ -30,6 +30,5 @@ def expected_facts(case_dir: str | Path) -> list[Fact]:
                 continue
             in_note = gold.document_types.get(ref["file"]) is DocumentType.CLINICAL_NOTE
             written = note_overrides[name] if in_note and name in note_overrides else value
-            facts.append(Fact(name=name, value=written, source=SourceRef(**ref),
-                              confidence=1.0))
+            facts.append(Fact(name=name, value=written, source=SourceRef(**ref), confidence=1.0))
     return facts

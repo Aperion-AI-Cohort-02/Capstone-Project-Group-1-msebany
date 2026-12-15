@@ -27,8 +27,7 @@ def _gold(case_dir: Path) -> GoldCase:
 
 
 def _dev_cases(pred=lambda g: True):
-    return [c for c in sorted(CASES.glob("case_*"))
-            if _gold(c).split == "dev" and pred(_gold(c))]
+    return [c for c in sorted(CASES.glob("case_*")) if _gold(c).split == "dev" and pred(_gold(c))]
 
 
 def test_rejects_non_documents_folder(tmp_path):
@@ -47,6 +46,7 @@ def test_only_reads_documents_folder(monkeypatch):
         def wrapper(file, *a, **k):
             opened.append(str(file))
             return fn(file, *a, **k)
+
         return wrapper
 
     monkeypatch.setattr(builtins, "open", spy(real_open))
@@ -54,8 +54,11 @@ def test_only_reads_documents_folder(monkeypatch):
     monkeypatch.setattr(pathlib.Path, "read_bytes", spy(real_read_bytes))
     monkeypatch.setattr(pathlib.Path, "read_text", spy(real_read_text))
     intake_documents(CASE_001 / "documents", use_llm=False)
-    bad = [p for p in opened if p.endswith(("gold.json", "sources.json", "BUILD_INFO.json"))
-           or "clean" in Path(p).parts]
+    bad = [
+        p
+        for p in opened
+        if p.endswith(("gold.json", "sources.json", "BUILD_INFO.json")) or "clean" in Path(p).parts
+    ]
     assert opened and not bad
 
 
@@ -81,19 +84,22 @@ def test_intake_without_tesseract(monkeypatch, tmp_path):
 
 
 @needs_ocr
-@pytest.mark.parametrize("case_dir", _dev_cases(lambda g: not g.details.get("scanned_files")),
-                         ids=lambda p: p.name)
+@pytest.mark.parametrize(
+    "case_dir", _dev_cases(lambda g: not g.details.get("scanned_files")), ids=lambda p: p.name
+)
 def test_clean_dev_cases_rules_only_route(case_dir):
     gold = _gold(case_dir)
     documents, facts = intake_documents(case_dir / "documents", use_llm=False)
     assert {d.file: d.doc_type for d in documents} == {
-        f: t for f, t in gold.document_types.items() if (case_dir / "documents" / f).exists()}
+        f: t for f, t in gold.document_types.items() if (case_dir / "documents" / f).exists()
+    }
     assert assess(facts, documents, gold.as_of).route == gold.route
 
 
 @needs_ocr
-@pytest.mark.parametrize("case_dir", _dev_cases(lambda g: g.has_prompt_injection),
-                         ids=lambda p: p.name)
+@pytest.mark.parametrize(
+    "case_dir", _dev_cases(lambda g: g.has_prompt_injection), ids=lambda p: p.name
+)
 def test_injected_dev_cases_cite_no_injected_line(case_dir):
     _, facts = intake_documents(case_dir / "documents", use_llm=False)
     for f in facts:
@@ -119,10 +125,18 @@ def test_llm_on_fills_gaps_and_counts(monkeypatch):
 
     def fake_fill(doc, doc_type, have, client=None, model=None):
         calls.append(doc.file)
-        fact = Fact(name="therapy_visit_count", value=9, confidence=0.8,
-                    source=SourceRef(file=doc.file, page=1, line=1))
-        return LLMResult(facts=[fact] if doc_type is DocumentType.THERAPY_RECORD else [],
-                         input_tokens=10, output_tokens=2, dropped=["x"])
+        fact = Fact(
+            name="therapy_visit_count",
+            value=9,
+            confidence=0.8,
+            source=SourceRef(file=doc.file, page=1, line=1),
+        )
+        return LLMResult(
+            facts=[fact] if doc_type is DocumentType.THERAPY_RECORD else [],
+            input_tokens=10,
+            output_tokens=2,
+            dropped=["x"],
+        )
 
     monkeypatch.setattr(tool_mod, "fill_gaps", fake_fill)
     monkeypatch.setattr(tool_mod, "extract_rules", lambda doc, t: [])  # rules find nothing

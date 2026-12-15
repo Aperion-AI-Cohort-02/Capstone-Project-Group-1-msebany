@@ -59,8 +59,11 @@ def test_features_read_no_files(case_001, monkeypatch):
 
 def test_features_see_missing_documents_and_scans(case_001):
     _, facts, documents = case_001
-    docs = [d.model_copy(update={"is_scan": True}) if d.file == "therapy_record.pdf" else d
-            for d in documents if d.file != "insurance_card.png"]
+    docs = [
+        d.model_copy(update={"is_scan": True}) if d.file == "therapy_record.pdf" else d
+        for d in documents
+        if d.file != "insurance_card.png"
+    ]
     kept = [f for f in facts if f.source.file != "insurance_card.png"]
     r = assess(kept, docs, AS_OF)
     x = feat.features(r, kept, docs)
@@ -133,8 +136,9 @@ def test_score_case_001(case_001):
     risk = model.score(readiness, facts, documents)
     assert isinstance(risk, RiskScore)
     assert 0 <= risk.probability <= 1
-    assert risk.label == ("low" if risk.probability < 0.33 else
-                          "medium" if risk.probability < 0.66 else "high")
+    assert risk.label == (
+        "low" if risk.probability < 0.33 else "medium" if risk.probability < 0.66 else "high"
+    )
     assert len(risk.top_factors) == 3
     assert all(f.feature in feat.FEATURES for f in risk.top_factors)
     mags = [abs(f.contribution) for f in risk.top_factors]

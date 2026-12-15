@@ -22,8 +22,10 @@ from priorauth.policy.loader import clause_ids, load_policy
 from priorauth.schemas import POLICY_ID, CaseState, ReviewerMessage
 
 NO_SUPPORT = "I can't support an answer to that from this case's records."
-NO_KEY = ("Reviewer answers need Gemini (set GEMINI_API_KEY). The checklist and its "
-          "citations above are complete without it.")
+NO_KEY = (
+    "Reviewer answers need Gemini (set GEMINI_API_KEY). The checklist and its "
+    "citations above are complete without it."
+)
 
 
 class ReviewerAnswer(BaseModel):
@@ -45,30 +47,44 @@ SYSTEM = (
 
 def _prompt(state: CaseState, question: str, numbered: dict) -> str:
     r = state.readiness
-    criteria = [] if r is None else [
-        {"criterion": c.criterion.value, "status": c.status.value, "rationale": c.rationale,
-         "policy_clauses": c.policy_clauses, "conflicts": c.conflicts}
-        for c in r.criteria
-    ]
-    return "\n\n".join([
-        "FACTS (validated, from the case documents):\n" + fact_lines(numbered),
-        "POLICY CLAUSES:\n" + "\n".join(f"{c.clause_id} {c.text}" for c in load_policy()),
-        "CRITERION RESULTS (from the rule engine):\n" + json.dumps(criteria, indent=1),
-        "ROUTE: " + (r.route.value if r else "not assessed yet"),
-        "MISSING DOCUMENTS: " + json.dumps([m.reason for m in r.missing_documents] if r else []),
-        "QUESTION:\n" + question.strip(),
-    ])
+    criteria = (
+        []
+        if r is None
+        else [
+            {
+                "criterion": c.criterion.value,
+                "status": c.status.value,
+                "rationale": c.rationale,
+                "policy_clauses": c.policy_clauses,
+                "conflicts": c.conflicts,
+            }
+            for c in r.criteria
+        ]
+    )
+    return "\n\n".join(
+        [
+            "FACTS (validated, from the case documents):\n" + fact_lines(numbered),
+            "POLICY CLAUSES:\n" + "\n".join(f"{c.clause_id} {c.text}" for c in load_policy()),
+            "CRITERION RESULTS (from the rule engine):\n" + json.dumps(criteria, indent=1),
+            "ROUTE: " + (r.route.value if r else "not assessed yet"),
+            "MISSING DOCUMENTS: "
+            + json.dumps([m.reason for m in r.missing_documents] if r else []),
+            "QUESTION:\n" + question.strip(),
+        ]
+    )
 
 
-def answer_question(state: CaseState, question: str, *, client=None
-                    ) -> tuple[ReviewerMessage, Usage]:
+def answer_question(
+    state: CaseState, question: str, *, client=None
+) -> tuple[ReviewerMessage, Usage]:
     """A coordinator message answering question, with checked citation labels."""
     if client is None and not available():
         return ReviewerMessage(role="coordinator", content=NO_KEY), Usage()
 
     numbered = number_facts(state.facts)
-    answer, usage = generate_json(_prompt(state, question, numbered), ReviewerAnswer, SYSTEM,
-                                  client=client)
+    answer, usage = generate_json(
+        _prompt(state, question, numbered), ReviewerAnswer, SYSTEM, client=client
+    )
     if answer is None:
         return ReviewerMessage(role="coordinator", content=NO_SUPPORT), usage
 
@@ -83,5 +99,6 @@ def answer_question(state: CaseState, question: str, *, client=None
 
     if not labels or not answer.answer.strip():
         return ReviewerMessage(role="coordinator", content=NO_SUPPORT), usage
-    return ReviewerMessage(role="coordinator", content=answer.answer.strip(),
-                           citations=labels), usage
+    return ReviewerMessage(
+        role="coordinator", content=answer.answer.strip(), citations=labels
+    ), usage

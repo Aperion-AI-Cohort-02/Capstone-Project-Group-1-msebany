@@ -45,18 +45,20 @@ def test_degrade_is_deterministic(tmp_path):
 
 
 def test_render_case_scanned_note(tmp_path):
-    docs = {("clinical_note.pdf" if k == "clinical_note.docx" else k): v
-            for k, v in GOLD_001.document_types.items()}
+    docs = {
+        ("clinical_note.pdf" if k == "clinical_note.docx" else k): v
+        for k, v in GOLD_001.document_types.items()
+    }
     scanned = {"clinical_note.pdf": "fax", "therapy_record.pdf": "scan"}
-    case_dir, sources = render_variant(tmp_path, details={"scanned_files": scanned},
-                                       document_types=docs)
+    case_dir, sources = render_variant(
+        tmp_path, details={"scanned_files": scanned}, document_types=docs
+    )
     with pdfplumber.open(case_dir / "documents" / "clinical_note.pdf") as pdf:
         assert not "".join(p.extract_text() or "" for p in pdf.pages).strip()
     assert (case_dir / "clean" / "clinical_note.pdf").exists()
     note_refs = [r for refs in sources.values() for r in refs if r.file == "clinical_note.pdf"]
     assert note_refs and all(r.page is not None for r in note_refs)
-    assert_sources_match(sources, case_dir / "documents", case_dir / "clean",
-                         frozenset(scanned))
+    assert_sources_match(sources, case_dir / "documents", case_dir / "clean", frozenset(scanned))
 
 
 def test_scanned_file_must_be_pdf(tmp_path):

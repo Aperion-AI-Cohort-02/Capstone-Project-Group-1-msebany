@@ -73,8 +73,9 @@ def _first(facts: list[Fact], name: str, prefer_files: set[str] | None = None) -
     return found[0].value if found else None
 
 
-def features(readiness: Readiness, facts: list[Fact],
-             documents: list[CaseDocument]) -> dict[str, float]:
+def features(
+    readiness: Readiness, facts: list[Fact], documents: list[CaseDocument]
+) -> dict[str, float]:
     """One row of model inputs, in FEATURES order. Pure: no I/O, same input, same output."""
     x: dict[str, float] = {}
     status = {c.criterion: c.status for c in readiness.criteria}
@@ -95,16 +96,16 @@ def features(readiness: Readiness, facts: list[Fact],
     x["n_missing_documents"] = float(len(readiness.missing_documents))
     x["n_scanned"] = float(n_scan)
     x["share_scanned"] = n_scan / n_docs if n_docs else 0.0
-    x["n_unclassified_documents"] = float(sum(d.doc_type is DocumentType.OTHER
-                                              for d in documents))
+    x["n_unclassified_documents"] = float(sum(d.doc_type is DocumentType.OTHER for d in documents))
     x["min_doc_type_confidence"] = float(min(type_conf)) if type_conf else 1.0
 
     conf = [f.confidence if f.confidence is not None else 1.0 for f in facts]
     x["n_facts"] = float(len(facts))
     x["mean_fact_confidence"] = sum(conf) / len(conf) if conf else 0.0
     x["min_fact_confidence"] = min(conf) if conf else 0.0
-    x["share_low_confidence_facts"] = (sum(c < LOW_CONFIDENCE for c in conf) / len(conf)
-                                       if conf else 0.0)
+    x["share_low_confidence_facts"] = (
+        sum(c < LOW_CONFIDENCE for c in conf) / len(conf) if conf else 0.0
+    )
     x["n_conflicts"] = float(sum(len(c.conflicts) for c in readiness.criteria))
 
     # Therapy record values win over the note, as in policy C4.4.
@@ -129,7 +130,9 @@ def features(readiness: Readiness, facts: list[Fact],
     c6 = next(c for c in readiness.criteria if c.criterion is CriterionId.C6)
     # The engine cites C6.2 only when a prior lumbar MRI falls within 12 months.
     x["prior_mri_within_year"] = float("C6.2" in c6.policy_clauses)
-    order, service = _date(_first(facts, "order_date")), _date(_first(facts,
-                                                                      "planned_service_date"))
+    order, service = (
+        _date(_first(facts, "order_date")),
+        _date(_first(facts, "planned_service_date")),
+    )
     x["order_to_service_days"] = float((service - order).days) if order and service else 0.0
     return {k: float(x[k]) for k in FEATURES}

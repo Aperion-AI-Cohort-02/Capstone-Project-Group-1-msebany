@@ -26,9 +26,12 @@ def read_lines(path: Path) -> dict[tuple[int | None, int], str]:
     raise ValueError(path)
 
 
-def assert_sources_match(sources: dict[str, list[SourceRef]], docs_dir: Path,
-                         clean_dir: Path | None = None,
-                         scanned: frozenset[str] = frozenset()) -> None:
+def assert_sources_match(
+    sources: dict[str, list[SourceRef]],
+    docs_dir: Path,
+    clean_dir: Path | None = None,
+    scanned: frozenset[str] = frozenset(),
+) -> None:
     """Every source's quote must be the text at its page/line (PNG files are skipped)."""
     cache: dict[str, dict] = {}
     for fact, refs in sources.items():

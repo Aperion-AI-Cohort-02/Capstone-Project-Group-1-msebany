@@ -62,8 +62,9 @@ def _read_pdf(path: Path, cache_dir: Path | None) -> DocText:
     with pdfplumber.open(path) as pdf:
         for page in pdf.pages:
             text = page.extract_text() or ""
-            pages.append(text.splitlines() if len("".join(text.split())) >= MIN_TEXT_CHARS
-                         else None)
+            pages.append(
+                text.splitlines() if len("".join(text.split())) >= MIN_TEXT_CHARS else None
+            )
 
     image_pages = [i for i, p in enumerate(pages) if p is None]
     if image_pages:
@@ -71,8 +72,11 @@ def _read_pdf(path: Path, cache_dir: Path | None) -> DocText:
         for i, page_lines in zip(image_pages, ocred, strict=True):
             pages[i] = page_lines
 
-    lines = [Line(p, i, t, ocr=(p - 1) in image_pages)
-             for p, page_lines in enumerate(pages, 1) for i, t in enumerate(page_lines or [], 1)]
+    lines = [
+        Line(p, i, t, ocr=(p - 1) in image_pages)
+        for p, page_lines in enumerate(pages, 1)
+        for i, t in enumerate(page_lines or [], 1)
+    ]
     return DocText(path.name, lines, bool(image_pages), False, max(len(pages), 1))
 
 
@@ -114,8 +118,7 @@ def _find_tesseract() -> str | None:
     from dotenv import dotenv_values
 
     # Read only this one setting from .env; never load the rest into the environment.
-    env = os.environ.get("TESSERACT_CMD") or dotenv_values(Path.cwd() / ".env").get(
-        "TESSERACT_CMD")
+    env = os.environ.get("TESSERACT_CMD") or dotenv_values(Path.cwd() / ".env").get("TESSERACT_CMD")
     if env:
         return env if Path(env).exists() else None
     found = shutil.which("tesseract")
@@ -153,8 +156,9 @@ def preprocess(img):
         if 0.3 < abs(angle) < 10:
             h, w = gray.shape
             m = cv2.getRotationMatrix2D((w / 2, h / 2), angle, 1.0)
-            gray = cv2.warpAffine(gray, m, (w, h), flags=cv2.INTER_CUBIC,
-                                  borderMode=cv2.BORDER_REPLICATE)
+            gray = cv2.warpAffine(
+                gray, m, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE
+            )
     _, out = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
     return out
 
@@ -170,8 +174,9 @@ def ocr_image(img) -> list[str]:
         logging.getLogger(__name__).warning("Tesseract not found; image text skipped")
         return []
     try:
-        data = pytesseract.image_to_data(preprocess(np.array(img)), config="--psm 4",
-                                         output_type=pytesseract.Output.DICT)
+        data = pytesseract.image_to_data(
+            preprocess(np.array(img)), config="--psm 4", output_type=pytesseract.Output.DICT
+        )
     except (pytesseract.TesseractError, OSError) as e:
         logging.getLogger(__name__).warning("Tesseract failed: %s", e)
         return []
@@ -191,8 +196,9 @@ def _ocr_pdf_pages(path: Path, indexes: list[int]) -> list[list[str]]:
 
     pdf = pdfium.PdfDocument(str(path))
     try:
-        return [ocr_image(pdf[i].render(scale=OCR_DPI / 72).to_pil().convert("RGB"))
-                for i in indexes]
+        return [
+            ocr_image(pdf[i].render(scale=OCR_DPI / 72).to_pil().convert("RGB")) for i in indexes
+        ]
     finally:
         pdf.close()
 

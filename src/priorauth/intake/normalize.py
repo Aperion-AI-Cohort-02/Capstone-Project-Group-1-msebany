@@ -16,16 +16,35 @@ from priorauth.rules.engine import npi_is_valid
 from priorauth.schemas import RedFlag
 
 # OCR confusions repaired only inside tokens that should be all digits.
-_DIGIT_FIX = str.maketrans({"O": "0", "o": "0", "D": "0", "I": "1", "l": "1", "|": "1",
-                            "S": "5", "B": "8"})
+_DIGIT_FIX = str.maketrans(
+    {"O": "0", "o": "0", "D": "0", "I": "1", "l": "1", "|": "1", "S": "5", "B": "8"}
+)
 _D = "[0-9OoDIl|SB]"
 _DATE_RE = re.compile(rf"(?<![\w/])({_D}{{1,2}})/({_D}{{1,2}})/({_D}{{4}})(?![\w/])")
 
-DATE_FACTS = frozenset({"member_dob", "coverage_start", "coverage_end", "order_date",
-                        "planned_service_date", "clinical_note_date", "therapy_start_date",
-                        "therapy_end_date", "prior_lumbar_mri_date"})
-TEXT_FACTS = frozenset({"member_id", "member_name", "plan_name", "ordering_provider_name",
-                        "cpt_code", "ordering_provider_npi"})
+DATE_FACTS = frozenset(
+    {
+        "member_dob",
+        "coverage_start",
+        "coverage_end",
+        "order_date",
+        "planned_service_date",
+        "clinical_note_date",
+        "therapy_start_date",
+        "therapy_end_date",
+        "prior_lumbar_mri_date",
+    }
+)
+TEXT_FACTS = frozenset(
+    {
+        "member_id",
+        "member_name",
+        "plan_name",
+        "ordering_provider_name",
+        "cpt_code",
+        "ordering_provider_npi",
+    }
+)
 
 RED_FLAG_KEYWORDS: dict[RedFlag, tuple[str, ...]] = {
     RedFlag.CAUDA_EQUINA: ("urinary retention", "saddle anesthesia", "bowel incontinence"),
@@ -34,10 +53,17 @@ RED_FLAG_KEYWORDS: dict[RedFlag, tuple[str, ...]] = {
     RedFlag.INFECTION: ("fever", "iv drug"),
     RedFlag.FRACTURE: ("fall with", "steroid", "fracture"),
 }
-SYMPTOMS_PERSIST_PHRASES = ("symptoms persist", "unchanged", "little change in pain",
-                            "pain persists")
-CARE_TYPES = (("physical therapy", "physical_therapy"), ("chiropractic", "chiropractic"),
-              ("home exercise", "home_exercise"))
+SYMPTOMS_PERSIST_PHRASES = (
+    "symptoms persist",
+    "unchanged",
+    "little change in pain",
+    "pain persists",
+)
+CARE_TYPES = (
+    ("physical therapy", "physical_therapy"),
+    ("chiropractic", "chiropractic"),
+    ("home exercise", "home_exercise"),
+)
 
 
 def _squash(s: str) -> str:
@@ -224,7 +250,7 @@ def _text_on_line(needle: str, line: str, ocr: bool) -> bool:
     best = 0.0
     for size in {len(n) - 1, len(n), len(n) + 1}:
         for i in range(max(len(h) - size + 1, 1)):
-            best = max(best, SequenceMatcher(None, n, h[i:i + size]).ratio())
+            best = max(best, SequenceMatcher(None, n, h[i : i + size]).ratio())
     return best >= FUZZY_OCR
 
 

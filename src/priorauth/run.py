@@ -22,20 +22,22 @@ def start(graph, case_path: Path, as_of: date) -> tuple[dict, CaseState]:
     """Run until the graph pauses or ends. Returns the LangGraph config and the state."""
     case_id = case_path.name
     config = {"configurable": {"thread_id": case_id}}
-    graph.invoke(CaseState(case_id=case_id, case_dir=str(case_path / "documents"), as_of=as_of),
-                 config)
+    graph.invoke(
+        CaseState(case_id=case_id, case_dir=str(case_path / "documents"), as_of=as_of), config
+    )
     return config, current_state(graph, config)
 
 
-def resume(graph, config: dict, decision: ApprovalDecision, reviewer: str,
-           note: str | None = None) -> CaseState:
-    graph.invoke(Command(resume={"decision": decision, "reviewer": reviewer, "note": note}),
-                 config)
+def resume(
+    graph, config: dict, decision: ApprovalDecision, reviewer: str, note: str | None = None
+) -> CaseState:
+    graph.invoke(Command(resume={"decision": decision, "reviewer": reviewer, "note": note}), config)
     return current_state(graph, config)
 
 
-def ask(graph, config: dict, question: str, *, reviewer: str = "reviewer",
-        client=None) -> ReviewerMessage:
+def ask(
+    graph, config: dict, question: str, *, reviewer: str = "reviewer", client=None
+) -> ReviewerMessage:
     """Answer a reviewer question from the current state and log both in reviewer_chat.
 
     Only reviewer_chat and the token count change. The update is recorded as the
@@ -47,10 +49,16 @@ def ask(graph, config: dict, question: str, *, reviewer: str = "reviewer",
     s = current_state(graph, config)
     answer, usage = answer_question(s, question, client=client)
     asked = ReviewerMessage(role="reviewer", content=question.strip())
-    graph.update_state(config, {
-        "reviewer_chat": [*s.reviewer_chat, asked, answer],
-        "guards": s.guards.model_copy(update={"tokens_used": s.guards.tokens_used + usage.total}),
-    }, as_node="coordinator")
+    graph.update_state(
+        config,
+        {
+            "reviewer_chat": [*s.reviewer_chat, asked, answer],
+            "guards": s.guards.model_copy(
+                update={"tokens_used": s.guards.tokens_used + usage.total}
+            ),
+        },
+        as_node="coordinator",
+    )
     return answer
 
 
@@ -78,7 +86,7 @@ def print_summary(s: CaseState) -> None:
     if s.packet:
         qa = s.packet.qa
         print(f"QA: {'passed' if qa and qa.passed else 'FAILED'}")
-        for issue in (qa.issues if qa else []):
+        for issue in qa.issues if qa else []:
             print(f"  - claim {issue.claim_index}: {issue.problem}")
         print("\n" + "-" * 72 + "\n" + s.packet.letter_text + "-" * 72)
     for e in s.errors:
@@ -88,8 +96,12 @@ def print_summary(s: CaseState) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("case_dir", type=Path)
-    ap.add_argument("--as-of", type=date.fromisoformat, default=date.today(),
-                    help="date the request is prepared (YYYY-MM-DD); default today")
+    ap.add_argument(
+        "--as-of",
+        type=date.fromisoformat,
+        default=date.today(),
+        help="date the request is prepared (YYYY-MM-DD); default today",
+    )
     ap.add_argument("--out", type=Path, default=DEFAULT_OUTPUT_DIR)
     args = ap.parse_args()
 
@@ -101,8 +113,10 @@ def main() -> None:
         return
 
     while True:
-        answer = input("\nApprove this packet? "
-                       "[y = approve / n = reject / c = request changes / q = ask a question] ")
+        answer = input(
+            "\nApprove this packet? "
+            "[y = approve / n = reject / c = request changes / q = ask a question] "
+        )
         if answer.strip().lower() != "q":
             break
         reply = ask(graph, config, input("Question: "))
@@ -110,7 +124,8 @@ def main() -> None:
         for c in reply.citations:
             print("  -", c)
     decision = {"y": ApprovalDecision.APPROVED, "c": ApprovalDecision.CHANGES_REQUESTED}.get(
-        answer.strip().lower(), ApprovalDecision.REJECTED)
+        answer.strip().lower(), ApprovalDecision.REJECTED
+    )
     reviewer = input("Reviewer name: ").strip() or "unknown"
     state = resume(graph, config, decision, reviewer)
     if decision is ApprovalDecision.APPROVED:
