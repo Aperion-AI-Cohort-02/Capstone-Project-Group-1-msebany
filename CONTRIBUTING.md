@@ -18,8 +18,10 @@ never submits anything to a payer. All data is synthetic.
 
 ## Branches
 
-- `main` is always deployable. It is protected: you need a pull request, 1 approval from another student,
-  and passing CI checks `backend`, `frontend` and `docker`.
+- `main` is always deployable. Every change goes through a pull request with 1 approval from another
+  student and passing CI checks `backend`, `frontend` and `docker`. GitHub does not enforce this yet
+  (branch protection needs a paid plan or a public repo), so the team keeps the rule by hand: never
+  push directly to `main`, and never merge without an approval and green CI.
 - Work on short branches: `feat/GAP-08-api-cases`, `fix/...`, `docs/...`, `chore/...`.
 - Merge within 1–2 days. Delete the branch after merge.
 
