@@ -72,10 +72,11 @@ def valid_member_id(s: str) -> bool:
 
 
 def _member_id(text: str) -> str | None:
-    m = re.search(rf"CRH({_D}{{9}})(?![\w])", text)
+    # OCR may read C as G and split the digits with a space ("GRHO1 5427321").
+    m = re.search(rf"[CG]RH\s?((?:{_D}\s?){{8}}{_D})(?!\w)", text)
     if not m:
         return None
-    mid = "CRH" + m.group(1).translate(_DIGIT_FIX)
+    mid = "CRH" + "".join(m.group(1).split()).translate(_DIGIT_FIX)
     return mid if valid_member_id(mid) else None
 
 
@@ -139,7 +140,10 @@ def _visit_count(text: str) -> tuple[bool, Any]:
 
 
 def _name(text: str) -> tuple[bool, Any]:
-    s = _squash(text).strip(" .;,")
+    tokens = _squash(text).split()
+    while tokens and len(re.sub(r"\W", "", tokens[-1])) <= 1:  # OCR junk: "Alexander . t"
+        tokens.pop()
+    s = " ".join(tokens).strip(" .;,")
     s = re.sub(r"\s*[.,]\s*(MD|DO|NP|PA-C|DPT)\b\.?$", r", \1", s)
     return (True, s) if len(re.findall(r"[A-Za-z]{2,}", s)) >= 2 else (False, None)
 

@@ -105,3 +105,11 @@ def test_value_on_line_keyword_facts():
     assert value_on_line("surgery_planned", False, "Surgery: not planned at this time.", ocr=False)
     assert value_on_line("prior_lumbar_mri_date", None,
                          "Prior imaging: no prior MRI of the lumbar spine.", ocr=False)
+
+
+@pytest.mark.parametrize("name,raw,expected", [
+    ("member_id", "Member ID: GRHO1 5427321 |", (True, "CRH015427321")),
+    ("member_name", "Anthony Alexander . t", (True, "Anthony Alexander")),
+])
+def test_normalize_ocr_noise(name, raw, expected):
+    assert normalize(name, raw) == expected
