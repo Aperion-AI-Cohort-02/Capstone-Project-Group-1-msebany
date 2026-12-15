@@ -34,8 +34,9 @@ from langgraph.types import interrupt
 from priorauth import schemas
 from priorauth.agents.packet import draft_packet
 from priorauth.agents.qa import qa_check
+from priorauth.gemini import Usage
 from priorauth.intake.tool import intake_documents as real_intake
-from priorauth.policy.loader import load_policy
+from priorauth.policy.search import clauses_for_case
 from priorauth.rules.engine import assess
 from priorauth.schemas import (
     Approval,
@@ -58,6 +59,10 @@ _SCHEMA_TYPES = [
 
 def make_checkpointer() -> InMemorySaver:
     return InMemorySaver(serde=JsonPlusSerializer(allowed_msgpack_modules=_SCHEMA_TYPES))
+
+
+def _add_tokens(s: CaseState, usage: Usage) -> schemas.RunGuards:
+    return s.guards.model_copy(update={"tokens_used": s.guards.tokens_used + usage.total})
 
 
 def choose_next_step(s: CaseState) -> tuple[NextStep, str | None]:
@@ -102,8 +107,8 @@ def build_graph(intake_fn: IntakeFn = real_intake, output_dir: Path = DEFAULT_OU
         return {"documents": documents, "facts": facts}
 
     def search_policy(s: CaseState) -> dict:
-        # STUB: returns every clause. Owner #3 replaces it with hybrid BM25 + embedding search.
-        return {"policy_clauses": list(load_policy())}
+        clauses, usage = clauses_for_case(s)
+        return {"policy_clauses": clauses, "guards": _add_tokens(s, usage)}
 
     def assess_readiness(s: CaseState) -> dict:
         return {"readiness": assess(s.facts, s.documents, s.as_of)}
