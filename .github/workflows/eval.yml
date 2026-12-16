@@ -1,0 +1,86 @@
+name: LangSmith experiment
+
+# Manual only: runs the workflow over a LangSmith dataset and records an experiment
+# (src/priorauth/evaluation/langsmith_eval.py). Needs the repository secret LANGSMITH_API_KEY,
+# and GEMINI_API_KEY for intake=llm. Optional repository variable LANGSMITH_ENDPOINT
+# (default: the US API). Nothing here sends anything to a payer.
+on:
+  workflow_dispatch:
+    inputs:
+      dataset:
+        description: LangSmith dataset
+        type: choice
+        options: [priorauth-dev, priorauth-test]
+        default: priorauth-dev
+      intake:
+        description: rules = no Gemini; llm = rules + Gemini
+        type: choice
+        options: [rules, llm]
+        default: rules
+      experiment_prefix:
+        description: Experiment name prefix (e.g. rules-only)
+        type: string
+        default: rules-only
+      sync_datasets:
+        description: Create or update both datasets from data/cases/*/gold.json first
+        type: boolean
+        default: false
+      i_mean_test:
+        description: Required for priorauth-test (the held-out split)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: langsmith-eval-${{ inputs.dataset }}
+  cancel-in-progress: false
+
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
+      LANGSMITH_ENDPOINT: ${{ vars.LANGSMITH_ENDPOINT || 'https://api.smith.langchain.com' }}
+      LANGSMITH_TRACING: "true"
+      PRIORAUTH_ENV: ci
+      # Inputs reach the shell only through env vars, never pasted into a run line.
+      DATASET: ${{ inputs.dataset }}
+      INTAKE: ${{ inputs.intake }}
+      EXPERIMENT_PREFIX: ${{ inputs.experiment_prefix }}
+      I_MEAN_TEST: ${{ inputs.i_mean_test }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.15"
+          activate-environment: true
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install Tesseract
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
+
+      - name: Install package
+        run: uv sync --locked --extra data --extra ml --extra agents
+
+      - name: Check secrets
+        run: |
+          if [ -z "$LANGSMITH_API_KEY" ]; then
+            echo "::error::Repository secret LANGSMITH_API_KEY is not set"; exit 1
+          fi
+
+      - name: Sync datasets
+        if: inputs.sync_datasets
+        run: python -m priorauth.evaluation.langsmith_datasets --split both
+
+      - name: Run experiment
+        env:
+          GEMINI_API_KEY: ${{ inputs.intake == 'llm' && secrets.GEMINI_API_KEY || '' }}
+        run: |
+          args=(--dataset "$DATASET" --intake "$INTAKE" --experiment-prefix "$EXPERIMENT_PREFIX")
+          if [ "$I_MEAN_TEST" = "true" ]; then args+=(--i-mean-test); fi
+          python -m priorauth.evaluation.langsmith_eval "${args[@]}"

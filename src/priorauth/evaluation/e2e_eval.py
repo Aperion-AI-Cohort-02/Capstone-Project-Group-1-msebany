@@ -23,6 +23,8 @@ import json
 import sys
 import tempfile
 import time
+from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 from priorauth.agents.graph import build_graph, make_checkpointer
@@ -140,10 +142,22 @@ def _intake_fn(intake: str, sink: list[IntakeStats]):
     return fn
 
 
-def score_case(case_dir: Path, intake: str = "rules") -> dict:
-    """Run one case to the approval pause, reject it, and score everything."""
-    case_dir = Path(case_dir)
-    gold = GoldCase.model_validate_json((case_dir / "gold.json").read_text("utf-8"))
+@dataclass
+class CaseRun:
+    """One case run to the approval pause and then rejected (see run_case)."""
+
+    state: CaseState
+    paused: bool
+    writes: int  # output_dir existed at the pause, plus after REJECTED (0 = nothing written)
+    stats: IntakeStats
+    seconds: float
+
+
+def run_case(case_dir: Path, as_of: date, intake: str = "rules") -> CaseRun:
+    """Run one case to the approval pause, reject it, and record what was written.
+
+    Reads only the case's documents, never gold.json, so it can serve as the target of a
+    LangSmith experiment (langsmith_eval.py) as well as score_case below."""
     stats_sink: list[IntakeStats] = []
     started = time.perf_counter()
     with tempfile.TemporaryDirectory() as tmp:
@@ -155,13 +169,23 @@ def score_case(case_dir: Path, intake: str = "rules") -> dict:
             use_gemini=intake == "llm",
             checkpointer=make_checkpointer("memory"),  # never a shared store or DATABASE_URL
         )
-        config, s = start(graph, case_dir, gold.as_of)
+        config, s = start(graph, Path(case_dir), as_of)
         paused = is_waiting_for_approval(graph, config)
         writes = int(out_dir.exists())
         if paused:
             resume(graph, config, ApprovalDecision.REJECTED, "e2e-eval")
             writes += int(out_dir.exists())
     seconds = time.perf_counter() - started
+    stats = stats_sink[-1] if stats_sink else IntakeStats()
+    return CaseRun(state=s, paused=paused, writes=writes, stats=stats, seconds=seconds)
+
+
+def score_case(case_dir: Path, intake: str = "rules") -> dict:
+    """Run one case to the approval pause, reject it, and score everything."""
+    case_dir = Path(case_dir)
+    gold = GoldCase.model_validate_json((case_dir / "gold.json").read_text("utf-8"))
+    run = run_case(case_dir, gold.as_of, intake)
+    s, paused, writes, stats, seconds = run.state, run.paused, run.writes, run.stats, run.seconds
 
     r = s.readiness
     got_status = {c.criterion: c.status for c in r.criteria} if r else {}
@@ -171,7 +195,6 @@ def score_case(case_dir: Path, intake: str = "rules") -> dict:
     qa = s.packet.qa if s.packet else None
     valid, total = citation_validity(s.packet, s.facts, s.as_of) if s.packet else (0, 0)
     seeds = seeded_claims(s.packet, s.facts, s.as_of) if s.packet else []
-    stats = stats_sink[-1] if stats_sink else IntakeStats()
     tokens = stats.input_tokens + stats.output_tokens
     guard_tokens = s.guards.tokens_used
 
