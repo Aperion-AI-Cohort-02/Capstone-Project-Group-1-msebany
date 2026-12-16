@@ -358,6 +358,49 @@
         "title": "ChatRequest",
         "type": "object"
       },
+      "ComparisonRow": {
+        "description": "One intake metric for rules only vs rules + Gemini (fractions 0-1).",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "rules": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rules"
+          },
+          "rules_gemini": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rules Gemini"
+          }
+        },
+        "required": [
+          "key",
+          "metric",
+          "rules",
+          "rules_gemini"
+        ],
+        "title": "ComparisonRow",
+        "type": "object"
+      },
       "CreateCaseRequest": {
         "additionalProperties": false,
         "description": "Either files (1-10 uploads) or sample_case (e.g. \"case_026\"), not both.",
@@ -628,9 +671,120 @@
         "title": "DocumentType",
         "type": "string"
       },
-      "EvaluationSummary": {
-        "description": "Each report's summary block from reports/*.json (never per-case rows).",
+      "EvaluationMetric": {
+        "description": "One proposal metric graded against its target (service/evaluation.py).",
         "properties": {
+          "display": {
+            "description": "Value as text, e.g. '95.2%' or '75 / 75'; '—' if none",
+            "title": "Display",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "metric": {
+            "description": "Display name, e.g. 'Key-field extraction'",
+            "title": "Metric",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Report and field, e.g. 'e2e_dev_rules'",
+            "title": "Source"
+          },
+          "status": {
+            "enum": [
+              "met",
+              "near",
+              "not_met",
+              "not_measured"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target": {
+            "description": "Target as text, e.g. '≥ 90%'",
+            "title": "Target",
+            "type": "string"
+          },
+          "target_value": {
+            "title": "Target Value",
+            "type": "number"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None when no report measures it yet",
+            "title": "Value"
+          }
+        },
+        "required": [
+          "key",
+          "metric",
+          "target",
+          "target_value",
+          "value",
+          "display",
+          "status"
+        ],
+        "title": "EvaluationMetric",
+        "type": "object"
+      },
+      "EvaluationSummary": {
+        "description": "Graded metrics for the Evaluation page, plus each report's summary block from\nreports/*.json (never per-case rows).",
+        "properties": {
+          "comparison": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ComparisonRow"
+            },
+            "title": "Comparison",
+            "type": "array"
+          },
+          "langsmith_compare_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Langsmith Compare Url"
+          },
+          "metrics": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/EvaluationMetric"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
           "reports": {
             "additionalProperties": {
               "additionalProperties": true,
@@ -638,6 +792,14 @@
             },
             "title": "Reports",
             "type": "object"
+          },
+          "route_misses": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RouteMiss"
+            },
+            "title": "Route Misses",
+            "type": "array"
           }
         },
         "required": [
@@ -1131,6 +1293,30 @@
         ],
         "title": "Route",
         "type": "string"
+      },
+      "RouteMiss": {
+        "description": "A dev case whose route differed from the reference (dataset folder name).",
+        "properties": {
+          "case": {
+            "title": "Case",
+            "type": "string"
+          },
+          "expected": {
+            "title": "Expected",
+            "type": "string"
+          },
+          "got": {
+            "title": "Got",
+            "type": "string"
+          }
+        },
+        "required": [
+          "case",
+          "expected",
+          "got"
+        ],
+        "title": "RouteMiss",
+        "type": "object"
       },
       "RunGuards": {
         "additionalProperties": false,

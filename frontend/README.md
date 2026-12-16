@@ -75,6 +75,18 @@ npm run build && npm run test:bundle
 - `/cases/{id}` is a placeholder until wireframes 3 and 4 (P-33): it starts the run once when
   opened with `?start=1` and lists the finished steps.
 
+## Evaluation
+
+`/evaluation` (P-36, `components/features/EvaluationView.tsx`) shows `GET /evaluation/summary`:
+one card per proposal metric (value, target, and Met / Close to target / Not met / Not measured,
+graded by the backend from the committed `reports/*.json`), a rules only vs rules + Gemini bar
+chart (with a screen-reader table), the dev route misses, and the LangSmith experiment comparison
+link (backend setting `LANGSMITH_COMPARE_URL`; without it the page says so). A miss links to
+`/cases/new?sample=<case>`, which offers that dataset case and creates nothing until "Use this
+sample" is clicked. `e2e/evaluation.spec.ts` checks every card against
+`e2e/fixtures/evaluation_dev.json`, the API's real answer for the committed reports
+(`scripts/make_e2e_evaluation_fixture.py`; a backend test fails when it is out of date).
+
 End-to-end tests and screenshots (`e2e/new-case.spec.ts`, `e2e/case-review.spec.ts`, which also
 runs axe in light and dark mode at 1280 and 768 px, and `e2e/evidence-viewer.spec.ts`, which clicks
 every case_001 citation and checks its line is highlighted and in view; its data,
@@ -86,5 +98,5 @@ PW=$(node -e "console.log(require('crypto').randomBytes(12).toString('hex'))")
 export E2E_USER=e2e-reviewer E2E_PASSWORD="$PW" AUTH_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))") \
   DEMO_USERS="e2e-reviewer:$(node -e "console.log(require('bcryptjs').hashSync(process.argv[1], 10))" "$PW")" \
   BACKEND_URL=http://backend.invalid BACKEND_API_KEY=e2e-throwaway
-npm run build && npx playwright test e2e/new-case.spec.ts e2e/case-review.spec.ts e2e/evidence-viewer.spec.ts   # SCREENSHOT_DIR=... keeps the PNGs
+npm run build && npx playwright test e2e/new-case.spec.ts e2e/case-review.spec.ts e2e/evidence-viewer.spec.ts e2e/evaluation.spec.ts   # SCREENSHOT_DIR=... keeps the PNGs
 ```

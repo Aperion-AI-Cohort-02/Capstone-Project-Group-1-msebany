@@ -233,3 +233,32 @@ describe("NewCaseForm: keyboard only", () => {
     })
   })
 })
+
+describe("NewCaseForm: a sample from the Evaluation page", () => {
+  function renderWithSample(sample: string) {
+    render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <NewCaseForm initialSample={sample} />
+      </QueryClientProvider>
+    )
+    return userEvent.setup()
+  }
+
+  it("creates nothing until the reviewer uses the sample", async () => {
+    const user = renderWithSample("case_019")
+    expect(screen.getByText("case_019")).toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    fetchMock.mockResolvedValue(Response.json({ case_id: "case_abc123" }, { status: 201 }))
+    await user.click(screen.getByRole("button", { name: "Use this sample" }))
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/cases/case_abc123?start=1"))
+    const body = await fetchMock.mock.calls[0]![0].json()
+    expect(body).toEqual({ sample_case: "case_019", as_of: null })
+  })
+
+  it("shows no prefill without a sample", () => {
+    renderForm()
+    expect(screen.queryByRole("button", { name: "Use this sample" })).toBeNull()
+  })
+})
