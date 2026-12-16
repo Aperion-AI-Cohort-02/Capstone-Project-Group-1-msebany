@@ -4,8 +4,9 @@
   embedding request fails.
 - Hybrid score = mean of the min-max-normalised BM25 score and the min-max-normalised cosine
   similarity between the query and clause embeddings. k=3 clauses per query.
-- Clause vectors are cached in .cache/policy_embeddings.json under
-  "<embedding model>:<sha256 of the clause texts>", so a changed policy or model re-embeds.
+- Clause vectors are cached in Settings.cache_dir / "policy_embeddings.json" (under /tmp in
+  containers) under "<embedding model>:<sha256 of the clause texts>", so a changed policy or
+  model re-embeds. The model name is the one gemini.embed() uses, read the same way.
   Query vectors are not cached.
 
 Only fixed criterion queries and policy text are embedded; no case document text is sent.
@@ -17,25 +18,20 @@ import hashlib
 import json
 import logging
 import math
-import os
 import re
 from pathlib import Path
 
-from priorauth.gemini import (
-    DEFAULT_EMBED_MODEL,
-    EMBED_MODEL_ENV,
-    Usage,
-    available,
-    embed,
-    warn_no_key,
-)
+from priorauth.config import get_settings
+from priorauth.gemini import Usage, available, embed, embed_model, warn_no_key
 from priorauth.policy.loader import load_policy
 from priorauth.schemas import CaseState, CriterionId, PolicyClause
 
 log = logging.getLogger(__name__)
 
 K = 3
-CACHE_PATH = Path(".cache/policy_embeddings.json")
+CACHE_FILE = "policy_embeddings.json"
+# Pins the cache file when set (tests do); None = Settings.cache_dir / CACHE_FILE.
+CACHE_PATH: Path | None = None
 
 CRITERION_QUERIES: dict[CriterionId, str] = {
     CriterionId.C1: "active coverage member eligibility plan dates",
@@ -74,7 +70,14 @@ def _cosine(a: list[float], b: list[float]) -> float:
 
 
 def _embed_model() -> str:
-    return os.environ.get(EMBED_MODEL_ENV) or DEFAULT_EMBED_MODEL
+    return embed_model()
+
+
+def _cache_path() -> Path:
+    """The embedding cache file, decided at call time: CACHE_PATH if pinned, else Settings."""
+    if CACHE_PATH is not None:
+        return CACHE_PATH
+    return get_settings().cache_dir / CACHE_FILE
 
 
 def _cache_key(clauses: tuple[PolicyClause, ...]) -> str:
@@ -84,7 +87,7 @@ def _cache_key(clauses: tuple[PolicyClause, ...]) -> str:
 
 def _read_cache() -> dict:
     try:
-        return json.loads(CACHE_PATH.read_text(encoding="utf-8"))
+        return json.loads(_cache_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
 
@@ -103,8 +106,9 @@ def _clause_vectors(
         return None
     cache[key] = vectors
     try:
-        CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
-        CACHE_PATH.write_text(json.dumps(cache), encoding="utf-8")
+        path = _cache_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(cache), encoding="utf-8")
     except OSError as e:  # a cache we cannot write only costs a re-embed next time
         log.warning("could not write the policy embedding cache: %s", e)
     return vectors

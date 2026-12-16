@@ -122,3 +122,26 @@ def test_policy_recall_better_with_good_embeddings():
 
     r = policy_recall_at_3(True, client=FakeGemini(vectors=by_criterion))
     assert policy_recall_at_3(False) < r <= 1
+
+
+def test_default_cache_is_under_settings_cache_dir(tmp_path, monkeypatch):
+    from priorauth.config import Settings
+
+    monkeypatch.setattr(search, "CACHE_PATH", None)
+    monkeypatch.setattr(
+        search, "get_settings", lambda: Settings(_env_file=None, cache_dir=tmp_path / "c")
+    )
+    search_policy(QUERY, client=FakeGemini(vectors=_c42_vectors), use_embeddings=True)
+    cached = json.loads((tmp_path / "c" / "policy_embeddings.json").read_text("utf-8"))
+    assert list(cached)[0].startswith("gemini-embedding-001:")
+
+
+def test_cache_key_uses_the_model_embed_uses(tmp_path, monkeypatch, cache_in_tmp):
+    """A model set only in .env must key the cache too (gemini.embed reads .env)."""
+    monkeypatch.delenv("PRIORAUTH_GEMINI_EMBED_MODEL", raising=False)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".env").write_text("PRIORAUTH_GEMINI_EMBED_MODEL=e-dotenv\n", encoding="utf-8")
+    fake = FakeGemini(vectors=_c42_vectors)
+    search_policy(QUERY, client=fake, use_embeddings=True)
+    assert {c["model"] for c in fake.calls} == {"e-dotenv"}
+    assert list(json.loads(cache_in_tmp.read_text("utf-8")))[0].startswith("e-dotenv:")

@@ -101,3 +101,24 @@ def test_scan_flags():
     card = read_document(case_dir / "documents" / "insurance_card.png")
     assert card.is_image and not card.is_scan
     assert card.lines and all(ln.ocr and ln.page == 1 for ln in card.lines)
+
+
+def test_default_ocr_cache_is_under_settings_cache_dir(tmp_path, monkeypatch):
+    from priorauth.config import Settings
+
+    monkeypatch.setattr(text_mod, "DEFAULT_CACHE", None)
+    monkeypatch.setattr(
+        text_mod, "get_settings", lambda: Settings(_env_file=None, cache_dir=tmp_path)
+    )
+    card = CASES / "case_001" / "documents" / "insurance_card.png"
+    first = read_document(card)  # no cache_dir: the default cache
+    assert first.lines
+    assert len(list((tmp_path / "ocr").glob("*.json"))) == 1
+
+    def boom(*a, **k):
+        raise AssertionError("OCR ran again")
+
+    monkeypatch.setattr(text_mod, "ocr_image", boom)
+    assert read_document(card).lines == first.lines  # served from the settings cache
+    with pytest.raises(AssertionError, match="OCR ran again"):
+        read_document(card, cache_dir=None)  # None still means no cache
