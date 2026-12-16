@@ -111,9 +111,28 @@ jobs:
         if: steps.detect.outputs.present == 'true'
         run: npm run typecheck
 
+      - name: Format check
+        if: steps.detect.outputs.present == 'true'
+        run: npm run format:check
+
       - name: Tests
         if: steps.detect.outputs.present == 'true'
         run: npm test
+
+      # lib/api/schema.d.ts must match the committed openapi.json; the backend job's
+      # tests/api/test_openapi_export.py checks openapi.json against the API itself.
+      - name: API types up to date
+        if: steps.detect.outputs.present == 'true'
+        run: npm run gen:api:check
+
+      # Throwaway values: the build only needs them to exist.
+      - name: Build
+        if: steps.detect.outputs.present == 'true'
+        env:
+          AUTH_SECRET: ci-build-only-not-a-secret-0123456789abcdef  # gitleaks:allow
+          DEMO_USERS: ""
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: npm run build
 
   docker:
     runs-on: ubuntu-latest
