@@ -90,6 +90,22 @@ class DocumentInfo(BaseModel):
     is_scan: bool | None = None
 
 
+class NumberedLine(BaseModel):
+    number: int = Field(description="The line number citations use (SourceRef.line).")
+    text: str = Field(description="Untrusted document text: show as plain text only.")
+    ocr: bool = Field(description="Read by OCR: may hold recognition errors.")
+
+
+class DocumentPage(BaseModel):
+    """One page of a document as the numbered lines intake read (the evidence viewer)."""
+
+    document_id: int
+    name: str = Field(description="Server-side file name (SourceRef.file).")
+    page: int | None = Field(description="The page (from 1); null for a DOCX, which has none.")
+    page_count: int
+    lines: list[NumberedLine]
+
+
 class StepInfo(BaseModel):
     seq: int
     step: str

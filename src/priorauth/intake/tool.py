@@ -70,6 +70,13 @@ def retry_npi_lines(doc: text_mod.DocText, path: Path) -> tuple[text_mod.DocText
     return replace(doc, lines=lines), len(bad), fixed
 
 
+def read_numbered(path: Path) -> tuple[text_mod.DocText, int, int]:
+    """A document's numbered lines exactly as intake cites them: read_document (OCR cached
+    under text.ocr_cache_dir()) then the NPI retry. (doc, lines retried, lines fixed)."""
+    doc = text_mod.read_document(path)
+    return retry_npi_lines(doc, path)
+
+
 def _trace_in(inputs: dict) -> dict:
     folder = Path(str(inputs.get("documents_dir")))
     return {"case": file_name(folder.parent), "use_llm": inputs.get("use_llm")}
@@ -100,8 +107,7 @@ def intake_with_stats(
     documents: list[CaseDocument] = []
     facts: list[Fact] = []
     for path in sorted(p for p in folder.iterdir() if p.is_file()):
-        doc = text_mod.read_document(path)  # OCR cache: text_mod.ocr_cache_dir()
-        doc, retried, fixed = retry_npi_lines(doc, path)
+        doc, retried, fixed = read_numbered(path)  # OCR cache: text_mod.ocr_cache_dir()
         stats.npi_retries += retried
         stats.npi_fixed += fixed
         doc_type, confidence = classify(doc)

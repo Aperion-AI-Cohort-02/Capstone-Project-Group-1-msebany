@@ -56,6 +56,19 @@ def test_misread_npi_line_is_replaced_by_a_valid_reread(reread):
     assert out.lines[0] == doc.lines[0]
 
 
+def test_read_numbered_applies_the_retry_intake_applies(reread, monkeypatch):
+    """The evidence viewer's reader (read_numbered) shows the lines intake cited."""
+    from priorauth.intake.tool import read_numbered
+
+    order_line = "Ordering provider: Heather Hughes, MD NPI: {}"
+    doc = _doc("Patient: Anthony Alexander", order_line.format(MISREAD))
+    monkeypatch.setattr(text_mod, "read_document", lambda path: doc)
+    reread.lines = [order_line.format(VALID)]
+    out, retried, fixed = read_numbered(PATH)
+    assert (retried, fixed) == (1, 1)
+    assert [ln.text for ln in out.lines] == ["Patient: Anthony Alexander", order_line.format(VALID)]
+
+
 def test_reread_with_an_invalid_npi_is_never_accepted(reread):
     doc = _doc(f"Ordering provider: Mary Williams, MD NPI: {MISREAD}")
     reread.lines = [f"Ordering provider: Mary Williams, MD NPI: {ANOTHER_INVALID}"]

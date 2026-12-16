@@ -1,0 +1,696 @@
+{
+  "case_id": "case_001",
+  "documents": [
+    {
+      "id": 1,
+      "name": "4a77a79bb6ed7cb4.docx",
+      "original_name": "clinical_note.docx",
+      "content_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "size": 37352,
+      "doc_type": "clinical_note",
+      "page_count": 1,
+      "is_scan": false
+    },
+    {
+      "id": 2,
+      "name": "897493f970862b55.png",
+      "original_name": "insurance_card.png",
+      "content_type": "image/png",
+      "size": 44447,
+      "doc_type": "insurance_card",
+      "page_count": 1,
+      "is_scan": false
+    },
+    {
+      "id": 3,
+      "name": "1f17ba7360fcca9d.pdf",
+      "original_name": "referral_order.pdf",
+      "content_type": "application/pdf",
+      "size": 2164,
+      "doc_type": "referral_order",
+      "page_count": 1,
+      "is_scan": false
+    },
+    {
+      "id": 4,
+      "name": "4c1ee526ca18cdcd.pdf",
+      "original_name": "therapy_record.pdf",
+      "content_type": "application/pdf",
+      "size": 2129,
+      "doc_type": "therapy_record",
+      "page_count": 1,
+      "is_scan": false
+    }
+  ],
+  "readiness": {
+    "criteria": [
+      {
+        "criterion": "C1",
+        "status": "met",
+        "rationale": "Coverage is active on the service date 2026-12-08.",
+        "evidence": [
+          {
+            "file": "897493f970862b55.png",
+            "page": 1,
+            "line": 4,
+            "quote": "Member ID: CRH448120937"
+          },
+          {
+            "file": "1f17ba7360fcca9d.pdf",
+            "page": 1,
+            "line": 8,
+            "quote": "Insurance: CRHP Choice PPO Member ID: CRH448120937"
+          },
+          {
+            "file": "897493f970862b55.png",
+            "page": 1,
+            "line": 6,
+            "quote": "Plan type: Commercial"
+          },
+          {
+            "file": "897493f970862b55.png",
+            "page": 1,
+            "line": 7,
+            "quote": "Effective: 01/01/2026"
+          },
+          {
+            "file": "897493f970862b55.png",
+            "page": 1,
+            "line": 8,
+            "quote": "Coverage through: 12/31/2026"
+          }
+        ],
+        "policy_clauses": ["C1.1", "C1.2"],
+        "conflicts": []
+      },
+      {
+        "criterion": "C2",
+        "status": "met",
+        "rationale": "Order names CPT 72148, a provider with a valid NPI, a diagnosis, and is signed and dated within 30 days.",
+        "evidence": [
+          {
+            "file": "4a77a79bb6ed7cb4.docx",
+            "page": null,
+            "line": 21,
+            "quote": "Plan: MRI lumbar spine without contrast (CPT 72148)."
+          },
+          {
+            "file": "1f17ba7360fcca9d.pdf",
+            "page": 1,
+            "line": 10,
+            "quote": "Requested study: MRI lumbar spine without contrast (CPT 72148)"
+          },
+          {
+            "file": "1f17ba7360fcca9d.pdf",
+            "page": 1,
+            "line": 15,
+            "quote": "Ordering provider: Elena Marsh, MD NPI: 1634829075"
+          },
+          {
+            "file": "1f17ba7360fcca9d.pdf",
+            "page": 1,
+            "line": 15,
+            "quote": "Ordering provider: Elena Marsh, MD NPI: 1634829075"
+          },
+          {
+            "file": "4a77a79bb6ed7cb4.docx",
+            "page": null,
+            "line": 19,
+            "quote": "Assessment: M54.16 Radiculopathy, lumbar region."
+          },
+          {
+            "file": "1f17ba7360fcca9d.pdf",
+            "page": 1,
+            "line": 11,
+            "quote": "Diagnosis: M54.16 Radiculopathy, lumbar region"
+          },
+          {
+            "file": "1f17ba7360fcca9d.pdf",
+            "page": 1,
+            "line": 16,
+            "quote": "Signature: /s/ Elena Marsh, MD Signed 11/24/2026"
+          },
+          {
+            "file": "1f17ba7360fcca9d.pdf",
+            "page": 1,
+            "line": 5,
+            "quote": "Date of order: 11/24/2026"
+          }
+        ],
+        "policy_clauses": ["C2.1", "C2.2", "C2.3", "C2.4"],
+        "conflicts": []
+      },
+      {
+        "criterion": "C3",
+        "status": "met",
+        "rationale": "Qualifying diagnosis M54.16, supported by the clinical note of 2026-11-24.",
+        "evidence": [
+          {
+            "file": "4a77a79bb6ed7cb4.docx",
+            "page": null,
+            "line": 19,
+            "quote": "Assessment: M54.16 Radiculopathy, lumbar region."
+          },
+          {
+            "file": "1f17ba7360fcca9d.pdf",
+            "page": 1,
+            "line": 11,
+            "quote": "Diagnosis: M54.16 Radiculopathy, lumbar region"
+          },
+          {
+            "file": "4a77a79bb6ed7cb4.docx",
+            "page": null,
+            "line": 4,
+            "quote": "Date of visit: 11/24/2026"
+          }
+        ],
+        "policy_clauses": ["C3.1", "C3.3"],
+        "conflicts": []
+      },
+      {
+        "criterion": "C4",
+        "status": "met",
+        "rationale": "53 days of physical therapy (2026-09-15 to 2026-11-07) with persistent symptoms.",
+        "evidence": [
+          {
+            "file": "4a77a79bb6ed7cb4.docx",
+            "page": null,
+            "line": 8,
+            "quote": "Conservative care: completed physical therapy at Riverbend Physical Therapy from 09/15/2026 to 11/07/2026 (12 visits)."
+          },
+          {
+            "file": "4c1ee526ca18cdcd.pdf",
+            "page": 1,
+            "line": 6,
+            "quote": "Plan of care: physical therapy, 09/15/2026 to 11/07/2026"
+          },
+          {
+            "file": "4a77a79bb6ed7cb4.docx",
+            "page": null,
+            "line": 8,
+            "quote": "Conservative care: completed physical therapy at Riverbend Physical Therapy from 09/15/2026 to 11/07/2026 (12 visits)."
+          },
+          {
+            "file": "4c1ee526ca18cdcd.pdf",
+            "page": 1,
+            "line": 6,
+            "quote": "Plan of care: physical therapy, 09/15/2026 to 11/07/2026"
+          },
+          {
+            "file": "4c1ee526ca18cdcd.pdf",
+            "page": 1,
+            "line": 8,
+            "quote": "Visit 1 09/15/2026 Initial evaluation"
+          },
+          {
+            "file": "4a77a79bb6ed7cb4.docx",
+            "page": null,
+            "line": 8,
+            "quote": "Conservative care: completed physical therapy at Riverbend Physical Therapy from 09/15/2026 to 11/07/2026 (12 visits)."
+          },
+          {
+            "file": "4c1ee526ca18cdcd.pdf",
+            "page": 1,
+            "line": 6,
+            "quote": "Plan of care: physical therapy, 09/15/2026 to 11/07/2026"
+          },
+          {
+            "file": "4c1ee526ca18cdcd.pdf",
+            "page": 1,
+            "line": 19,
+            "quote": "Visit 12 11/07/2026 Discharge visit"
+          },
+          {
+            "file": "4a77a79bb6ed7cb4.docx",
+            "page": null,
+            "line": 9,
+            "quote": "Symptoms persist despite conservative care; radicular pain unchanged."
+          },
+          {
+            "file": "4c1ee526ca18cdcd.pdf",
+            "page": 1,
+            "line": 22,
+            "quote": "Patient attended 12 of 12 scheduled visits. Modest improvement in mobility; radicular pain"
+          }
+        ],
+        "policy_clauses": ["C4.1", "C4.2", "C4.3", "C4.5"],
+        "conflicts": []
+      },
+      {
+        "criterion": "C5",
+        "status": "not_applicable",
+        "rationale": "No red flags documented in the clinical note.",
+        "evidence": [
+          {
+            "file": "4a77a79bb6ed7cb4.docx",
+            "page": null,
+            "line": 16,
+            "quote": "Red flags: none identified."
+          }
+        ],
+        "policy_clauses": ["C5.1"],
+        "conflicts": []
+      },
+      {
+        "criterion": "C6",
+        "status": "met",
+        "rationale": "No prior lumbar MRI.",
+        "evidence": [
+          {
+            "file": "4a77a79bb6ed7cb4.docx",
+            "page": null,
+            "line": 10,
+            "quote": "Prior imaging: no prior MRI of the lumbar spine."
+          },
+          {
+            "file": "4a77a79bb6ed7cb4.docx",
+            "page": null,
+            "line": 17,
+            "quote": "New neurologic findings since prior evaluation: none."
+          },
+          {
+            "file": "4a77a79bb6ed7cb4.docx",
+            "page": null,
+            "line": 22,
+            "quote": "Surgery: not planned at this time."
+          }
+        ],
+        "policy_clauses": ["C6.1"],
+        "conflicts": []
+      },
+      {
+        "criterion": "C7",
+        "status": "met",
+        "rationale": "All required documents are present.",
+        "evidence": [],
+        "policy_clauses": ["C7.1", "C7.2"],
+        "conflicts": []
+      }
+    ],
+    "missing_documents": [],
+    "route": "standard",
+    "risk": null
+  },
+  "pages": {
+    "1": {
+      "none": {
+        "document_id": 1,
+        "name": "4a77a79bb6ed7cb4.docx",
+        "page": null,
+        "page_count": 1,
+        "lines": [
+          {
+            "number": 1,
+            "text": "Birchwood Family & Spine Clinic",
+            "ocr": false
+          },
+          {
+            "number": 2,
+            "text": "Progress Note",
+            "ocr": false
+          },
+          {
+            "number": 3,
+            "text": "Patient: Dana Whitfield   DOB: 04/18/1971",
+            "ocr": false
+          },
+          {
+            "number": 4,
+            "text": "Date of visit: 11/24/2026",
+            "ocr": false
+          },
+          {
+            "number": 5,
+            "text": "Provider: Elena Marsh, MD",
+            "ocr": false
+          },
+          {
+            "number": 6,
+            "text": "History of present illness",
+            "ocr": false
+          },
+          {
+            "number": 7,
+            "text": "55-year-old woman with low back pain radiating down the left leg to the lateral foot since late August after lifting a heavy box. Pain is worse with sitting and bending.",
+            "ocr": false
+          },
+          {
+            "number": 8,
+            "text": "Conservative care: completed physical therapy at Riverbend Physical Therapy from 09/15/2026 to 11/07/2026 (12 visits).",
+            "ocr": false
+          },
+          {
+            "number": 9,
+            "text": "Symptoms persist despite conservative care; radicular pain unchanged.",
+            "ocr": false
+          },
+          {
+            "number": 10,
+            "text": "Prior imaging: no prior MRI of the lumbar spine.",
+            "ocr": false
+          },
+          {
+            "number": 11,
+            "text": "Examination",
+            "ocr": false
+          },
+          {
+            "number": 12,
+            "text": "Positive straight-leg raise on the left at 40 degrees.",
+            "ocr": false
+          },
+          {
+            "number": 13,
+            "text": "Decreased sensation over the left lateral foot (S1 dermatome).",
+            "ocr": false
+          },
+          {
+            "number": 14,
+            "text": "Left ankle reflex diminished (1+); strength 5/5 throughout.",
+            "ocr": false
+          },
+          {
+            "number": 15,
+            "text": "No saddle anesthesia; no bladder or bowel changes reported.",
+            "ocr": false
+          },
+          {
+            "number": 16,
+            "text": "Red flags: none identified.",
+            "ocr": false
+          },
+          {
+            "number": 17,
+            "text": "New neurologic findings since prior evaluation: none.",
+            "ocr": false
+          },
+          {
+            "number": 18,
+            "text": "Assessment and plan",
+            "ocr": false
+          },
+          {
+            "number": 19,
+            "text": "Assessment: M54.16 Radiculopathy, lumbar region.",
+            "ocr": false
+          },
+          {
+            "number": 20,
+            "text": "Left lumbar radiculopathy, likely L5-S1 disc herniation, persisting despite more than seven weeks of physical therapy.",
+            "ocr": false
+          },
+          {
+            "number": 21,
+            "text": "Plan: MRI lumbar spine without contrast (CPT 72148).",
+            "ocr": false
+          },
+          {
+            "number": 22,
+            "text": "Surgery: not planned at this time.",
+            "ocr": false
+          },
+          {
+            "number": 23,
+            "text": "Electronically signed: Elena Marsh, MD, 11/24/2026",
+            "ocr": false
+          }
+        ]
+      }
+    },
+    "2": {
+      "1": {
+        "document_id": 2,
+        "name": "897493f970862b55.png",
+        "page": 1,
+        "page_count": 1,
+        "lines": [
+          {
+            "number": 1,
+            "text": "Cedar Ridge Health Plan",
+            "ocr": true
+          },
+          {
+            "number": 2,
+            "text": "CRHP Choice PPO",
+            "ocr": true
+          },
+          {
+            "number": 3,
+            "text": "Member: Dana Whitfield",
+            "ocr": true
+          },
+          {
+            "number": 4,
+            "text": "Member ID: CRH448120937",
+            "ocr": true
+          },
+          {
+            "number": 5,
+            "text": "Group: GRP-20417",
+            "ocr": true
+          },
+          {
+            "number": 6,
+            "text": "Plan type: Commercial",
+            "ocr": true
+          },
+          {
+            "number": 7,
+            "text": "Effective: 01/01/2026",
+            "ocr": true
+          },
+          {
+            "number": 8,
+            "text": "Coverage through: 12/31/2026",
+            "ocr": true
+          },
+          {
+            "number": 9,
+            "text": "Prior authorization: 1-800-555-0199",
+            "ocr": true
+          }
+        ]
+      }
+    },
+    "3": {
+      "1": {
+        "document_id": 3,
+        "name": "1f17ba7360fcca9d.pdf",
+        "page": 1,
+        "page_count": 1,
+        "lines": [
+          {
+            "number": 1,
+            "text": "Birchwood Family & Spine Clinic",
+            "ocr": false
+          },
+          {
+            "number": 2,
+            "text": "412 Larch Avenue, Suite 3, Millbrook, OR 97001",
+            "ocr": false
+          },
+          {
+            "number": 3,
+            "text": "Phone (541) 555-0142 Fax (541) 555-0143",
+            "ocr": false
+          },
+          {
+            "number": 4,
+            "text": "OUTPATIENT IMAGING ORDER / REFERRAL",
+            "ocr": false
+          },
+          {
+            "number": 5,
+            "text": "Date of order: 11/24/2026",
+            "ocr": false
+          },
+          {
+            "number": 6,
+            "text": "Patient: Dana Whitfield",
+            "ocr": false
+          },
+          {
+            "number": 7,
+            "text": "Date of birth: 04/18/1971 Sex: F",
+            "ocr": false
+          },
+          {
+            "number": 8,
+            "text": "Insurance: CRHP Choice PPO Member ID: CRH448120937",
+            "ocr": false
+          },
+          {
+            "number": 9,
+            "text": "Referred to: Millbrook Outpatient Imaging",
+            "ocr": false
+          },
+          {
+            "number": 10,
+            "text": "Requested study: MRI lumbar spine without contrast (CPT 72148)",
+            "ocr": false
+          },
+          {
+            "number": 11,
+            "text": "Diagnosis: M54.16 Radiculopathy, lumbar region",
+            "ocr": false
+          },
+          {
+            "number": 12,
+            "text": "Requested date of service: 12/08/2026",
+            "ocr": false
+          },
+          {
+            "number": 13,
+            "text": "Clinical reason: Left lumbar radiculopathy, likely L5-S1 disc herniation, persisting despite",
+            "ocr": false
+          },
+          {
+            "number": 14,
+            "text": "more than seven weeks of physical therapy.",
+            "ocr": false
+          },
+          {
+            "number": 15,
+            "text": "Ordering provider: Elena Marsh, MD NPI: 1634829075",
+            "ocr": false
+          },
+          {
+            "number": 16,
+            "text": "Signature: /s/ Elena Marsh, MD Signed 11/24/2026",
+            "ocr": false
+          }
+        ]
+      }
+    },
+    "4": {
+      "1": {
+        "document_id": 4,
+        "name": "4c1ee526ca18cdcd.pdf",
+        "page": 1,
+        "page_count": 1,
+        "lines": [
+          {
+            "number": 1,
+            "text": "Riverbend Physical Therapy",
+            "ocr": false
+          },
+          {
+            "number": 2,
+            "text": "Physical Therapy Discharge Summary and Visit Log",
+            "ocr": false
+          },
+          {
+            "number": 3,
+            "text": "Patient: Dana Whitfield DOB: 04/18/1971",
+            "ocr": false
+          },
+          {
+            "number": 4,
+            "text": "Referring provider: Elena Marsh, MD",
+            "ocr": false
+          },
+          {
+            "number": 5,
+            "text": "Therapist: Marcus Ode, DPT",
+            "ocr": false
+          },
+          {
+            "number": 6,
+            "text": "Plan of care: physical therapy, 09/15/2026 to 11/07/2026",
+            "ocr": false
+          },
+          {
+            "number": 7,
+            "text": "Visit log",
+            "ocr": false
+          },
+          {
+            "number": 8,
+            "text": "Visit 1 09/15/2026 Initial evaluation",
+            "ocr": false
+          },
+          {
+            "number": 9,
+            "text": "Visit 2 09/20/2026 Treatment: exercise, manual therapy",
+            "ocr": false
+          },
+          {
+            "number": 10,
+            "text": "Visit 3 09/25/2026 Treatment: exercise, manual therapy",
+            "ocr": false
+          },
+          {
+            "number": 11,
+            "text": "Visit 4 09/29/2026 Treatment: exercise, manual therapy",
+            "ocr": false
+          },
+          {
+            "number": 12,
+            "text": "Visit 5 10/04/2026 Treatment: exercise, manual therapy",
+            "ocr": false
+          },
+          {
+            "number": 13,
+            "text": "Visit 6 10/09/2026 Treatment: exercise, manual therapy",
+            "ocr": false
+          },
+          {
+            "number": 14,
+            "text": "Visit 7 10/14/2026 Treatment: exercise, manual therapy",
+            "ocr": false
+          },
+          {
+            "number": 15,
+            "text": "Visit 8 10/19/2026 Treatment: exercise, manual therapy",
+            "ocr": false
+          },
+          {
+            "number": 16,
+            "text": "Visit 9 10/24/2026 Treatment: exercise, manual therapy",
+            "ocr": false
+          },
+          {
+            "number": 17,
+            "text": "Visit 10 10/28/2026 Treatment: exercise, manual therapy",
+            "ocr": false
+          },
+          {
+            "number": 18,
+            "text": "Visit 11 11/02/2026 Treatment: exercise, manual therapy",
+            "ocr": false
+          },
+          {
+            "number": 19,
+            "text": "Visit 12 11/07/2026 Discharge visit",
+            "ocr": false
+          },
+          {
+            "number": 20,
+            "text": "Total visits attended: 12",
+            "ocr": false
+          },
+          {
+            "number": 21,
+            "text": "Discharge summary",
+            "ocr": false
+          },
+          {
+            "number": 22,
+            "text": "Patient attended 12 of 12 scheduled visits. Modest improvement in mobility; radicular pain",
+            "ocr": false
+          },
+          {
+            "number": 23,
+            "text": "unchanged. Discharged to home exercise program; recommend physician follow-up.",
+            "ocr": false
+          },
+          {
+            "number": 24,
+            "text": "Signed: Marcus Ode, DPT",
+            "ocr": false
+          }
+        ]
+      }
+    }
+  }
+}

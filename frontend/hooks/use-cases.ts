@@ -22,6 +22,9 @@ export const caseKeys = {
   lists: () => [...caseKeys.all, "list"] as const,
   list: (params: CaseListParams) => [...caseKeys.lists(), params] as const,
   detail: (caseId: string) => [...caseKeys.all, "detail", caseId] as const,
+  // Not under detail(): refetching a case must not refetch the document text it cites.
+  documentPage: (caseId: string, docId: number, page: number | null) =>
+    [...caseKeys.all, "document-page", caseId, docId, page] as const,
 }
 
 /** GET /cases (filter by status, search q, page). */
@@ -40,6 +43,27 @@ export function useCase(caseId: string | undefined) {
     enabled: !!caseId,
     queryFn: async ({ signal }) =>
       unwrap(await api.GET("/cases/{case_id}", { params: { path: { case_id: caseId! } }, signal })),
+  })
+}
+
+/** GET /cases/{id}/documents/{doc_id}/text: one page of a document as numbered lines
+ * (page null for a DOCX, which has none). A stored document never changes, so it is not
+ * refetched while cached. Disabled until there is a document id. */
+export function useDocumentPage(caseId: string, docId: number | undefined, page: number | null) {
+  return useQuery({
+    queryKey: caseKeys.documentPage(caseId, docId ?? 0, page),
+    enabled: docId != null,
+    staleTime: Infinity,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/cases/{case_id}/documents/{doc_id}/text", {
+          params: {
+            path: { case_id: caseId, doc_id: docId! },
+            query: page == null ? {} : { page },
+          },
+          signal,
+        })
+      ),
   })
 }
 

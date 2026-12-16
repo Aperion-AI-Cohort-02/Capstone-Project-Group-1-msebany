@@ -17,6 +17,7 @@ const FORWARD_RESPONSE_HEADERS = [
   "content-type",
   "retry-after",
   "x-accel-buffering",
+  "x-content-type-options", // nosniff on documents: the browser never guesses another type
 ] as const
 
 /** Path segments the proxy never forwards (their own route handlers, or path tricks). */

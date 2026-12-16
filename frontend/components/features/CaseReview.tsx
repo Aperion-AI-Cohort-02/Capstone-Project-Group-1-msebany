@@ -5,7 +5,6 @@ import {
   CircleCheckIcon,
   CircleDashedIcon,
   ExternalLinkIcon,
-  FileTextIcon,
   InfoIcon,
   RouteIcon,
 } from "lucide-react"
@@ -14,6 +13,7 @@ import { useState } from "react"
 
 import { CaseRunProgress } from "@/components/features/CaseRunProgress"
 import { CriteriaChecklist } from "@/components/features/CriteriaChecklist"
+import { EvidenceViewer } from "@/components/features/EvidenceViewer"
 import { MissingDocuments } from "@/components/features/MissingDocuments"
 import { PageHeader } from "@/components/features/PageHeader"
 import { RiskCard } from "@/components/features/RiskCard"
@@ -21,12 +21,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useCase } from "@/hooks/use-cases"
 import type { CaseDetail } from "@/lib/api/client"
-import {
-  citationSpoken,
-  ROUTE_LABELS,
-  type DocumentInfo,
-  type SourceRef,
-} from "@/lib/review-labels"
+import { ROUTE_LABELS, type SourceRef } from "@/lib/review-labels"
 
 export const DISCLAIMER =
   "Administrative support only. This tool prepares a packet for your review; it does not make a medical decision and sends nothing to a payer."
@@ -115,7 +110,7 @@ function Review({ detail }: { detail: CaseDetail }) {
           <MissingDocuments missing={readiness.missing_documents} conflictCount={conflictCount} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
-          <SourcePanel cite={cite} documents={detail.documents} />
+          <EvidenceViewer caseId={detail.case_id} cite={cite} documents={detail.documents} />
           <RiskCard risk={readiness.risk} />
         </div>
       </div>
@@ -141,41 +136,6 @@ function ReviewMeta({ detail }: { detail: CaseDetail }) {
         </span>
       </span>
     </span>
-  )
-}
-
-/**
- * The cited line, from the citation's stored quote. A placeholder for the evidence viewer
- * (P-34), which opens the document at that page. Document text is untrusted: plain text only.
- */
-function SourcePanel({ cite, documents }: { cite: SourceRef | null; documents: DocumentInfo[] }) {
-  return (
-    <section aria-labelledby="source-heading" className="rounded-lg border bg-card p-4 sm:p-6">
-      <h2 id="source-heading" className="text-base font-semibold">
-        Source
-      </h2>
-      <div aria-live="polite" className="mt-3 text-sm">
-        {cite ? (
-          <figure className="flex flex-col gap-2">
-            <figcaption className="flex items-center gap-2 font-medium">
-              <FileTextIcon aria-hidden className="size-4 text-muted-foreground" />
-              {citationSpoken(cite, documents)}
-            </figcaption>
-            {cite.quote ? (
-              <blockquote className="border-l-2 border-primary pl-3 whitespace-pre-wrap">
-                {cite.quote}
-              </blockquote>
-            ) : (
-              <p className="text-muted-foreground">No quote was stored for this line.</p>
-            )}
-          </figure>
-        ) : (
-          <p className="text-muted-foreground">
-            Choose a citation next to a criterion to see the line it comes from.
-          </p>
-        )}
-      </div>
-    </section>
   )
 }
 

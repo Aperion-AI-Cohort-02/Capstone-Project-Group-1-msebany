@@ -71,7 +71,9 @@
   only at the approval gate (else 409), takes the same lock, answers with
   agents/reviewer.answer_reviewer (every sentence cites [F#] or [C#.#]; rules answer without
   a key) and logs both messages in reviewer_chat and the chat table. /packet.pdf 501 until
-  P-35. Tests: tests/api/support.py make_api (rules only, memory saver, case_001 oracle
+  P-35. GET .../documents/{doc_id}/text?page=N (evidence viewer): the numbered lines intake
+  cites (intake.tool.read_numbered), read once per document and cached in the document_text
+  table (service/documents.py); DOCX has no pages (omit page). Tests: tests/api/support.py make_api (rules only, memory saver, case_001 oracle
   facts), httpx.AsyncClient driven by asyncio.run.
 - Uploads (service/uploads.py, POST /cases): type by magic bytes only (PDF, DOCX, PNG, JPEG),
   <= 10 MB, 1-10 files, fetched only from *.blob.vercel-storage.com, all checked before any is

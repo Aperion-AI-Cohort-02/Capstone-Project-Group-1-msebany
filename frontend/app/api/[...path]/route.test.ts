@@ -103,6 +103,24 @@ describe("/api proxy", () => {
     expect((await res.json()).error.code).toBe("case_not_found")
   })
 
+  it("keeps a document's type, disposition and nosniff headers", async () => {
+    fetchMock.mockResolvedValue(
+      new Response("%PDF-1.7", {
+        headers: {
+          "content-type": "application/pdf",
+          "content-disposition": 'inline; filename="d1.pdf"',
+          "x-content-type-options": "nosniff",
+          "cache-control": "private, no-store",
+        },
+      })
+    )
+    const res = await GET(req("/api/cases/x/documents/1"), ctx(["cases", "x", "documents", "1"]))
+    expect(res.headers.get("content-type")).toBe("application/pdf")
+    expect(res.headers.get("content-disposition")).toBe('inline; filename="d1.pdf"')
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff")
+    expect(res.headers.get("cache-control")).toBe("private, no-store")
+  })
+
   it("streams Server-Sent Events without waiting for the end", async () => {
     const encoder = new TextEncoder()
     let push!: ReadableStreamDefaultController<Uint8Array>
