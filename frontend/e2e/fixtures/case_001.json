@@ -80,10 +80,7 @@
             "quote": "Coverage through: 12/31/2026"
           }
         ],
-        "policy_clauses": [
-          "C1.1",
-          "C1.2"
-        ],
+        "policy_clauses": ["C1.1", "C1.2"],
         "conflicts": []
       },
       {
@@ -140,12 +137,7 @@
             "quote": "Date of order: 11/24/2026"
           }
         ],
-        "policy_clauses": [
-          "C2.1",
-          "C2.2",
-          "C2.3",
-          "C2.4"
-        ],
+        "policy_clauses": ["C2.1", "C2.2", "C2.3", "C2.4"],
         "conflicts": []
       },
       {
@@ -172,10 +164,7 @@
             "quote": "Date of visit: 11/24/2026"
           }
         ],
-        "policy_clauses": [
-          "C3.1",
-          "C3.3"
-        ],
+        "policy_clauses": ["C3.1", "C3.3"],
         "conflicts": []
       },
       {
@@ -244,12 +233,7 @@
             "quote": "Patient attended 12 of 12 scheduled visits. Modest improvement in mobility; radicular pain"
           }
         ],
-        "policy_clauses": [
-          "C4.1",
-          "C4.2",
-          "C4.3",
-          "C4.5"
-        ],
+        "policy_clauses": ["C4.1", "C4.2", "C4.3", "C4.5"],
         "conflicts": []
       },
       {
@@ -264,9 +248,7 @@
             "quote": "Red flags: none identified."
           }
         ],
-        "policy_clauses": [
-          "C5.1"
-        ],
+        "policy_clauses": ["C5.1"],
         "conflicts": []
       },
       {
@@ -293,9 +275,7 @@
             "quote": "Surgery: not planned at this time."
           }
         ],
-        "policy_clauses": [
-          "C6.1"
-        ],
+        "policy_clauses": ["C6.1"],
         "conflicts": []
       },
       {
@@ -303,10 +283,7 @@
         "status": "met",
         "rationale": "All required documents are present.",
         "evidence": [],
-        "policy_clauses": [
-          "C7.1",
-          "C7.2"
-        ],
+        "policy_clauses": ["C7.1", "C7.2"],
         "conflicts": []
       }
     ],
