@@ -5,7 +5,8 @@ would call the same methods. It holds one compiled graph whose checkpoints are i
 file, so a run paused for approval survives a restart of the screen.
 
 One run per case: preparing a case again replaces its previous run (the LangGraph thread
-id is the case id). Only an approved decision writes anything under output_dir.
+id is the case id). Only an approved decision writes anything, through the Storage given
+(default: LocalStorage under output_dir).
 
 The graph orchestration itself (start, resume, ask, status) is in service/runs.py, shared
 with the CLI and the API. Checkpoints default to Settings.cache_dir.
@@ -36,6 +37,8 @@ from priorauth.service.runs import (
     resume,
     thread_config,
 )
+from priorauth.storage import LocalStorage, Storage
+from priorauth.storage.base import packet_prefix
 
 DEFAULT_CASES_DIR = Path("data/cases")
 CHECKPOINTS_FILE = "review_checkpoints.sqlite"  # under Settings.cache_dir
@@ -53,7 +56,7 @@ class CaseInfo:
 class CaseView:
     state: CaseState
     waiting: bool  # paused at the approval gate
-    saved_to: Path | None  # set only after an approved decision
+    saved_to: Path | None  # set only after an approved decision (a blob prefix for Blob)
 
 
 def list_cases(cases_dir: Path = DEFAULT_CASES_DIR) -> list[CaseInfo]:
@@ -79,9 +82,12 @@ class ReviewService:
         intake_fn: IntakeFn | None = None,
         use_gemini: bool | Literal["auto"] = "auto",
         client=None,
+        storage: Storage | None = None,
+        db=None,
     ):
         self.cases_dir = cases_dir
         self.output_dir = output_dir
+        self.storage = storage if storage is not None else LocalStorage(runs_dir=output_dir)
         self.client = client
         # What build_graph decides for "auto"; read-only, for the screen to show.
         self.gemini_enabled = (
@@ -96,6 +102,8 @@ class ReviewService:
             checkpointer=self.checkpointer,
             use_gemini=use_gemini,
             client=client,
+            storage=self.storage,
+            db=db,
         )
         self._cases = {c.case_id: c for c in list_cases(cases_dir)}
 
@@ -115,13 +123,19 @@ class ReviewService:
     def _view(self, case_id: str) -> CaseView:
         config = self._config(case_id)
         state = current_state(self.graph, config)
-        saved = self.output_dir / case_id
         approved = state.approval.decision is ApprovalDecision.APPROVED
         return CaseView(
             state=state,
             waiting=is_waiting_for_approval(self.graph, config),
-            saved_to=saved if approved and saved.exists() else None,
+            saved_to=self._saved_to(case_id) if approved else None,
         )
+
+    def _saved_to(self, case_id: str) -> Path | None:
+        if isinstance(self.storage, LocalStorage):
+            folder = self.storage.packet_dir(case_id)
+            return folder if folder.exists() else None
+        found = self.storage.get_packet_file(case_id, "approval.json") is not None
+        return Path(packet_prefix(case_id)) if found else None
 
     def prepare(self, case_id: str, as_of: date | None = None) -> CaseView:
         """Run the case from the start until the approval gate (or an early finish)."""

@@ -1,0 +1,288 @@
+"""Run metadata in a SQL database: cases, documents, steps, packets, approvals, chat.
+
+Why: files (documents, packet files) live in Storage, but the API needs to list cases,
+show a run's steps and its decision without reading blobs, and Vercel keeps no local disk.
+SQLAlchemy Core (no ORM) keeps it small and lets the same code run on Postgres in
+production (DATABASE_URL, psycopg driver) and on in-memory SQLite in offline tests.
+
+Only an approved packet gets a packets row, and only the graph's save_packet node writes
+it, right after Storage.save_packet_files. Free text (letters, chat) is stored here as it is
+in Storage; none of it is ever logged.
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Any
+
+from pydantic import SecretStr
+from sqlalchemy import (
+    JSON,
+    Column,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    Text,
+    UniqueConstraint,
+    create_engine,
+    func,
+    insert,
+    select,
+    update,
+)
+from sqlalchemy.engine import Connection, Engine
+from sqlalchemy.pool import StaticPool
+
+from priorauth.config import Settings, get_settings
+from priorauth.schemas import Approval, Packet, Readiness, ReviewerMessage
+from priorauth.storage.base import safe_part
+
+metadata = MetaData()
+
+
+def _case_fk() -> Column:
+    return Column("case_id", String(64), ForeignKey("cases.case_id"), nullable=False, index=True)
+
+
+cases = Table(
+    "cases",
+    metadata,
+    Column("case_id", String(64), primary_key=True),
+    Column("as_of", Date, nullable=True),
+    Column("status", String(32), nullable=False, default="new"),
+    Column("created_at", DateTime, nullable=False, default=datetime.now),
+    Column("updated_at", DateTime, nullable=False, default=datetime.now),
+)
+documents = Table(
+    "documents",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    _case_fk(),
+    Column("name", String(255), nullable=False),
+    Column("storage_key", Text, nullable=False),
+    Column("content_type", String(128), nullable=True),
+    Column("size", Integer, nullable=False),
+    Column("uploaded_at", DateTime, nullable=False, default=datetime.now),
+    UniqueConstraint("case_id", "name", name="uq_documents_case_name"),
+)
+steps = Table(
+    "steps",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    _case_fk(),
+    Column("seq", Integer, nullable=False),
+    Column("step", String(64), nullable=False),
+    Column("created_at", DateTime, nullable=False, default=datetime.now),
+)
+packets = Table(
+    "packets",
+    metadata,
+    Column("case_id", String(64), ForeignKey("cases.case_id"), primary_key=True),
+    Column("route", String(32), nullable=False),
+    Column("packet", JSON, nullable=False),
+    Column("readiness", JSON, nullable=False),
+    Column("location", Text, nullable=False),
+    Column("saved_at", DateTime, nullable=False, default=datetime.now),
+)
+approvals = Table(
+    "approvals",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    _case_fk(),
+    Column("decision", String(32), nullable=False),
+    Column("reviewer", String(255), nullable=True),
+    Column("note", Text, nullable=True),
+    Column("decided_at", DateTime, nullable=True),
+)
+chat = Table(
+    "chat",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    _case_fk(),
+    Column("role", String(32), nullable=False),
+    Column("content", Text, nullable=False),
+    Column("citations", JSON, nullable=False),
+    Column("created_at", DateTime, nullable=False, default=datetime.now),
+)
+
+
+def engine_url(url: str) -> str:
+    """Hosted Postgres gives postgres:// or postgresql://; SQLAlchemy needs the driver."""
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix) :]
+    return url
+
+
+def _make_engine(url: str) -> Engine:
+    url = engine_url(url)
+    if url in ("sqlite://", "sqlite:///:memory:"):  # one shared in-memory database (tests)
+        return create_engine(url, poolclass=StaticPool, connect_args={"check_same_thread": False})
+    return create_engine(url, pool_pre_ping=True)
+
+
+def _rows(conn: Connection, query) -> list[dict[str, Any]]:
+    return [dict(r._mapping) for r in conn.execute(query)]
+
+
+class Database:
+    def __init__(self, url: str | SecretStr, *, engine: Engine | None = None):
+        raw = url.get_secret_value() if isinstance(url, SecretStr) else url
+        self.engine = engine or _make_engine(raw)
+
+    def create_all(self) -> None:
+        metadata.create_all(self.engine)
+
+    # --- writes ------------------------------------------------------------------------
+
+    def _ensure_case(self, conn: Connection, case_id: str) -> None:
+        safe_part(case_id, "case id")
+        if conn.execute(select(cases.c.case_id).where(cases.c.case_id == case_id)).first():
+            return
+        conn.execute(insert(cases).values(case_id=case_id))
+
+    def upsert_case(self, case_id: str, *, as_of: date | None = None, status: str | None = None):
+        with self.engine.begin() as conn:
+            self._ensure_case(conn, case_id)
+            values: dict[str, Any] = {"updated_at": datetime.now()}
+            if as_of is not None:
+                values["as_of"] = as_of
+            if status is not None:
+                values["status"] = status
+            conn.execute(update(cases).where(cases.c.case_id == case_id).values(**values))
+
+    def add_document(
+        self,
+        case_id: str,
+        name: str,
+        storage_key: str,
+        size: int,
+        content_type: str | None = None,
+    ) -> None:
+        """Record an uploaded document; uploading the same name again replaces the row."""
+        safe_part(name)
+        values = {"storage_key": storage_key, "size": size, "content_type": content_type}
+        with self.engine.begin() as conn:
+            self._ensure_case(conn, case_id)
+            where = (documents.c.case_id == case_id) & (documents.c.name == name)
+            if conn.execute(select(documents.c.id).where(where)).first():
+                conn.execute(
+                    update(documents).where(where).values(**values, uploaded_at=datetime.now())
+                )
+            else:
+                conn.execute(insert(documents).values(case_id=case_id, name=name, **values))
+
+    def add_step(self, case_id: str, step: str) -> int:
+        """Append a step to the case's run; returns its 1-based sequence number."""
+        with self.engine.begin() as conn:
+            self._ensure_case(conn, case_id)
+            last = conn.execute(
+                select(func.max(steps.c.seq)).where(steps.c.case_id == case_id)
+            ).scalar()
+            seq = (last or 0) + 1
+            conn.execute(insert(steps).values(case_id=case_id, seq=seq, step=step))
+            return seq
+
+    def clear_steps(self, case_id: str) -> None:
+        """A case prepared again starts a new run: forget the old run's steps."""
+        with self.engine.begin() as conn:
+            conn.execute(steps.delete().where(steps.c.case_id == case_id))
+
+    def save_packet_record(
+        self, case_id: str, packet: Packet, readiness: Readiness, location: str
+    ) -> None:
+        """The approved packet's metadata. Called only by the graph's save_packet node."""
+        values = {
+            "route": packet.route.value,
+            "packet": packet.model_dump(mode="json"),
+            "readiness": readiness.model_dump(mode="json"),
+            "location": location,
+            "saved_at": datetime.now(),
+        }
+        with self.engine.begin() as conn:
+            self._ensure_case(conn, case_id)
+            if conn.execute(select(packets.c.case_id).where(packets.c.case_id == case_id)).first():
+                conn.execute(update(packets).where(packets.c.case_id == case_id).values(**values))
+            else:
+                conn.execute(insert(packets).values(case_id=case_id, **values))
+            conn.execute(
+                update(cases)
+                .where(cases.c.case_id == case_id)
+                .values(status="saved", updated_at=datetime.now())
+            )
+
+    def add_approval(self, case_id: str, approval: Approval) -> None:
+        with self.engine.begin() as conn:
+            self._ensure_case(conn, case_id)
+            conn.execute(
+                insert(approvals).values(
+                    case_id=case_id,
+                    decision=approval.decision.value,
+                    reviewer=approval.reviewer,
+                    note=approval.note,
+                    decided_at=approval.decided_at,
+                )
+            )
+
+    def add_chat(self, case_id: str, message: ReviewerMessage) -> None:
+        with self.engine.begin() as conn:
+            self._ensure_case(conn, case_id)
+            conn.execute(
+                insert(chat).values(
+                    case_id=case_id,
+                    role=message.role,
+                    content=message.content,
+                    citations=list(message.citations),
+                    created_at=message.at,
+                )
+            )
+
+    # --- reads -------------------------------------------------------------------------
+
+    def get_case(self, case_id: str) -> dict[str, Any] | None:
+        with self.engine.connect() as conn:
+            rows = _rows(conn, select(cases).where(cases.c.case_id == case_id))
+        return rows[0] if rows else None
+
+    def list_cases(self) -> list[dict[str, Any]]:
+        with self.engine.connect() as conn:
+            return _rows(conn, select(cases).order_by(cases.c.case_id))
+
+    def list_documents(self, case_id: str) -> list[dict[str, Any]]:
+        with self.engine.connect() as conn:
+            q = select(documents).where(documents.c.case_id == case_id)
+            return _rows(conn, q.order_by(documents.c.name))
+
+    def list_steps(self, case_id: str) -> list[dict[str, Any]]:
+        with self.engine.connect() as conn:
+            return _rows(
+                conn, select(steps).where(steps.c.case_id == case_id).order_by(steps.c.seq)
+            )
+
+    def get_packet(self, case_id: str) -> dict[str, Any] | None:
+        with self.engine.connect() as conn:
+            rows = _rows(conn, select(packets).where(packets.c.case_id == case_id))
+        return rows[0] if rows else None
+
+    def list_approvals(self, case_id: str) -> list[dict[str, Any]]:
+        with self.engine.connect() as conn:
+            q = select(approvals).where(approvals.c.case_id == case_id)
+            return _rows(conn, q.order_by(approvals.c.id))
+
+    def list_chat(self, case_id: str) -> list[dict[str, Any]]:
+        with self.engine.connect() as conn:
+            return _rows(conn, select(chat).where(chat.c.case_id == case_id).order_by(chat.c.id))
+
+
+def get_database(settings: Settings | None = None) -> Database | None:
+    """The metadata database from DATABASE_URL, or None when it is unset (local dev, CLI)."""
+    s = settings or get_settings()
+    if s.database_url is None or not s.database_url.get_secret_value():
+        return None
+    db = Database(s.database_url)
+    db.create_all()  # idempotent; the schema is small enough to need no migrations yet
+    return db

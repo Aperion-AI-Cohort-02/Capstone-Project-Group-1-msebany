@@ -10,6 +10,8 @@ decides medical necessity, never submits anything to a payer. All data is synthe
 - src/priorauth/service/runs.py  start/continue (async step events), resume_with_decision, status;
   used by the CLI (run.py), ReviewService (service/__init__.py) and the coming API
 - src/priorauth/config.py  Settings (pydantic-settings): env, DATABASE_URL, cache_dir, models, ...
+- src/priorauth/storage/  documents + approved packets (local folders or Vercel Blob,
+  PRIORAUTH_STORAGE=auto|local|blob) and run metadata in SQL (db.py, DATABASE_URL)
 - frontend/  planned Next.js + TypeScript + Tailwind + shadcn/ui app — see frontend/CLAUDE.md
 - data/cases/  40 synthetic cases (15 dev / 25 test). NEVER read gold.json in product code.
 - data/policy/  CRHP-RAD-014 clauses C1.1–C7.3

@@ -14,6 +14,7 @@ NAMES = [
     "PRIORAUTH_ENV",
     "DATABASE_URL",
     "BLOB_READ_WRITE_TOKEN",
+    "PRIORAUTH_STORAGE",
     "BACKEND_API_KEY",
     "ALLOWED_ORIGINS",
     "LANGSMITH_PROJECT",
@@ -54,6 +55,7 @@ def test_defaults_without_env_file(monkeypatch):
     assert s.cache_dir == Path(".cache")
     assert s.gemini_model == "gemini-3.8-flash"
     assert s.token_budget == 200_000
+    assert s.storage == "auto"
 
 
 def test_reads_env_file_without_loading_it_into_os_environ(tmp_path):
@@ -232,3 +234,16 @@ def test_intake_model_and_tesseract_from_env_file_and_environment(tmp_path, monk
     s = Settings(_env_file=env_file)
     assert s.gemini_intake_model == "m-env"
     assert s.tesseract_cmd == Path("C:/tools/tesseract.exe")
+
+
+def test_storage_choice_from_env(monkeypatch):
+    monkeypatch.setenv("PRIORAUTH_STORAGE", "blob")
+    assert Settings(_env_file=None).storage == "blob"
+
+
+def test_unknown_storage_is_rejected(monkeypatch):
+    from pydantic import ValidationError
+
+    monkeypatch.setenv("PRIORAUTH_STORAGE", "s3")
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)
