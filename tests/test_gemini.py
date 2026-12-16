@@ -134,3 +134,87 @@ def test_offline_switch_hides_the_key(no_key, monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "k")
     monkeypatch.setenv(gemini.OFFLINE_ENV, "1")
     assert api_key() is None and available() is False
+
+
+# --- Tracing: prompts masked, answers and tokens visible, embeddings as counts -------------
+
+DOC = "Member ID: CRH015427321\nDOB: 1961-04-02\nLow back pain for 8 weeks"
+
+
+def _recording_langsmith_client():
+    """A LangSmith client that records what would be sent instead of sending it."""
+    from langsmith import Client
+
+    class Recording(Client):
+        def __init__(self):
+            super().__init__(api_key="test", api_url="http://127.0.0.1:9", auto_batch_tracing=False)
+            self.sent: list[dict] = []
+
+        def create_run(self, **kw):
+            self.sent.append(kw)
+
+        def update_run(self, run_id, **kw):
+            self.sent.append({"id": run_id, **kw})
+
+        def runs(self, name: str) -> list[dict]:
+            """Each run called name, its create and update payloads merged."""
+            ids = {str(kw.get("id")) for kw in self.sent if kw.get("name") == name}
+            merged: dict[str, dict] = {}
+            for kw in self.sent:
+                if str(kw.get("id")) in ids:
+                    merged.setdefault(str(kw["id"]), {}).update({k: v for k, v in kw.items() if v})
+            return list(merged.values())
+
+    return Recording()
+
+
+def _traced_inside_a_langchain_run(fn):
+    """Run fn inside a LangChain runnable traced by a recording client, the way a graph
+    node runs, so the Gemini run is a child sent with the tracer's client."""
+    pytest.importorskip("langsmith")
+    from langchain_core.runnables import RunnableLambda
+    from langchain_core.tracers import LangChainTracer
+    from langsmith import tracing_context
+
+    rec = _recording_langsmith_client()
+    with tracing_context(enabled=True):
+        tracer = LangChainTracer(client=rec)
+        RunnableLambda(lambda _: fn()).invoke(None, config={"callbacks": [tracer]})
+    return rec
+
+
+def test_traced_generate_content_masks_the_prompt_inside_a_graph_node():
+    fake = FakeGemini(['{"x": 3}'])
+    rec = _traced_inside_a_langchain_run(lambda: generate_json(DOC, Answer, "sys", client=fake))
+
+    assert fake.calls[0]["contents"] == DOC  # Gemini itself gets the real prompt
+    (run,) = rec.runs("gemini.generate_content")
+    assert run["run_type"] == "llm"
+    sent = repr(rec.sent)
+    assert "CRH015427321" not in sent and "Low back pain" not in sent
+    assert run["inputs"]["messages"] == [
+        {"role": "system", "content": "sys"},
+        {"role": "user", "content": f"[{len(DOC)} characters hidden]"},
+    ]
+    assert run["outputs"]["content"] == '{"x": 3}'  # the answer stays visible
+    assert run["outputs"]["usage_metadata"] == {
+        "input_tokens": 100,
+        "output_tokens": 20,
+        "total_tokens": 120,
+    }
+    assert run["extra"]["metadata"]["ls_model_name"] == "gemini-3.8-flash"
+
+
+def test_traced_embed_sends_only_model_and_counts():
+    fake = FakeGemini(vectors=lambda t: [1.0, 2.0, 3.0])
+    rec = _traced_inside_a_langchain_run(lambda: embed(["policy text a", "b"], client=fake))
+
+    (run,) = rec.runs("gemini.embed")
+    assert run["run_type"] == "embedding"
+    assert run["inputs"] == {"model": "gemini-embedding-001", "texts": 2}
+    assert run["outputs"] == {"vectors": 2, "dimensions": 3}
+
+
+def test_generate_trace_inputs_hide_unexpected_prompt_shapes():
+    shown = gemini._generate_trace_inputs({"prompt": [DOC], "model": "m", "config": None})
+    assert "CRH015427321" not in repr(shown)
