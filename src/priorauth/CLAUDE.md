@@ -22,7 +22,15 @@
   tracing.flush_traces() at the end of requests.
 - Layers: api/ (HTTP only) -> service/ (runs.py: runs, events; __init__: ReviewService)
   -> agents/, intake/, policy/, rules/, risk/. run.py (CLI) is a thin layer over service/runs.py.
-  No business logic in api/ or ui/. Storage only through priorauth.storage (once it exists).
+  No business logic in api/ or ui/. Storage only through priorauth.storage:
+  Storage protocol (base.py), LocalStorage (runs/<case>/, data/cases/<case>/documents/),
+  BlobStorage (Vercel Blob over httpx; endpoints copied from the official SDK source, see
+  blob.py), get_storage() picks one from Settings.storage (auto = blob when
+  BLOB_READ_WRITE_TOKEN is set). Entry points call get_storage()/open_database(); library
+  code and tests pass a Storage explicitly (build_graph's default is LocalStorage(output_dir)).
+  Run metadata (cases, documents, steps, packets, approvals, chat) is in storage/db.py,
+  SQLAlchemy Core: Postgres in production, sqlite:// in tests. Only save_packet writes
+  packet files and packet/approval rows, after an approved decision.
 - The filesystem is read-only in production except /tmp. Caches go to Settings.cache_dir.
 - Tests: pytest, tests/fakes.py FakeGemini for LLM behaviour, tmp_path for files,
   pytest.importorskip for optional extras. New API tests go in tests/api/.

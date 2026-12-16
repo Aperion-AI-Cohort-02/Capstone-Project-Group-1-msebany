@@ -108,3 +108,30 @@ def test_ask_logs_chat_and_keeps_waiting(make):
 def test_unknown_case_id_rejected(make):
     with pytest.raises(ValueError):
         make().prepare("../etc")
+
+
+def test_service_saves_through_a_given_storage(make, tmp_path):
+    """A non-local storage (Vercel Blob in production): the packet goes there, not to disk."""
+    httpx = pytest.importorskip("httpx")
+    from storage.test_blob import TOKEN, FakeBlobApi
+
+    from priorauth.storage.blob import BlobStorage
+
+    api = FakeBlobApi()
+    store = BlobStorage(TOKEN, client=httpx.Client(transport=httpx.MockTransport(api)))
+    svc = make(storage=store)
+    svc.prepare("case_001")
+    assert svc.load("case_001").saved_to is None and api.blobs == {}
+    view = svc.decide("case_001", ApprovalDecision.REJECTED, "Pat Reviewer")
+    assert view.saved_to is None and api.blobs == {}
+
+    svc.prepare("case_001")
+    view = svc.decide("case_001", ApprovalDecision.APPROVED, "Pat Reviewer")
+    assert str(view.saved_to) in ("runs/case_001", "runs\\case_001")
+    assert sorted(api.blobs) == [
+        "runs/case_001/approval.json",
+        "runs/case_001/letter.txt",
+        "runs/case_001/packet.json",
+        "runs/case_001/readiness.json",
+    ]
+    assert not (tmp_path / "runs").exists()

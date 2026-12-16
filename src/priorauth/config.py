@@ -21,7 +21,7 @@ from __future__ import annotations
 import os
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from dotenv import dotenv_values
 from pydantic import AliasChoices, Field, SecretStr, field_validator
@@ -64,6 +64,9 @@ class Settings(BaseSettings):
     env: str = Field("local", validation_alias="PRIORAUTH_ENV")
     database_url: SecretStr | None = Field(None, validation_alias="DATABASE_URL")
     blob_read_write_token: SecretStr | None = Field(None, validation_alias="BLOB_READ_WRITE_TOKEN")
+    # Where documents and approved packets live (priorauth.storage.get_storage):
+    # auto = Vercel Blob when BLOB_READ_WRITE_TOKEN is set, else local folders.
+    storage: Literal["auto", "local", "blob"] = Field("auto", validation_alias="PRIORAUTH_STORAGE")
     backend_api_key: SecretStr | None = Field(None, validation_alias="BACKEND_API_KEY")
     # Comma-separated in the environment: ALLOWED_ORIGINS=https://a.app,http://localhost:3000
     allowed_origins: Annotated[list[str], NoDecode] = Field(

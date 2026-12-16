@@ -18,6 +18,8 @@ Safety by construction:
     run time (measured outside the state, per thread; time paused for approval not counted).
     The guards are checked only by the coordinator, so they never block save_packet after
     the reviewer approved.
+  * save_packet is the only node that writes: the packet files through priorauth.storage
+    (local folders or Vercel Blob) and, if a Database is given, its metadata rows.
 
 The coordinator is the Gemini coordinator (agents/coordinator.py), limited to valid steps and
 falling back to the fixed rule router, which is also the baseline and the no-key path.
@@ -30,7 +32,7 @@ import time
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.memory import InMemorySaver
@@ -56,6 +58,10 @@ from priorauth.schemas import (
     Fact,
     NextStep,
 )
+from priorauth.storage import LocalStorage, Storage
+
+if TYPE_CHECKING:  # storage.db needs sqlalchemy; only callers that pass a Database have it
+    from priorauth.storage.db import Database
 
 IntakeFn = Callable[[str], tuple[list[CaseDocument], list[Fact]]]
 DEFAULT_OUTPUT_DIR = Path("runs")
@@ -141,6 +147,8 @@ def build_graph(
     checkpointer=None,
     use_gemini: bool | Literal["auto"] = "auto",
     client=None,
+    storage: Storage | None = None,
+    db: Database | None = None,
 ):
     """The compiled workflow.
 
@@ -148,11 +156,16 @@ def build_graph(
     False = rules only (the baseline); "auto" = Gemini when a client is given or a key is
     available, else rules (one warning). intake_fn=None means the real intake tool; a custom
     intake_fn returns (documents, facts).
+
+    storage: where an approved packet is saved; None = LocalStorage(runs_dir=output_dir),
+    chosen explicitly so a blob token in .env never redirects a test run. Entry points pass
+    priorauth.storage.get_storage(). db: optional run metadata (priorauth.storage.db).
     """
     use = (client is not None or available()) if use_gemini == "auto" else bool(use_gemini)
     if not use and use_gemini == "auto":
         warn_no_key("coordinator")
     clock = _RunClock()
+    store: Storage = storage if storage is not None else LocalStorage(runs_dir=output_dir)
 
     def coordinator(s: CaseState, config: RunnableConfig) -> dict:
         thread = _thread(config)
@@ -237,14 +250,18 @@ def build_graph(
     def save_packet(s: CaseState) -> dict:
         if s.approval.decision is not ApprovalDecision.APPROVED:  # defence in depth
             raise RuntimeError("refusing to save a packet that is not approved")
-        out = output_dir / s.case_id
-        out.mkdir(parents=True, exist_ok=True)
-        (out / "letter.txt").write_text(s.packet.letter_text, encoding="utf-8")
-        (out / "packet.json").write_text(s.packet.model_dump_json(indent=2), encoding="utf-8")
-        (out / "readiness.json").write_text(s.readiness.model_dump_json(indent=2), encoding="utf-8")
-        (out / "approval.json").write_text(
-            json.dumps(s.approval.model_dump(mode="json"), indent=2), encoding="utf-8"
+        files = {
+            "letter.txt": s.packet.letter_text,
+            "packet.json": s.packet.model_dump_json(indent=2),
+            "readiness.json": s.readiness.model_dump_json(indent=2),
+            "approval.json": json.dumps(s.approval.model_dump(mode="json"), indent=2),
+        }
+        location = store.save_packet_files(
+            s.case_id, {name: text.encode("utf-8") for name, text in files.items()}
         )
+        if db is not None:
+            db.save_packet_record(s.case_id, s.packet, s.readiness, location)
+            db.add_approval(s.case_id, s.approval)
         return {}
 
     def finish(s: CaseState) -> dict:

@@ -3,7 +3,8 @@
     python -m priorauth.run data/cases/case_001 --as-of 2026-12-01
 
 The graph runs until the approval gate, prints the checklist and the letter, then asks
-you (the staff reviewer) to approve. Only an approved packet is saved, under runs/.
+you (the staff reviewer) to approve. Only an approved packet is saved: under runs/ (or
+--out), or to Vercel Blob when Settings choose it (priorauth.storage.get_storage).
 
 This is a thin terminal layer over priorauth.service.runs, which the review screen and the
 API also use. start, resume, ask, current_state and is_waiting_for_approval stay importable
@@ -26,6 +27,7 @@ from priorauth.service.runs import (  # noqa: F401  re-exported for existing cal
     prepare,
     resume,
 )
+from priorauth.storage import get_storage, open_database
 from priorauth.tracing import flush_traces
 
 
@@ -74,7 +76,8 @@ def _main() -> None:
     args = ap.parse_args()
 
     export_langsmith_env()  # LangSmith reads os.environ; only LANGSMITH_* leave .env
-    graph = build_graph(output_dir=args.out)
+    storage = get_storage(runs_dir=args.out)
+    graph = build_graph(output_dir=args.out, storage=storage, db=open_database())
     config, state = start(graph, args.case_dir, args.as_of)
     print_summary(state)
     if not is_waiting_for_approval(graph, config):
@@ -98,7 +101,9 @@ def _main() -> None:
     reviewer = input("Reviewer name: ").strip() or "unknown"
     state = resume(graph, config, decision, reviewer)
     if decision is ApprovalDecision.APPROVED:
-        print(f"\nApproved by {reviewer}. Saved to {args.out / state.case_id}/")
+        where = getattr(storage, "packet_dir", None)
+        place = f"{where(state.case_id)}/" if where else f"storage ({type(storage).__name__})"
+        print(f"\nApproved by {reviewer}. Saved to {place}")
     else:
         print(f"\nDecision: {decision.value}. Nothing saved.")
 
