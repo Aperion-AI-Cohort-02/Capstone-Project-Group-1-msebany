@@ -12,7 +12,8 @@ also sees its previous claims and QA's issues.
 Each claim cites fact IDs (F1, F2, ...) and/or clause IDs (C4.2). Fact IDs are mapped back to
 the facts' SourceRefs and unknown IDs are dropped; clause IDs are kept as given so QA can
 reject unknown ones. A failed call (or an empty letter) returns None and the graph uses the
-template drafter (packet.draft_packet) for that attempt.
+template drafter (packet.draft_packet) for that attempt. The frame around the claims (date,
+greeting, sign-off, closing) is packet.compose_letter, the same as the template's.
 """
 
 from __future__ import annotations
@@ -20,7 +21,11 @@ from __future__ import annotations
 from pydantic import BaseModel
 
 from priorauth.agents.citations import fact_lines, number_facts, resolve
-from priorauth.agents.packet import PAYER, STUDY
+
+# CLOSING and LETTER_HEADERS are re-exported: callers and tests import them from here.
+from priorauth.agents.packet import CLOSING as CLOSING
+from priorauth.agents.packet import LETTER_HEADERS as LETTER_HEADERS
+from priorauth.agents.packet import PAYER_ROUTES, STUDY, compose_letter
 from priorauth.gemini import Usage, generate_json
 from priorauth.schemas import POLICY_ID, CaseState, LetterClaim, Packet, Route
 
@@ -34,18 +39,6 @@ class DraftClaim(BaseModel):
 class Draft(BaseModel):
     claims: list[DraftClaim]
 
-
-LETTER_HEADERS: dict[Route, str] = {
-    Route.STANDARD: f"To: {PAYER}",
-    Route.EXPEDITED: f"To: {PAYER}",
-    Route.REQUEST_DOCUMENTS: "To: Ordering provider's office",
-    Route.NOT_ELIGIBLE: (
-        f"Internal note for staff: this request does not meet {POLICY_ID} and "
-        "should not be sent as is."
-    ),
-}
-CLOSING = "Prepared for staff review. Not submitted."
-_CLOSED_ROUTES = (Route.STANDARD, Route.EXPEDITED)
 
 _PURPOSE: dict[Route, str] = {
     Route.STANDARD: "a prior-authorization request letter to the payer, standard review",
@@ -73,8 +66,8 @@ SYSTEM = (
     "IDs (e.g. F3) whose values it states and/or the policy clause IDs (e.g. C4.2) it relies "
     "on, using only IDs from the lists you are given. Copy names, IDs, codes and numbers "
     "exactly as the facts give them, and write dates as MM/DD/YYYY. Do not state any date, "
-    "code, number or name that is not in the facts. Do not include a greeting, address line, "
-    "signature or closing: those are added for you."
+    "code, number or name that is not in the facts. Do not include a date, greeting, address "
+    "line, signature or closing: those are added for you."
 )
 
 
@@ -156,9 +149,6 @@ def gemini_draft(
                 policy_clauses=[x.strip() for x in c.clauses],
             )
         )
-    body = "\n\n".join(c.text for c in claims)
-    letter = f"{LETTER_HEADERS[r.route]}\n\n{body}\n"
-    if r.route in _CLOSED_ROUTES:
-        letter += f"\n{CLOSING}\n"
-    attachments = [d.file for d in state.documents] if r.route in _CLOSED_ROUTES else []
+    letter = compose_letter(r.route, state.as_of, [c.text for c in claims])
+    attachments = [d.file for d in state.documents] if r.route in PAYER_ROUTES else []
     return Packet(route=r.route, letter_text=letter, claims=claims, attachments=attachments), usage
