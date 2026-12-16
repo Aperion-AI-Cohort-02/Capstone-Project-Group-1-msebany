@@ -10,12 +10,12 @@ anything else is dropped. Intake never fails because of this layer.
 from __future__ import annotations
 
 import logging
-import os
 from dataclasses import dataclass, field
 
 from pydantic import BaseModel
 
 from priorauth import gemini
+from priorauth.config import INTAKE_MODEL_ENV, Settings
 from priorauth.intake.normalize import normalize, value_on_line
 from priorauth.intake.rules import FACTS_BY_TYPE, blocks
 from priorauth.intake.text import DocText
@@ -23,7 +23,7 @@ from priorauth.schemas import DocumentType, Fact, SourceRef
 
 log = logging.getLogger(__name__)
 
-MODEL_ENV = "PRIORAUTH_INTAKE_MODEL"  # intake-only override of the shared Gemini model
+MODEL_ENV = INTAKE_MODEL_ENV  # intake-only override of the shared Gemini model (Settings)
 CONFIDENCE = 0.8
 
 FACT_HELP = {
@@ -116,7 +116,8 @@ def fill_gaps(
         Extraction,
         SYSTEM,
         client=client,
-        model=model or os.environ.get(MODEL_ENV) or None,
+        # Read now, like gemini.py: an override set in the environment or .env is seen at once.
+        model=model or Settings().gemini_intake_model,
     )
     result.input_tokens, result.output_tokens = usage.input_tokens, usage.output_tokens
     if parsed is None:  # request failed, blocked, cut off or not valid JSON (reason logged)

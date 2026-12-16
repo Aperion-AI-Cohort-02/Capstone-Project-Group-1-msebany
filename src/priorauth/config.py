@@ -31,6 +31,8 @@ DEFAULT_MODEL = "gemini-3.8-flash"
 DEFAULT_EMBED_MODEL = "gemini-embedding-001"
 MODEL_ENV = "PRIORAUTH_GEMINI_MODEL"
 EMBED_MODEL_ENV = "PRIORAUTH_GEMINI_EMBED_MODEL"
+INTAKE_MODEL_ENV = "PRIORAUTH_INTAKE_MODEL"  # intake-only override of the Gemini model
+TESSERACT_ENV = "TESSERACT_CMD"
 KEY_NAMES = ("GEMINI_API_KEY", "GOOGLE_API_KEY")  # first one set wins
 OFFLINE_ENV = "PRIORAUTH_OFFLINE"  # any non-empty value: act as if no key exists (tests)
 
@@ -77,6 +79,10 @@ class Settings(BaseSettings):
     offline: bool = Field(False, validation_alias=OFFLINE_ENV)
     gemini_model: str = Field(DEFAULT_MODEL, validation_alias=MODEL_ENV)
     gemini_embed_model: str = Field(DEFAULT_EMBED_MODEL, validation_alias=EMBED_MODEL_ENV)
+    # Unset: intake's gap-filling uses gemini_model like every other Gemini call.
+    gemini_intake_model: str | None = Field(None, validation_alias=INTAKE_MODEL_ENV)
+    # The tesseract executable; unset = look on PATH, then the default Windows folder.
+    tesseract_cmd: Path | None = Field(None, validation_alias=TESSERACT_ENV)
     # Same default as schemas.RunGuards.max_tokens; a new run's guards use this value.
     token_budget: int = Field(200_000, gt=0, validation_alias="PRIORAUTH_TOKEN_BUDGET")
 

@@ -119,7 +119,7 @@ reads the answer key and is now used only by tests). It opens only the files in 
    `agents` extra, which installs `google-genai`). Document text is treated as untrusted
    data; every value Gemini returns must be written on the line it cites, or it is dropped.
    Model: `gemini-3.8-flash` (JSON output, temperature 0), override with
-   `PRIORAUTH_INTAKE_MODEL`.
+   `PRIORAUTH_INTAKE_MODEL` (environment or `.env`).
 
 Score it with `python -m priorauth.evaluation.intake_eval --split dev [--llm]`, which writes
 `reports/intake_dev_<rules|llm>.json`. The test split needs `--i-mean-test`: keep it for the

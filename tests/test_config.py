@@ -20,6 +20,8 @@ NAMES = [
     "PRIORAUTH_CACHE_DIR",
     "PRIORAUTH_GEMINI_MODEL",
     "PRIORAUTH_GEMINI_EMBED_MODEL",
+    "PRIORAUTH_INTAKE_MODEL",
+    "TESSERACT_CMD",
     "PRIORAUTH_TOKEN_BUDGET",
     "GEMINI_API_KEY",
     "GOOGLE_API_KEY",
@@ -207,3 +209,26 @@ def test_gemini_offline_hides_a_key_found_earlier(tmp_path, monkeypatch):
     assert gemini.api_key() == "k"
     monkeypatch.setenv("PRIORAUTH_OFFLINE", "1")
     assert gemini.api_key() is None  # nothing cached from the first lookup
+
+
+# --- Intake settings (read by intake/llm.py and intake/text.py) -----------------------------
+
+
+def test_intake_model_and_tesseract_default_unset():
+    s = Settings(_env_file=None)
+    assert s.gemini_intake_model is None and s.tesseract_cmd is None
+
+
+def test_intake_model_and_tesseract_from_env_file_and_environment(tmp_path, monkeypatch):
+    env_file = write_env(
+        tmp_path, "PRIORAUTH_INTAKE_MODEL=m-dotenv\nTESSERACT_CMD=C:/tools/tesseract.exe\n"
+    )
+    s = Settings(_env_file=env_file)
+    assert s.gemini_intake_model == "m-dotenv"
+    assert s.tesseract_cmd == Path("C:/tools/tesseract.exe")
+    assert "TESSERACT_CMD" not in os.environ  # read, never loaded
+    monkeypatch.setenv("PRIORAUTH_INTAKE_MODEL", "m-env")
+    monkeypatch.setenv("TESSERACT_CMD", "")  # empty counts as unset: .env value stays
+    s = Settings(_env_file=env_file)
+    assert s.gemini_intake_model == "m-env"
+    assert s.tesseract_cmd == Path("C:/tools/tesseract.exe")

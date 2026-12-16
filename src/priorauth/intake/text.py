@@ -17,7 +17,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Literal
 
-from priorauth.config import get_settings
+from priorauth.config import Settings, get_settings
 
 OCR_CACHE_SUBDIR = "ocr"
 # Pins the OCR cache folder when set (tests do); None = Settings.cache_dir / "ocr".
@@ -140,16 +140,14 @@ _tesseract_cmd: str | None = None
 
 
 def _find_tesseract() -> str | None:
-    """TESSERACT_CMD, then PATH, then the default Windows install folder."""
-    import os
+    """TESSERACT_CMD (Settings: environment, then .env), then PATH, then the default Windows
+    install folder. A TESSERACT_CMD that does not exist means no Tesseract."""
     import shutil
 
-    from dotenv import dotenv_values
-
-    # Read only this one setting from .env; never load the rest into the environment.
-    env = os.environ.get("TESSERACT_CMD") or dotenv_values(Path.cwd() / ".env").get("TESSERACT_CMD")
-    if env:
-        return env if Path(env).exists() else None
+    # A fresh Settings: the setting is read now, and .env is never loaded into os.environ.
+    cmd = Settings().tesseract_cmd
+    if cmd is not None:
+        return str(cmd) if cmd.exists() else None
     found = shutil.which("tesseract")
     if found:
         return found
