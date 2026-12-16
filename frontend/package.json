@@ -15,7 +15,8 @@
     "test:e2e": "playwright test",
     "gen:openapi": "uv run --no-sync --project .. python -m priorauth.api.openapi_export --out openapi.json",
     "gen:api": "openapi-typescript openapi.json -o lib/api/schema.d.ts",
-    "gen:api:check": "node scripts/check-api.mjs"
+    "gen:api:check": "node scripts/check-api.mjs",
+    "test:bundle": "node scripts/check-bundle-secrets.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.21",

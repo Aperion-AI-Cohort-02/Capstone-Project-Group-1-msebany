@@ -27,8 +27,18 @@ export const authConfig = {
     }),
   ],
   callbacks: {
-    // Used by proxy.ts: every page but /login needs a session.
-    authorized: ({ auth }) => !!auth?.user,
+    // Used by proxy.ts: every page but /login needs a session. API calls without one get a
+    // 401 JSON error (the client shows it) instead of a redirect to the login page's HTML.
+    authorized: ({ auth, request }) => {
+      if (auth?.user) return true
+      if (request.nextUrl.pathname.startsWith("/api/")) {
+        return Response.json(
+          { error: { code: "not_signed_in", message: "Please sign in again." } },
+          { status: 401 }
+        )
+      }
+      return false
+    },
   },
 } satisfies NextAuthConfig
 
