@@ -20,6 +20,7 @@ from priorauth.intake.normalize import normalize, value_on_line
 from priorauth.intake.rules import FACTS_BY_TYPE, blocks
 from priorauth.intake.text import DocText
 from priorauth.schemas import DocumentType, Fact, SourceRef
+from priorauth.tracing import doc_summary, facts_summary, traceable
 
 log = logging.getLogger(__name__)
 
@@ -104,6 +105,26 @@ def _prompt(doc: DocText, wanted: list[str]) -> str:
     return f"Facts to find:\n{facts}\n\n<document>\n{body}\n</document>"
 
 
+def _trace_in(inputs: dict) -> dict:
+    return {
+        "doc": doc_summary(inputs.get("doc")),
+        "doc_type": inputs.get("doc_type"),
+        "have": len(inputs.get("have") or []),
+        "model": inputs.get("model"),
+    }
+
+
+def _trace_out(result: LLMResult) -> dict:
+    # dropped holds the reasons, which can quote a value: only their number is traced.
+    return {
+        **facts_summary(result.facts),
+        "dropped": len(result.dropped),
+        "input_tokens": result.input_tokens,
+        "output_tokens": result.output_tokens,
+    }
+
+
+@traceable(name="intake.gemini_gap_fill", process_inputs=_trace_in, process_outputs=_trace_out)
 def fill_gaps(
     doc: DocText, doc_type: DocumentType, have: list[Fact], client=None, model: str | None = None
 ) -> LLMResult:

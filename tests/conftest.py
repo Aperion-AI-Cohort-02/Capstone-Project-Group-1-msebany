@@ -38,12 +38,25 @@ class Case:
         return self
 
 
+def _clear_langsmith_env_cache() -> None:
+    """langsmith.utils.get_env_var is lru_cached: forget values read before the env above."""
+    try:
+        from langsmith.utils import get_env_var
+    except ImportError:  # langsmith is an optional extra
+        return
+    get_env_var.cache_clear()
+
+
 @pytest.fixture(autouse=True)
 def offline(monkeypatch):
     """No test may reach the Gemini API, even with a key in .env: "auto" means rules.
     Tests that need Gemini behaviour pass a FakeGemini client explicitly."""
     monkeypatch.setenv("PRIORAUTH_OFFLINE", "1")
-    monkeypatch.setenv("LANGSMITH_TRACING", "false")  # no test sends a trace
+    # No test sends a trace. LangSmith reads *_TRACING_V2 before *_TRACING (LANGSMITH_ before
+    # LANGCHAIN_), so both are set: a stale LANGCHAIN_TRACING_V2=true cannot switch it on.
+    monkeypatch.setenv("LANGSMITH_TRACING", "false")
+    monkeypatch.setenv("LANGSMITH_TRACING_V2", "false")
+    _clear_langsmith_env_cache()
     # build_graph's default checkpointer: each test's runs stay in memory, never in a
     # shared SQLite file or a DATABASE_URL from .env. Tests that need one pass it explicitly.
     monkeypatch.setenv("PRIORAUTH_CHECKPOINTER", "memory")

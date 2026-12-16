@@ -12,6 +12,7 @@ from pathlib import Path
 
 from priorauth.intake.text import DocText
 from priorauth.schemas import DocumentType
+from priorauth.tracing import doc_summary, traceable
 
 MODEL_PATH = Path(__file__).parent / "models" / "doc_type.joblib"
 MIN_PROBABILITY = 0.5
@@ -49,6 +50,11 @@ def _load():
     return joblib.load(MODEL_PATH)
 
 
+@traceable(
+    name="intake.classify_page",
+    process_inputs=lambda i: doc_summary(i.get("doc")),
+    process_outputs=lambda out: {"doc_type": out[0].value, "confidence": round(out[1], 4)},
+)
 def classify(doc: DocText, model=None) -> tuple[DocumentType, float]:
     text = doc.text
     if not text.strip():

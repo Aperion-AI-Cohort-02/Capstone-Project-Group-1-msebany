@@ -19,6 +19,7 @@ from priorauth.intake.normalize import (
 )
 from priorauth.intake.text import DocText, Line
 from priorauth.schemas import DocumentType, Fact, SourceRef
+from priorauth.tracing import doc_summary, facts_summary, traceable
 
 D = DocumentType
 
@@ -228,6 +229,11 @@ def _raw_for(fact: str, rest: str) -> str | None:
     return rest
 
 
+@traceable(
+    name="intake.extract_rules",
+    process_inputs=lambda i: {"doc": doc_summary(i.get("doc")), "doc_type": i.get("doc_type")},
+    process_outputs=facts_summary,
+)
 def extract_rules(doc: DocText, doc_type: DocumentType) -> list[Fact]:
     allowed = FACTS_BY_TYPE[doc_type]
     if not allowed:

@@ -8,7 +8,7 @@ then, when Gemini credentials exist, ask Gemini for the facts the rules missed.
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Literal
 
@@ -17,6 +17,7 @@ from priorauth.intake.classify import classify
 from priorauth.intake.llm import credentials_available, fill_gaps, gaps
 from priorauth.intake.rules import extract_rules
 from priorauth.schemas import CaseDocument, Fact
+from priorauth.tracing import facts_summary, file_name, traceable
 
 
 @dataclass
@@ -31,6 +32,24 @@ class IntakeStats:
     seconds: float = 0.0
 
 
+def _trace_in(inputs: dict) -> dict:
+    folder = Path(str(inputs.get("documents_dir")))
+    return {"case": file_name(folder.parent), "use_llm": inputs.get("use_llm")}
+
+
+def _trace_out(out) -> dict:
+    documents, facts, stats = out
+    return {
+        "documents": [
+            {"file": d.file, "doc_type": d.doc_type.value, "confidence": d.doc_type_confidence}
+            for d in documents
+        ],
+        **facts_summary(facts),
+        "stats": asdict(stats),
+    }
+
+
+@traceable(name="intake.run", run_type="tool", process_inputs=_trace_in, process_outputs=_trace_out)
 def intake_with_stats(
     documents_dir: str | Path, use_llm: bool | Literal["auto"] = "auto", client=None
 ) -> tuple[list[CaseDocument], list[Fact], IntakeStats]:

@@ -15,19 +15,36 @@ process:
   already masked by gemini.py (prompt length, answer, tokens), so they look the same.
 
 The client is installed as an explicit LangChainTracer in the graph config (graph_callbacks,
-used by service/runs.thread_config); LangChain then adds no default tracer, and child runs
-(the Gemini runs inside a node) are sent with the same client. With tracing off, or without
-langsmith, there are no callbacks and nothing changes.
+used by run_config); LangChain then adds no default tracer, and child runs (the Gemini runs
+and our @traceable runs inside a node) are sent with the same client. With tracing off, or
+without langsmith, there are no callbacks and nothing changes.
+
+Our own functions are traced with traceable() below, always with process_inputs and
+process_outputs that keep only ids, file names, counts and statuses: DocText, raw strings and
+images are not schema objects, so the masking client would pass them through, and outside
+the graph (eval scripts) a run is sent with LangSmith's default client, which masks nothing.
+
+Also here: run_config (name, id, metadata and tags of a case's root run), trace_url,
+send_feedback and flush_traces. trace_url and send_feedback never raise: tracing must not
+break a request.
 """
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Callable, Iterable
 from datetime import date, datetime
 from enum import Enum
 from functools import lru_cache
 from typing import Any
+from uuid import UUID
 
 from pydantic import BaseModel
+
+log = logging.getLogger(__name__)
+
+ROOT_RUN_NAME = "prepare_case"  # the root run of a case's run up to the approval gate
+APP_PACKAGE = "priorauth"
 
 SCHEMAS_MODULE = "priorauth.schemas"
 
@@ -149,7 +166,176 @@ def graph_callbacks() -> list:
     return [LangChainTracer(client=masking_client())]
 
 
+def tracing_on() -> bool:
+    """True when LangSmith is installed and tracing is enabled (environment or context)."""
+    try:
+        from langsmith.utils import tracing_is_enabled
+    except ImportError:
+        return False
+    return bool(tracing_is_enabled())
+
+
 def flush_traces(timeout: float | None = None) -> None:
-    """Send the queued graph runs now. Call at the end of a request or a CLI run."""
+    """Send the queued runs now. Call at the end of a request or a CLI run (serverless!)."""
+    try:
+        from langchain_core.tracers.langchain import wait_for_all_tracers
+    except ImportError:
+        pass
+    else:
+        wait_for_all_tracers()  # LangChain tracers that send in background threads
     if masking_client.cache_info().currsize:
         masking_client().flush(timeout)
+
+
+# ---------------------------------------------------------------------------
+# Root run config, trace links, feedback
+# ---------------------------------------------------------------------------
+
+
+@lru_cache(maxsize=1)
+def app_version() -> str:
+    from importlib.metadata import PackageNotFoundError, version
+
+    try:
+        return version(APP_PACKAGE)
+    except PackageNotFoundError:
+        return "unknown"
+
+
+def run_config(
+    case_id: str,
+    *,
+    run_id: UUID | None = None,
+    run_name: str = ROOT_RUN_NAME,
+    tags: Iterable[str] = (),
+) -> dict[str, Any]:
+    """Name, metadata and tags for a case's root run (LangChain RunnableConfig keys), plus
+    our masking tracer while tracing is on. run_id becomes the trace id; pass it only for
+    one graph call. Metadata holds ids and settings only, never case text."""
+    from priorauth.config import get_settings
+
+    settings = get_settings()
+    config: dict[str, Any] = {
+        "run_name": run_name,
+        "metadata": {
+            "case_id": case_id,
+            "env": settings.env,
+            "model": settings.gemini_model,
+            "app_version": app_version(),
+        },
+        "tags": [settings.env, *tags],
+    }
+    if callbacks := graph_callbacks():
+        config["callbacks"] = callbacks
+    if run_id is not None:
+        config["run_id"] = run_id
+    return config
+
+
+@lru_cache(maxsize=8)
+def _project(project_name: str):
+    """The LangSmith project (TracerSession) by name, read once per process."""
+    return masking_client().read_project(project_name=project_name)
+
+
+def _project_name(project_name: str | None) -> str:
+    from priorauth.config import get_settings
+
+    return project_name or get_settings().langsmith_project
+
+
+def trace_url(run_id: UUID | str, project_name: str | None = None) -> str | None:
+    """The LangSmith link of a root run (its trace), or None when tracing is off or the
+    project cannot be read. Built from the project's own URL, so no run lookup is needed:
+    the link works as soon as the run arrives."""
+    if not tracing_on():
+        return None
+    try:
+        base = _project(_project_name(project_name)).url
+    except Exception as e:  # noqa: BLE001  a link is never worth failing a request
+        log.warning("LangSmith trace link unavailable: %s", type(e).__name__)
+        return None
+    return f"{base}/r/{run_id}?poll=true" if base else None
+
+
+def send_feedback(
+    run_id: UUID | str,
+    key: str,
+    score: float,
+    comment: str | None = None,
+    project_name: str | None = None,
+) -> bool:
+    """Feedback on a trace (e.g. reviewer_decision 1/0). session_id is the project id, as
+    LangSmith asks. True when sent; False when tracing is off or sending failed (logged)."""
+    if not tracing_on():
+        return False
+    try:
+        client = masking_client()
+        client.create_feedback(
+            run_id=run_id,
+            trace_id=run_id,
+            key=key,
+            score=score,
+            comment=comment,
+            session_id=_project(_project_name(project_name)).id,
+        )
+    except Exception as e:  # noqa: BLE001  same reason as trace_url
+        log.warning("LangSmith feedback %r not sent: %s", key, type(e).__name__)
+        return False
+    return True
+
+
+# ---------------------------------------------------------------------------
+# @traceable for our own functions, and what their runs may show
+# ---------------------------------------------------------------------------
+
+
+def traceable(
+    *,
+    name: str,
+    process_inputs: Callable[[dict], dict],
+    process_outputs: Callable[[Any], dict],
+    run_type: str = "chain",
+    metadata: dict | None = None,
+) -> Callable:
+    """langsmith.traceable when langsmith is installed, else a no-op decorator.
+    process_inputs and process_outputs are required: see the module docstring."""
+    try:
+        from langsmith import traceable as ls_traceable
+    except ImportError:
+        return lambda fn: fn
+    return ls_traceable(
+        run_type=run_type,
+        name=name,
+        metadata=metadata,
+        process_inputs=process_inputs,
+        process_outputs=process_outputs,
+    )
+
+
+def doc_summary(doc: Any) -> dict:
+    """A DocText (intake.text) without its text."""
+    lines = getattr(doc, "lines", None) or []
+    return {
+        "file": getattr(doc, "file", None),
+        "lines": len(lines),
+        "ocr_lines": sum(1 for ln in lines if getattr(ln, "ocr", False)),
+        "pages": getattr(doc, "page_count", None),
+        "is_scan": getattr(doc, "is_scan", None),
+        "is_image": getattr(doc, "is_image", None),
+    }
+
+
+def file_name(path: Any) -> str | None:
+    """Only the last part of a path: folders can name a person on a real machine."""
+    if path is None:
+        return None
+    from pathlib import Path
+
+    return Path(str(path)).name
+
+
+def facts_summary(facts: Iterable[Any]) -> dict:
+    """Fact names and how many, never their values."""
+    names = [getattr(f, "name", None) for f in facts or []]
+    return {"facts": len(names), "names": sorted({n for n in names if n})}

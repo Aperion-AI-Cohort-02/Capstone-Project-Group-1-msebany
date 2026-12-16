@@ -25,6 +25,7 @@ from priorauth.config import get_settings
 from priorauth.gemini import Usage, available, embed, embed_model, warn_no_key
 from priorauth.policy.loader import load_policy
 from priorauth.schemas import CaseState, CriterionId, PolicyClause
+from priorauth.tracing import traceable
 
 log = logging.getLogger(__name__)
 
@@ -156,6 +157,38 @@ def search_policy(
     return ranked[0], usage
 
 
+def _trace_in(inputs: dict) -> dict:
+    state = inputs.get("state")
+    return {
+        "case_id": getattr(state, "case_id", None),
+        "queries": len(CRITERION_QUERIES),
+        "use_embeddings": inputs.get("use_embeddings"),
+    }
+
+
+def _trace_out(out) -> dict:
+    """In the retriever format LangSmith shows as documents. Policy text is public (the
+    fixed CRHP-RAD-014 clauses), never case data."""
+    clauses, usage = out
+    return {
+        "documents": [
+            {
+                "type": "Document",
+                "page_content": c.text,
+                "metadata": {"clause_id": c.clause_id, "criterion": c.criterion.value},
+            }
+            for c in clauses
+        ],
+        "embed_tokens": usage.total,
+    }
+
+
+@traceable(
+    name="policy.clauses_for_case",
+    run_type="retriever",
+    process_inputs=_trace_in,
+    process_outputs=_trace_out,
+)
 def clauses_for_case(
     state: CaseState, *, client=None, use_embeddings: bool | None = None
 ) -> tuple[list[PolicyClause], Usage]:

@@ -15,13 +15,23 @@
   choice). Embed runs show model and counts only. Do not use
   langsmith's wrap_gemini or a separate masking client for Gemini: inside the graph, runs are
   sent with the graph tracer's client, so those masks are bypassed (tests/test_gemini.py).
-- Tracing: use @traceable from langsmith for tools/functions; never send images or full
-  document text in traces (process_inputs). Graph runs are sent with priorauth.tracing's
-  masking client (installed by service/runs.thread_config): in every priorauth.schemas object
+- Tracing: trace our functions with priorauth.tracing.traceable (not langsmith's directly):
+  it requires process_inputs and process_outputs, which must return ids, file names, counts,
+  enums and statuses only (tracing.doc_summary / facts_summary / file_name help). Never
+  images, document text, fact values, rationales, letter text or QA problem strings: the
+  masking client does not touch DocText or plain str, and outside the graph runs go through
+  the default client, which masks nothing. Run names are "<module>.<step>" (intake.run,
+  intake.read_document, rules.assess, ...) so they never repeat a graph node's name.
+  Graph runs are sent with priorauth.tracing's masking client (installed by tracing.run_config,
+  used by service/runs.thread_config): in every priorauth.schemas object
   free text is hidden unless its field is in tracing.KEEP_TEXT, Fact.value is always hidden,
   run errors keep only the exception type (tests/test_tracing.py). A new text field is hidden
-  by default; add it to KEEP_TEXT only if it can never hold case data. Call
-  tracing.flush_traces() at the end of requests.
+  by default; add it to KEEP_TEXT only if it can never hold case data. The root run
+  "prepare_case" carries metadata case_id, env, model, app_version and tags [env, ...]; its
+  run_id is the trace id: tracing.trace_url(run_id) gives the link, tracing.send_feedback
+  (run_id, key, score, comment) adds feedback (session_id = the project id). Both are no-ops
+  with tracing off and never raise. Call tracing.flush_traces() at the end of requests.
+  Tests never trace (conftest sets LANGSMITH_TRACING and LANGSMITH_TRACING_V2 to false).
 - Layers: api/ (HTTP only) -> service/ (runs.py: runs, events; __init__: ReviewService)
   -> agents/, intake/, policy/, rules/, risk/. run.py (CLI) is a thin layer over service/runs.py.
   No business logic in api/ or ui/. Storage only through priorauth.storage:

@@ -22,6 +22,7 @@ from typing import Any
 
 from priorauth.risk.features import features
 from priorauth.schemas import CaseDocument, Fact, Readiness, RiskFactor, RiskScore
+from priorauth.tracing import traceable
 
 log = logging.getLogger(__name__)
 
@@ -141,6 +142,27 @@ def _load(path: str) -> _Scorer | None:
     return None
 
 
+def _trace_in(inputs: dict) -> dict:
+    readiness = inputs.get("readiness")
+    return {
+        "route": readiness.route.value if readiness else None,
+        "facts": len(inputs.get("facts") or []),
+        "documents": len(inputs.get("documents") or []),
+    }
+
+
+def _trace_out(risk: RiskScore | None) -> dict:
+    if risk is None:
+        return {"risk": None}
+    return {
+        "probability": risk.probability,
+        "label": risk.label,
+        "model_name": risk.model_name,
+        "top_factors": {f.feature: round(f.contribution, 4) for f in risk.top_factors},
+    }
+
+
+@traceable(name="risk.score", process_inputs=_trace_in, process_outputs=_trace_out)
 def score(
     readiness: Readiness, facts: list[Fact], documents: list[CaseDocument]
 ) -> RiskScore | None:
