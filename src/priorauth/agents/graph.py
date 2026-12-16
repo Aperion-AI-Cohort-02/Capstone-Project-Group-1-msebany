@@ -23,6 +23,11 @@ Safety by construction:
 
 The coordinator is the Gemini coordinator (agents/coordinator.py), limited to valid steps and
 falling back to the fixed rule router, which is also the baseline and the no-key path.
+
+Letters: with Gemini on, Gemini drafts (gemini_packet.py) and QA judges. After
+GEMINI_QA_ATTEMPTS Gemini letters have failed QA, the template (packet.py) drafts the next
+attempt, so a run that keeps getting bad letters still ends with a QA-checked letter for the
+reviewer instead of stopping. QA checks the template like any other letter.
 """
 
 from __future__ import annotations
@@ -74,6 +79,9 @@ _SCHEMA_TYPES = [
     for name, obj in vars(schemas).items()
     if isinstance(obj, type) and obj.__module__ == "priorauth.schemas"
 ]
+
+# Gemini letters that may fail QA before the template drafts instead (see module docstring).
+GEMINI_QA_ATTEMPTS = 2
 
 
 def _serde() -> JsonPlusSerializer:
@@ -299,6 +307,8 @@ def build_graph(
         if not use:
             return {"packet": draft_packet(s)}
         failed = s.packet if s.packet and s.packet.qa and not s.packet.qa.passed else None
+        if failed is not None and failed.qa.attempt >= GEMINI_QA_ATTEMPTS:
+            return {"packet": draft_packet(s)}  # Gemini failed QA too often: no more calls
         packet, usage = gemini_draft(s, previous=failed, client=client)
         # A failed Gemini call: the template drafts this attempt; QA judges either way.
         return {"packet": packet or draft_packet(s), "guards": _add_tokens(s, usage)}

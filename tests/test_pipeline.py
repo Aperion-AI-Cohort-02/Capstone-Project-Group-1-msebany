@@ -246,15 +246,20 @@ def test_gemini_redraft_after_failed_qa(out, monkeypatch):
     assert "'1234567890' does not match any extracted fact" in letter_prompts[0]
 
 
-def test_gemini_letter_failing_qa_three_times_finishes(out, monkeypatch):
-    g, _ = _gemini_graph(
-        out, [I, S, A, D, BAD_LETTER, Q, D, BAD_LETTER, Q, D, BAD_LETTER, Q], monkeypatch
+def test_gemini_failing_qa_twice_falls_back_to_template(out, monkeypatch):
+    # Two bad Gemini letters, then the template drafts attempt 3 without a Gemini call
+    # (the answer list has no third letter: a third letter call would take Q as its letter).
+    g, fake = _gemini_graph(
+        out, [I, S, A, D, BAD_LETTER, Q, D, BAD_LETTER, Q, D, Q, W], monkeypatch
     )
     config, s = start(g, CASE_001, AS_OF)
-    assert not is_waiting_for_approval(g, config)
-    assert s.step_history.count(Q) == 3
-    assert s.errors == ["letter failed QA 3 times"]
-    assert not out.exists()
+    assert is_waiting_for_approval(g, config)
+    assert s.step_history == [I, S, A, D, Q, D, Q, D, Q, W]
+    assert s.packet.qa.passed and s.packet.qa.attempt == 3
+    assert s.packet.letter_text == graph_module.draft_packet(s).letter_text
+    assert "1234567890" not in s.packet.letter_text
+    assert s.errors == []
+    assert fake.answers == [] and not out.exists()
 
 
 def test_failed_gemini_letter_falls_back_to_template(out, monkeypatch):

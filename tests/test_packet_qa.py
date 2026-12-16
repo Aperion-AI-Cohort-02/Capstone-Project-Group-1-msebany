@@ -1,7 +1,7 @@
 import pytest
 from conftest import AS_OF
 
-from priorauth.agents.packet import draft_packet
+from priorauth.agents.packet import CLOSING, LETTER_HEADERS, draft_packet
 from priorauth.agents.qa import qa_check
 from priorauth.rules.engine import assess
 from priorauth.schemas import CaseState, DocumentType, LetterClaim, Route, SourceRef
@@ -66,8 +66,11 @@ def test_red_flag_sentence_reads_naturally(case):
 def test_request_documents_sentences_read_naturally(case):
     case.drop_doc(DocumentType.THERAPY_RECORD)
     letter = draft_packet(state_for(case)).letter_text
-    assert "Criterion C4 (conservative care) needs attention. " in letter
-    assert "Please provide the therapy records." in letter
+    assert (
+        "- Conservative care (criterion C4): Physical therapy is mentioned, but therapy "
+        "records are missing.\n"
+    ) in letter
+    assert "Please send the following documents:\n- Therapy records\n" in letter
 
 
 def test_conflict_is_mentioned_in_letter(case):
@@ -75,6 +78,72 @@ def test_conflict_is_mentioned_in_letter(case):
     letter = draft_packet(state_for(case)).letter_text
     assert "therapy records are used" in letter
     assert "09/15/2026" in letter  # therapy-record date, not the note's
+
+
+VARIANTS = ["complete", "red_flag", "missing", "conflict"]
+
+
+def _variant(case, variant):
+    if variant in ("red_flag", "missing"):
+        case.drop_doc(DocumentType.THERAPY_RECORD)
+    if variant == "red_flag":
+        case.set("red_flags", ["neuro_deficit"])
+    if variant == "conflict":
+        case.set("therapy_start_date", "2026-10-01", only_file="clinical_note.docx")
+    return state_for(case)
+
+
+@pytest.mark.parametrize("variant", VARIANTS)
+def test_letter_has_cover_letter_frame(case, variant):
+    s = _variant(case, variant)
+    p = draft_packet(s)
+    letter = p.letter_text
+    assert letter.startswith(LETTER_HEADERS[p.route] + f"\nDate: {AS_OF.strftime('%m/%d/%Y')}\n")
+    payer = p.route in (Route.STANDARD, Route.EXPEDITED)
+    greeting = "\n\nDear Utilization Management Reviewer,\n\n" if payer else "\n\nHello,\n\n"
+    assert greeting in letter
+    if payer:
+        assert "\n\nSincerely,\nPrior Authorization Staff" in letter
+        assert letter.rstrip().endswith(CLOSING)
+    else:
+        assert letter.rstrip().endswith("Thank you,\nPrior Authorization Staff")
+        assert CLOSING not in letter
+    # Re and Member lines come before the greeting.
+    assert letter.index("Re: ") < letter.index("Member: ") < letter.index(greeting)
+
+
+@pytest.mark.parametrize("variant", VARIANTS)
+def test_letter_has_no_raw_codes_or_debug_wording(case, variant):
+    letter = draft_packet(_variant(case, variant)).letter_text
+    attachments = {d.file for d in case.documents}
+    for line in letter.splitlines():
+        if line.removeprefix("- ") in attachments:
+            continue  # file names may contain "_"
+        assert "_" not in line, line  # no enum values such as neuro_deficit
+    for debug in ("Criterion C", "needs attention", "Enclosed:", "None", "unknown"):
+        assert debug not in letter
+
+
+def test_standard_letter_lists_each_attachment_on_its_own_line(case):
+    p = draft_packet(state_for(case))
+    assert p.attachments
+    assert "The following documents are enclosed:\n" in p.letter_text
+    for f in p.attachments:
+        assert f"\n- {f}\n" in p.letter_text
+
+
+def test_expedited_request_is_stated_in_the_re_line(case):
+    case.drop_doc(DocumentType.THERAPY_RECORD).set("red_flags", ["cauda_equina"])
+    p = draft_packet(state_for(case))
+    assert p.claims[0].text.startswith("Re: Expedited prior authorization request")
+    assert "C5.3" in p.claims[0].policy_clauses
+
+
+def test_request_letter_does_not_repeat_missing_documents_as_an_open_item(case):
+    case.drop_doc(DocumentType.THERAPY_RECORD)
+    letter = draft_packet(state_for(case)).letter_text
+    assert "(criterion C7)" not in letter
+    assert letter.count("Therapy records") == 1
 
 
 # Seeded unsupported claims: QA must catch every one (proposal target: 100%).
