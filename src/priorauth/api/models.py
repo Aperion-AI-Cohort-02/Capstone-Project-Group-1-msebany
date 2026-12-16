@@ -142,6 +142,9 @@ class FeedbackRequest(BaseModel):
 
     score: Literal[0, 1] = Field(description="1 = thumbs up, 0 = thumbs down")
     comment: str | None = Field(None, max_length=2000)
+    correction: str | None = Field(
+        None, max_length=2000, description="What the output should have been (optional)"
+    )
 
 
 class ChatRequest(BaseModel):
