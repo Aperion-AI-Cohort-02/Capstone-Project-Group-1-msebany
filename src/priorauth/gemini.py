@@ -9,9 +9,14 @@
   a copy cached while a key was visible.
 - generate_json: a schema-checked JSON answer (temperature 0) or None. It never raises: a
   network error, quota error (429), bad key, or invalid answer is logged, and the caller
-  falls back to its rule-based path.
+  falls back to its rule-based path. Thinking is set to LOW: Gemini 3 models think by
+  default and thinking tokens share max_output_tokens with the answer, so deep thinking
+  cut JSON answers off mid-string (the draft failed about half the time on case_001,
+  ~3,800 of 4,000 tokens spent thinking). These calls restate decisions the rules made,
+  so they need little reasoning. An answer cut off at the limit is logged as such.
 - embed: vectors for a list of texts, or None on failure.
 - Every call returns a Usage, so callers can add tokens to the run's guards and reports.
+  output_tokens includes thinking tokens: they are billed and count against the limit.
 - Tracing (LangSmith): each generate_content call is an LLM run "gemini.generate_content"
   showing the model, our system instruction and token counts, with the prompt replaced by
   its length: the intake prompt is a whole document, and document text never goes into
@@ -122,11 +127,19 @@ def embed_model() -> str:
     return _model(None, embedding=True)
 
 
+def _finish_reason(response) -> str | None:
+    """The first candidate's finish reason name (STOP, MAX_TOKENS, ...), or None."""
+    candidates = getattr(response, "candidates", None) or []
+    reason = getattr(candidates[0], "finish_reason", None) if candidates else None
+    return getattr(reason, "name", None) or (str(reason) if reason is not None else None)
+
+
 def _usage_of(response) -> Usage:
     meta = getattr(response, "usage_metadata", None)
     return Usage(
         input_tokens=getattr(meta, "prompt_token_count", 0) or 0,
-        output_tokens=getattr(meta, "candidates_token_count", 0) or 0,
+        output_tokens=(getattr(meta, "candidates_token_count", 0) or 0)
+        + (getattr(meta, "thoughts_token_count", 0) or 0),
         calls=1,
     )
 
@@ -154,11 +167,19 @@ def generate_json[T: BaseModel](
             response_json_schema=schema.model_json_schema(),
             temperature=0,
             max_output_tokens=MAX_OUTPUT_TOKENS,
+            thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW),
         )
         response = _generate_content(
             client or get_client(), _model(model), prompt, config, trace_answer=trace_answer
         )
         usage = _usage_of(response)
+        if _finish_reason(response) == "MAX_TOKENS":
+            log.warning(
+                "Gemini %s answer cut off at the output-token limit (%d output tokens)",
+                schema.__name__,
+                usage.output_tokens,
+            )
+            return None, usage
         return schema.model_validate_json(response.text or ""), usage
     # Broad on purpose: callers must keep running on their rule path whatever goes wrong
     # here (network, quota, bad key, blocked or invalid answer); the reason is logged.
