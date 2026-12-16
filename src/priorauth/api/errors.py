@@ -11,6 +11,8 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from slowapi.errors import RateLimitExceeded
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from priorauth.service.uploads import CaseCreationError
 from priorauth.storage import StorageError
@@ -41,7 +43,34 @@ def _validation_message(exc: RequestValidationError) -> str:
     return "; ".join(parts) or "Invalid request."
 
 
+_HTTP_CODES = {
+    401: "unauthorized",
+    403: "forbidden",
+    404: "not_found",
+    405: "method_not_allowed",
+    406: "not_acceptable",
+    413: "too_large",
+    415: "unsupported_media_type",
+}
+
+
 def install_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(RateLimitExceeded)
+    async def _rate_limited(_: Request, exc: RateLimitExceeded) -> JSONResponse:
+        return JSONResponse(
+            error_body("rate_limited", f"Too many requests ({exc.detail}). Please wait."),
+            status_code=429,
+        )
+
+    @app.exception_handler(StarletteHTTPException)
+    async def _http(_: Request, exc: StarletteHTTPException) -> JSONResponse:
+        # Framework errors (unknown path, wrong method): same shape, no framework detail.
+        code = _HTTP_CODES.get(exc.status_code, "http_error")
+        message = "Not found." if exc.status_code == 404 else code.replace("_", " ").capitalize()
+        return JSONResponse(
+            error_body(code, message), status_code=exc.status_code, headers=exc.headers
+        )
+
     @app.exception_handler(CaseCreationError)
     async def _case_creation(_: Request, exc: CaseCreationError) -> JSONResponse:
         return JSONResponse(error_body(exc.code, exc.message), status_code=exc.status)

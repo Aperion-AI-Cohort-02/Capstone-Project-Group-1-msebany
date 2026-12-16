@@ -6,9 +6,20 @@ being ignored.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from priorauth.schemas import (
+    Approval,
+    CaseDocument,
+    Fact,
+    Packet,
+    Readiness,
+    ReviewerMessage,
+    RunGuards,
+)
 
 
 class UploadedFile(BaseModel):
@@ -36,3 +47,139 @@ class CreateCaseRequest(BaseModel):
 
 class CreateCaseResponse(BaseModel):
     case_id: str
+
+
+class HealthChecks(BaseModel):
+    database: bool
+    tesseract: bool
+    gemini_key: bool  # a key is configured; never the key itself
+
+
+class HealthResponse(BaseModel):
+    status: Literal["ok", "degraded"]
+    version: str
+    checks: HealthChecks
+
+
+class CaseSummary(BaseModel):
+    case_id: str
+    status: str
+    as_of: date | None
+    route: str | None = Field(description="From the rules engine, once readiness is assessed.")
+    risk: str | None = Field(description="Return-risk label: low | medium | high.")
+    updated_at: datetime
+
+
+class CaseList(BaseModel):
+    items: list[CaseSummary]
+    total: int
+    page: int
+    page_size: int
+
+
+class DocumentInfo(BaseModel):
+    """A stored document. Its text is never sent: fetch the file for the evidence viewer."""
+
+    id: int
+    name: str = Field(description="Server-side file name (what citations' SourceRef.file use).")
+    original_name: str | None
+    content_type: str | None
+    size: int
+    doc_type: str | None = None
+    page_count: int | None = None
+    is_scan: bool | None = None
+
+
+class StepInfo(BaseModel):
+    seq: int
+    step: str
+    at: datetime
+
+
+class CaseDetail(BaseModel):
+    case_id: str
+    status: str
+    as_of: date | None
+    updated_at: datetime
+    waiting_for_approval: bool
+    current_step: str | None
+    documents: list[DocumentInfo]
+    steps: list[StepInfo]
+    facts: list[Fact]
+    readiness: Readiness | None
+    packet: Packet | None
+    approval: Approval
+    reviewer_chat: list[ReviewerMessage]
+    guards: RunGuards | None
+    errors: list[str]
+    packet_saved: bool
+    run_id: str | None
+    trace_url: str | None
+
+
+class RunStatusResponse(BaseModel):
+    case_id: str
+    status: str = Field(
+        description="The case status: new, running, awaiting_approval, saved, rejected, "
+        "changes_requested, finished or error."
+    )
+    run_status: Literal["not_started", "running", "awaiting_approval", "finished"]
+    current_step: str | None
+    steps: list[str]
+
+
+class ApprovalRequest(BaseModel):
+    """The decision only; the reviewer comes from the X-Reviewer header (the login)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    decision: Literal["approved", "rejected", "changes_requested"]
+    note: str | None = Field(None, max_length=2000)
+
+
+class FeedbackRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    score: Literal[0, 1] = Field(description="1 = thumbs up, 0 = thumbs down")
+    comment: str | None = Field(None, max_length=2000)
+
+
+class ChatRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    question: str = Field(min_length=1, max_length=2000)
+
+
+class EvaluationSummary(BaseModel):
+    """Each report's summary block from reports/*.json (never per-case rows)."""
+
+    reports: dict[str, dict[str, Any]]
+
+
+class PacketResponse(BaseModel):
+    case_id: str
+    route: str
+    packet: Packet
+    readiness: Readiness
+    saved_at: datetime
+
+
+def document_infos(rows: list[dict], documents: list[CaseDocument]) -> list[DocumentInfo]:
+    """DB rows joined with intake's view of each file (type, pages), never its text."""
+    by_file = {d.file: d for d in documents}
+    out = []
+    for r in rows:
+        d = by_file.get(r["name"])
+        out.append(
+            DocumentInfo(
+                id=r["id"],
+                name=r["name"],
+                original_name=r["original_name"],
+                content_type=r["content_type"],
+                size=r["size"],
+                doc_type=d.doc_type.value if d else None,
+                page_count=d.page_count if d else None,
+                is_scan=d.is_scan if d else None,
+            )
+        )
+    return out

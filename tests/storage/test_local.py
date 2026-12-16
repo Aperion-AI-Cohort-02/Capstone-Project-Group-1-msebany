@@ -22,6 +22,13 @@ def test_documents_round_trip(store, tmp_path):
     assert store.list_documents("case_001") == ["clinical_note.docx", "referral.pdf"]
 
 
+def test_get_document(store):
+    store.save_document("case_001", "referral.pdf", b"%PDF-1")
+    assert store.get_document("case_001", "referral.pdf") == b"%PDF-1"
+    assert store.get_document("case_001", "missing.pdf") is None
+    assert store.get_document("case_404", "referral.pdf") is None
+
+
 def test_download_case_to_gives_the_folder_intake_reads(store, tmp_path):
     store.save_document("case_001", "referral.pdf", b"%PDF-1")
     case_dir = store.download_case_to("case_001", tmp_path / "tmp")

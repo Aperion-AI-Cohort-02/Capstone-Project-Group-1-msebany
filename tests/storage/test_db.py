@@ -1,6 +1,6 @@
 """Run metadata tables on in-memory SQLite (the same Core code runs on Postgres)."""
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import pytest
 
@@ -20,7 +20,7 @@ from priorauth.schemas import (
     ReviewerMessage,
     Route,
 )
-from priorauth.storage.db import Database, engine_url, get_database, metadata
+from priorauth.storage.db import Database, cases, engine_url, get_database, metadata
 
 PACKET = Packet(route=Route.STANDARD, letter_text="CPT 72148 request", claims=[])
 
@@ -37,8 +37,16 @@ def db():
     return d
 
 
-def test_creates_the_six_tables(db):
-    assert set(metadata.tables) == {"cases", "documents", "steps", "packets", "approvals", "chat"}
+def test_creates_the_seven_tables(db):
+    assert set(metadata.tables) == {
+        "cases",
+        "documents",
+        "steps",
+        "packets",
+        "approvals",
+        "chat",
+        "runs",
+    }
 
 
 def test_upsert_case(db):
@@ -140,3 +148,58 @@ def test_get_database(monkeypatch, tmp_path):
     db = get_database(Settings(_env_file=None, database_url=SecretStr(url)))
     db.upsert_case("case_001")
     assert db.get_case("case_001") is not None
+
+
+def test_claim_run_is_exclusive_until_released(db):
+    assert db.claim_run("case_404") is None  # unknown case: nothing to claim
+    db.upsert_case("case_001", status="new")
+    assert db.claim_run("case_001") == "new"
+    assert db.get_case("case_001")["status"] == "running"
+    assert db.claim_run("case_001") is None  # a second run is refused
+    db.set_status("case_001", "awaiting_approval")
+    assert db.claim_run("case_001") == "awaiting_approval"
+
+
+def test_a_stale_claim_expires(db):
+    db.upsert_case("case_001")
+    assert db.claim_run("case_001") is not None
+    old = datetime.now() - timedelta(minutes=11)
+    with db.engine.begin() as conn:
+        conn.execute(cases.update().values(updated_at=old))
+    assert db.claim_run("case_001") == "running"  # the crashed run's lease is over
+
+
+def test_runs_latest_run_id(db):
+    assert db.latest_run_id("case_001") is None
+    db.add_run("case_001", "run-a")
+    db.add_run("case_001", "run-b")
+    db.add_run("case_002", "run-c")
+    assert db.latest_run_id("case_001") == "run-b"
+
+
+def test_page_cases_filters_and_pages(db):
+    for i in range(5):
+        db.upsert_case(f"case_00{i}", status="new" if i % 2 else "saved")
+        with db.engine.begin() as conn:  # distinct times, so the order is certain
+            when = datetime(2026, 12, 1) + timedelta(minutes=i)
+            conn.execute(
+                cases.update().where(cases.c.case_id == f"case_00{i}").values(updated_at=when)
+            )
+    rows, total = db.page_cases()
+    assert total == 5 and rows[0]["case_id"] == "case_004"  # most recently changed first
+    rows, total = db.page_cases(status="new")
+    assert total == 2 and {r["case_id"] for r in rows} == {"case_001", "case_003"}
+    rows, total = db.page_cases(q="_003")
+    assert total == 1 and rows[0]["case_id"] == "case_003"
+    rows, total = db.page_cases(q="%")  # LIKE wildcards are literal
+    assert total == 0 and rows == []
+    rows, total = db.page_cases(offset=4, limit=2)
+    assert total == 5 and len(rows) == 1
+
+
+def test_get_document_by_id_is_scoped_to_the_case(db):
+    db.add_document("case_001", "a.pdf", "cases/case_001/documents/a.pdf", 3, "application/pdf")
+    doc_id = db.list_documents("case_001")[0]["id"]
+    assert db.get_document("case_001", doc_id)["name"] == "a.pdf"
+    assert db.get_document("case_002", doc_id) is None
+    assert db.get_document("case_001", doc_id + 1) is None

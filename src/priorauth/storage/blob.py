@@ -140,6 +140,10 @@ class BlobStorage:
     def list_documents(self, case_id: str) -> list[str]:
         return sorted(self._document_blobs(case_id))
 
+    def get_document(self, case_id: str, name: str) -> bytes | None:
+        meta = self._head(documents_prefix(case_id) + safe_part(name))
+        return None if meta is None else self._download(str(meta["url"]))
+
     def download_case_to(self, case_id: str, tmp_dir: Path) -> Path:
         case_dir = Path(tmp_dir) / safe_part(case_id, "case id")
         target = case_dir / "documents"

@@ -63,11 +63,11 @@ agents = [
     "streamlit>=1.36",
     "httpx>=0.27",  # storage/blob.py (Vercel Blob)
     "sqlalchemy>=2.0",  # storage/db.py (run metadata; SQLite in tests, Postgres in prod)
+    "slowapi>=0.1.9",  # API rate limits (api/limits.py)
 ]
 # Runtime for the API server: intake, policy search, risk scoring and the agent graph.
 # No training, data generation or UI packages. httpx (storage/blob.py), sqlalchemy and
-# psycopg (storage/db.py) are used now; fastapi, uvicorn and langgraph-checkpoint-postgres
-# are kept for the coming API.
+# psycopg (storage/db.py); fastapi, uvicorn and slowapi (api/).
 server = [
     "fastapi>=0.111",
     "uvicorn>=0.30",
@@ -91,6 +91,7 @@ server = [
     "rank-bm25>=0.2.2",
     "httpx>=0.27",
     "sqlalchemy>=2.0",
+    "slowapi>=0.1.9",  # API rate limits (api/limits.py)
 ]
 # The one data-extra package the end-to-end eval imports (generator.scenarios), for images
 # that run the eval without the full data extra (augraphy needs libGL; see Dockerfile).
@@ -109,7 +110,8 @@ where = ["src"]
 # The committed policy embedding index (python -m priorauth.policy.build_index): search
 # reads it first, so a read-only filesystem never needs to embed the clauses.
 [tool.setuptools.package-data]
-priorauth = ["policy/embeddings.json"]
+# api/limits.env: the empty config slowapi reads instead of ./.env (api/limits.py).
+priorauth = ["policy/embeddings.json", "api/limits.env"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
