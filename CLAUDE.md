@@ -30,6 +30,9 @@ decides medical necessity, never submits anything to a payer. All data is synthe
 - LangSmith experiment: `uv run python -m priorauth.evaluation.langsmith_eval --dataset
   priorauth-dev --intake rules --experiment-prefix rules-only` (or the manual GitHub workflow
   "LangSmith experiment", .github/workflows/eval.yml; priorauth-test needs --i-mean-test)
+- Reviewer chat evaluation (3 questions per case, every citation re-verified; live Gemini needs
+  a key, `--answers rules` runs offline): `uv run python -m priorauth.evaluation.reviewer_eval
+  --split dev`
 - Rebuild the committed policy embedding index (after policy or embed-model changes):
   `uv run python -m priorauth.policy.build_index`
 - Run API: `uv run uvicorn priorauth.api.main:app --reload --port 8080` (needs BACKEND_API_KEY and

@@ -63,9 +63,12 @@
   deps.Runtime = one graph + checkpointer + storage + db per process, built on first use.
   Runs stream SSE inside the request (routes/runs.py -> service/cases.run_events); one run
   per case via Database.claim_run (cases.status "running", 10 min lease) -> 409; approval
-  takes the same lock. Routes call tracing.flush_traces() in finally. Chat is a 501 stub
-  until P-25, /packet.pdf 501 until P-35. Tests: tests/api/support.py make_api (rules
-  only, memory saver, case_001 oracle facts), httpx.AsyncClient driven by asyncio.run.
+  takes the same lock. Routes call tracing.flush_traces() in finally. POST /chat works
+  only at the approval gate (else 409), takes the same lock, answers with
+  agents/reviewer.answer_reviewer (every sentence cites [F#] or [C#.#]; rules answer without
+  a key) and logs both messages in reviewer_chat and the chat table. /packet.pdf 501 until
+  P-35. Tests: tests/api/support.py make_api (rules only, memory saver, case_001 oracle
+  facts), httpx.AsyncClient driven by asyncio.run.
 - Uploads (service/uploads.py, POST /cases): type by magic bytes only (PDF, DOCX, PNG, JPEG),
   <= 10 MB, 1-10 files, fetched only from *.blob.vercel-storage.com, all checked before any is
   stored, stored as random names (original name only in documents.original_name). Sample
