@@ -62,6 +62,13 @@ def test_documents_replace_by_name(db):
     assert db.get_case("case_001")["status"] == "new"  # the case row is created on demand
 
 
+def test_document_keeps_the_original_name(db):
+    db.add_document("case_x1", "a1b2c3.pdf", "k", 3, "application/pdf", original_name="my scan.pdf")
+    db.add_document("case_x1", "d4e5f6.png", "k2", 4)
+    names = {d["name"]: d["original_name"] for d in db.list_documents("case_x1")}
+    assert names == {"a1b2c3.pdf": "my scan.pdf", "d4e5f6.png": None}
+
+
 def test_steps_are_numbered_per_case(db):
     assert db.add_step("case_001", "intake_documents") == 1
     assert db.add_step("case_001", "search_policy") == 2

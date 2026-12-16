@@ -5,7 +5,7 @@ under the fictional payer policy CRHP-RAD-014. ADMINISTRATIVE ONLY: it never dia
 decides medical necessity, never submits anything to a payer. All data is synthetic.
 
 ## Layout
-- src/priorauth/  Python backend (LangGraph engine; FastAPI in api/ is planned) — see src/priorauth/CLAUDE.md
+- src/priorauth/  Python backend (LangGraph engine; FastAPI in api/: POST /cases so far) — see src/priorauth/CLAUDE.md
 - src/priorauth/ui/app.py  current review screen (Streamlit), a thin layer over service/
 - src/priorauth/service/runs.py  start/continue (async step events), resume_with_decision, status;
   used by the CLI (run.py), ReviewService (service/__init__.py) and the coming API
@@ -25,7 +25,7 @@ decides medical necessity, never submits anything to a payer. All data is synthe
 - One case (CLI): `uv run python -m priorauth.run data/cases/case_001 --as-of 2026-12-01`
 - Review screen: `uv run streamlit run src/priorauth/ui/app.py` (or `docker compose up ui`)
 - Dev-split evaluation: `docker compose run eval`
-- Run API (once api/main.py exists): `uv run uvicorn priorauth.api.main:app --reload --port 8080`
+- Run API: `uv run uvicorn priorauth.api.main:app --reload --port 8080`
 - Frontend (once scaffolded): `cd frontend && npm run dev` | `npm run lint` | `npm run typecheck` | `npm test` | `npm run gen:api`
 
 ## Safety invariants (never change without a team decision)
@@ -37,7 +37,7 @@ decides medical necessity, never submits anything to a payer. All data is synthe
 ## Rules
 - Never read, print or edit .env files. Never put secrets in code, logs, traces or NEXT_PUBLIC_ vars.
 - Shared contracts: do not change src/priorauth/schemas.py, api/models.py or generated
-  frontend/lib/api/schema.d.ts (the last two once they exist) unless the task says so.
+  frontend/lib/api/schema.d.ts (the last once it exists) unless the task says so.
 - Tests must stay offline (PRIORAUTH_OFFLINE=1, LANGSMITH_TRACING=false). Never delete or weaken a test.
 - Never run evaluation on the test split (`--i-mean-test`) unless the task explicitly says so.
 - Prefer small, focused changes. Plan first for anything touching more than 2 files.
