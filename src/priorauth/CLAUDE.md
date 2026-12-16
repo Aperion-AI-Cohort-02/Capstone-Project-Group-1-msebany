@@ -9,8 +9,10 @@
   (OCR, policy embeddings, checkpoints) go under Settings.cache_dir.
 - LLM calls go through priorauth.gemini. They never raise: on failure they return None and
   the caller falls back to rules. Add Usage to run guards. Every Gemini call is traced by
-  gemini.py itself (@traceable, masked per run with process_inputs): prompts appear as their
-  length, answers and tokens stay visible; embed runs show model and counts only. Do not use
+  gemini.py itself (@traceable, masked per run with process_inputs/process_outputs): prompts
+  and answers appear as their length, tokens stay visible. Only answers that can never hold
+  case data opt in with generate_json(..., trace_answer=True) (today: the coordinator's step
+  choice). Embed runs show model and counts only. Do not use
   langsmith's wrap_gemini or a separate masking client for Gemini: inside the graph, runs are
   sent with the graph tracer's client, so those masks are bypassed (tests/test_gemini.py).
 - Tracing: use @traceable from langsmith for tools/functions; never send images or full

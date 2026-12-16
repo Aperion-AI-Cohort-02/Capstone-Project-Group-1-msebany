@@ -129,7 +129,11 @@ def gemini_next_step(
     if len(valid) == 1:  # nothing to choose
         return rule_step, rule_reason, Usage()
 
-    answer, usage = generate_json(_summary(s, valid), StepChoice, SYSTEM, client=client)
+    # trace_answer: a step name and a one-sentence reason, readable in LangSmith for
+    # debugging routing (the only Gemini answer shown in traces; see gemini.py).
+    answer, usage = generate_json(
+        _summary(s, valid), StepChoice, SYSTEM, client=client, trace_answer=True
+    )
     if answer is None:
         return rule_step, "coordinator fallback: no valid answer from Gemini", usage
     if answer.next_step not in {x.value for x in valid}:
