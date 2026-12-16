@@ -25,6 +25,11 @@ decides medical necessity, never submits anything to a payer. All data is synthe
 - One case (CLI): `uv run python -m priorauth.run data/cases/case_001 --as-of 2026-12-01`
 - Review screen: `uv run streamlit run src/priorauth/ui/app.py` (or `docker compose up ui`)
 - Dev-split evaluation: `docker compose run eval`
+- LangSmith datasets (create or update priorauth-dev / priorauth-test from gold.json, no document
+  text): `uv run python -m priorauth.evaluation.langsmith_datasets`
+- LangSmith experiment: `uv run python -m priorauth.evaluation.langsmith_eval --dataset
+  priorauth-dev --intake rules --experiment-prefix rules-only` (or the manual GitHub workflow
+  "LangSmith experiment", .github/workflows/eval.yml; priorauth-test needs --i-mean-test)
 - Rebuild the committed policy embedding index (after policy or embed-model changes):
   `uv run python -m priorauth.policy.build_index`
 - Run API: `uv run uvicorn priorauth.api.main:app --reload --port 8080`
