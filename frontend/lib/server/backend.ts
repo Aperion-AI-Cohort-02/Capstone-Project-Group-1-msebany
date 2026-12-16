@@ -1,0 +1,81 @@
+import "server-only"
+
+/**
+ * The server side of the /api proxy (app/api/[...path]/route.ts). BACKEND_URL and
+ * BACKEND_API_KEY are read here only, on the server, per request; the browser never sees them.
+ */
+
+/** Request headers the browser may pass on. Everything else (cookies, X-API-Key, X-Reviewer,
+ * forwarded-for...) is dropped: the proxy sets the backend's headers itself. */
+const FORWARD_REQUEST_HEADERS = ["accept", "content-type"] as const
+
+/** Response headers passed back. Content-Length / Content-Encoding are dropped: fetch has
+ * already decoded the body, and a stream has no fixed length. */
+const FORWARD_RESPONSE_HEADERS = [
+  "cache-control",
+  "content-disposition",
+  "content-type",
+  "retry-after",
+  "x-accel-buffering",
+] as const
+
+/** Path segments the proxy never forwards (their own route handlers, or path tricks). */
+const REFUSED_FIRST_SEGMENTS = new Set(["auth", "uploads"])
+
+export type BackendConfig = { url: string; apiKey: string }
+
+export function backendConfig(env: NodeJS.ProcessEnv = process.env): BackendConfig | null {
+  const url = (env.BACKEND_URL ?? "").trim().replace(/\/+$/, "")
+  const apiKey = (env.BACKEND_API_KEY ?? "").trim()
+  if (!url || !apiKey) return null
+  return { url, apiKey }
+}
+
+export function errorResponse(status: number, code: string, message: string): Response {
+  return Response.json({ error: { code, message } }, { status })
+}
+
+/** The backend path for the catch-all segments, or null if they are not allowed. Each
+ * segment is encoded, so "/" or "?" inside one can never change the path. */
+export function backendPath(segments: readonly string[]): string | null {
+  if (segments.length === 0) return null
+  if (REFUSED_FIRST_SEGMENTS.has(segments[0]!)) return null
+  for (const s of segments) {
+    if (s === "" || s === "." || s === "..") return null
+  }
+  return "/" + segments.map(encodeURIComponent).join("/")
+}
+
+export function upstreamHeaders(
+  incoming: Headers,
+  config: BackendConfig,
+  reviewer: string
+): Headers {
+  const headers = new Headers()
+  for (const name of FORWARD_REQUEST_HEADERS) {
+    const value = incoming.get(name)
+    if (value) headers.set(name, value)
+  }
+  headers.set("X-API-Key", config.apiKey)
+  headers.set("X-Reviewer", reviewer)
+  return headers
+}
+
+/** The backend's response as a streamed Response: the body is passed on as it arrives,
+ * never read into memory, so Server-Sent Events reach the browser one by one. */
+export function passThrough(upstream: Response): Response {
+  const headers = new Headers()
+  for (const name of FORWARD_RESPONSE_HEADERS) {
+    const value = upstream.headers.get(name)
+    if (value) headers.set(name, value)
+  }
+  if ((headers.get("content-type") ?? "").startsWith("text/event-stream")) {
+    headers.set("Cache-Control", "no-cache, no-transform")
+    headers.set("X-Accel-Buffering", "no")
+  }
+  return new Response(upstream.body, {
+    status: upstream.status,
+    statusText: upstream.statusText,
+    headers,
+  })
+}

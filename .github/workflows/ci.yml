@@ -125,14 +125,28 @@ jobs:
         if: steps.detect.outputs.present == 'true'
         run: npm run gen:api:check
 
-      # Throwaway values: the build only needs them to exist.
+      # Throwaway values: the build only needs them to exist. The server-only ones double as
+      # sentinels for the bundle check below.
       - name: Build
         if: steps.detect.outputs.present == 'true'
         env:
           AUTH_SECRET: ci-build-only-not-a-secret-0123456789abcdef  # gitleaks:allow
           DEMO_USERS: ""
           NEXT_TELEMETRY_DISABLED: "1"
+          BACKEND_API_KEY: ci-bundle-sentinel-api-key-7f3a9c  # gitleaks:allow
+          BACKEND_URL: http://backend-sentinel.invalid:8080
+          BLOB_READ_WRITE_TOKEN: vercel_blob_rw_ci-bundle-sentinel-5d1e  # gitleaks:allow
         run: npm run build
+
+      # Fails if any of the values above reached .next/static or a prerendered page.
+      - name: Bundle secret check
+        if: steps.detect.outputs.present == 'true'
+        env:
+          AUTH_SECRET: ci-build-only-not-a-secret-0123456789abcdef  # gitleaks:allow
+          BACKEND_API_KEY: ci-bundle-sentinel-api-key-7f3a9c  # gitleaks:allow
+          BACKEND_URL: http://backend-sentinel.invalid:8080
+          BLOB_READ_WRITE_TOKEN: vercel_blob_rw_ci-bundle-sentinel-5d1e  # gitleaks:allow
+        run: npm run test:bundle
 
   docker:
     runs-on: ubuntu-latest

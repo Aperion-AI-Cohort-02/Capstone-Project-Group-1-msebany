@@ -1,0 +1,158 @@
+import { QueryClientProvider } from "@tanstack/react-query"
+import { act, renderHook, waitFor } from "@testing-library/react"
+import type { ReactNode } from "react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+import { makeQueryClient, shouldRetry } from "@/components/features/QueryProvider"
+import { ApiError, type CaseDetail } from "@/lib/api/client"
+
+import { caseKeys, useApprove, useCase, useCases, useStartRun } from "./use-cases"
+
+type FetchMock = ReturnType<typeof vi.fn<(input: Request) => Promise<Response>>>
+let fetchMock: FetchMock
+
+function wrapper() {
+  const client = makeQueryClient()
+  client.setDefaultOptions({ queries: { retry: false } })
+  const Wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  )
+  return { client, Wrapper }
+}
+
+function sseResponse(events: [string, object][], status = 200) {
+  const text = events.map(([e, d]) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`).join("")
+  return new Response(text, { status, headers: { "content-type": "text/event-stream" } })
+}
+
+const errorJson = (status: number, code: string) =>
+  Response.json({ error: { code, message: `msg ${code}` } }, { status })
+
+beforeEach(() => {
+  fetchMock = vi.fn()
+  vi.stubGlobal("fetch", fetchMock)
+})
+afterEach(() => vi.unstubAllGlobals())
+
+const lastRequest = () => fetchMock.mock.calls.at(-1)![0]
+
+describe("useCases / useCase", () => {
+  it("lists cases through /api/cases with the filters", async () => {
+    fetchMock.mockResolvedValue(Response.json({ items: [], page: 1, page_size: 20, total: 0 }))
+    const { Wrapper } = wrapper()
+    const { result } = renderHook(() => useCases({ status: "awaiting_approval", page: 1 }), {
+      wrapper: Wrapper,
+    })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    const url = new URL(lastRequest().url)
+    expect(url.pathname).toBe("/api/cases")
+    expect(url.searchParams.get("status")).toBe("awaiting_approval")
+  })
+
+  it("does not fetch a case without an id, and fetches it with one", async () => {
+    fetchMock.mockResolvedValue(Response.json({ case_id: "case_001" }))
+    const { Wrapper } = wrapper()
+    const { result, rerender } = renderHook(({ id }) => useCase(id), {
+      wrapper: Wrapper,
+      initialProps: { id: undefined as string | undefined },
+    })
+    expect(result.current.fetchStatus).toBe("idle")
+    expect(fetchMock).not.toHaveBeenCalled()
+    rerender({ id: "case_001" })
+    await waitFor(() => expect(result.current.data?.case_id).toBe("case_001"))
+    expect(new URL(lastRequest().url).pathname).toBe("/api/cases/case_001")
+  })
+
+  it("exposes the backend error as an ApiError", async () => {
+    fetchMock.mockResolvedValue(errorJson(404, "case_not_found"))
+    const { Wrapper } = wrapper()
+    const { result } = renderHook(() => useCase("nope"), { wrapper: Wrapper })
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(result.current.error).toMatchObject({ status: 404, code: "case_not_found" })
+  })
+})
+
+describe("useApprove", () => {
+  it("posts the decision and stores the returned case", async () => {
+    const detail = { case_id: "case_001", packet_saved: true } as CaseDetail
+    fetchMock.mockResolvedValue(Response.json(detail))
+    const { Wrapper, client } = wrapper()
+    const { result } = renderHook(() => useApprove("case_001"), { wrapper: Wrapper })
+    await act(() => result.current.mutateAsync({ decision: "approved", note: null }))
+    const request = lastRequest()
+    expect(request.method).toBe("POST")
+    expect(new URL(request.url).pathname).toBe("/api/cases/case_001/approval")
+    expect(await request.json()).toEqual({ decision: "approved", note: null })
+    expect(request.headers.get("x-reviewer")).toBeNull()
+    expect(client.getQueryData(caseKeys.detail("case_001"))).toEqual(detail)
+  })
+})
+
+describe("useStartRun", () => {
+  it("follows the run's events until the approval gate", async () => {
+    fetchMock.mockResolvedValue(
+      sseResponse([
+        ["run_started", { case_id: "c1", run_id: "r1", trace_url: "https://smith/r1" }],
+        ["step_finished", { case_id: "c1", node: "intake" }],
+        ["step_finished", { case_id: "c1", node: "readiness" }],
+        ["awaiting_approval", { case_id: "c1" }],
+      ])
+    )
+    const { Wrapper, client } = wrapper()
+    const invalidate = vi.spyOn(client, "invalidateQueries")
+    const { result } = renderHook(() => useStartRun("c1"), { wrapper: Wrapper })
+    expect(result.current.status).toBe("idle")
+    await act(() => result.current.start())
+
+    expect(new URL(lastRequest().url).pathname).toBe("/api/cases/c1/runs")
+    expect(lastRequest().method).toBe("POST")
+    expect(result.current.status).toBe("awaiting_approval")
+    expect(result.current.traceUrl).toBe("https://smith/r1")
+    expect(result.current.events.map((e) => e.type)).toEqual([
+      "run_started",
+      "step_finished",
+      "step_finished",
+      "awaiting_approval",
+    ])
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: caseKeys.detail("c1") })
+  })
+
+  it("reports a run already in progress (409)", async () => {
+    fetchMock.mockResolvedValue(errorJson(409, "run_in_progress"))
+    const { Wrapper } = wrapper()
+    const { result } = renderHook(() => useStartRun("c1"), { wrapper: Wrapper })
+    await act(() => result.current.start())
+    expect(result.current.status).toBe("error")
+    expect(result.current.error).toMatchObject({ status: 409, code: "run_in_progress" })
+  })
+
+  it("reports the backend's error event", async () => {
+    fetchMock.mockResolvedValue(
+      sseResponse([["error", { case_id: "c1", message: "The run failed. You can retry." }]])
+    )
+    const { Wrapper } = wrapper()
+    const { result } = renderHook(() => useStartRun("c1"), { wrapper: Wrapper })
+    await act(() => result.current.start())
+    expect(result.current.status).toBe("error")
+    expect(result.current.error?.message).toBe("The run failed. You can retry.")
+  })
+
+  it("reports a stream that ends before the run does", async () => {
+    fetchMock.mockResolvedValue(
+      sseResponse([["run_started", { case_id: "c1", run_id: "r1", trace_url: null }]])
+    )
+    const { Wrapper } = wrapper()
+    const { result } = renderHook(() => useStartRun("c1"), { wrapper: Wrapper })
+    await act(() => result.current.start())
+    expect(result.current.status).toBe("error")
+    expect(result.current.error?.code).toBe("stream_ended")
+  })
+})
+
+describe("shouldRetry", () => {
+  it("never retries client errors, retries server errors twice", () => {
+    expect(shouldRetry(0, new ApiError(404, "case_not_found", ""))).toBe(false)
+    expect(shouldRetry(0, new ApiError(502, "backend_unreachable", ""))).toBe(true)
+    expect(shouldRetry(2, new ApiError(502, "backend_unreachable", ""))).toBe(false)
+  })
+})
