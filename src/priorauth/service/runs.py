@@ -39,6 +39,7 @@ from priorauth.schemas import (
     ReviewerMessage,
     RunGuards,
 )
+from priorauth.tracing import graph_callbacks
 
 RUN_NAME = "prepare_case"  # the LangSmith root run of a run up to the approval gate
 DECISION_RUN_NAME = "review_decision"  # the root run that resumes with the reviewer's decision
@@ -63,7 +64,8 @@ class RunStatus(BaseModel):
 
 def thread_config(case_id: str, run_id: UUID | None = None) -> dict[str, Any]:
     """The LangGraph config for a case: its thread, plus a name, metadata and tags for the
-    LangSmith trace. Pass run_id only for one graph call (it becomes that trace's id)."""
+    LangSmith trace, and the masking tracer (priorauth.tracing) while tracing is on.
+    Pass run_id only for one graph call (it becomes that trace's id)."""
     env = get_settings().env
     config: dict[str, Any] = {
         "configurable": {"thread_id": case_id},
@@ -71,6 +73,8 @@ def thread_config(case_id: str, run_id: UUID | None = None) -> dict[str, Any]:
         "metadata": {"case_id": case_id, "env": env},
         "tags": [env],
     }
+    if callbacks := graph_callbacks():
+        config["callbacks"] = callbacks
     if run_id is not None:
         config["run_id"] = run_id
     return config

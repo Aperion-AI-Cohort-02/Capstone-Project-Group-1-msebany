@@ -11,11 +11,15 @@
   the caller falls back to rules. Add Usage to run guards. Every Gemini call is traced by
   gemini.py itself (@traceable, masked per run with process_inputs): prompts appear as their
   length, answers and tokens stay visible; embed runs show model and counts only. Do not use
-  langsmith's wrap_gemini or a client-level mask: inside the graph, runs are sent with the
-  graph tracer's client, so those masks are bypassed (tests/test_gemini.py checks this).
+  langsmith's wrap_gemini or a separate masking client for Gemini: inside the graph, runs are
+  sent with the graph tracer's client, so those masks are bypassed (tests/test_gemini.py).
 - Tracing: use @traceable from langsmith for tools/functions; never send images or full
-  document text in traces (process_inputs). Call tracing.flush_traces() at the end of requests
-  (once the tracing module exists).
+  document text in traces (process_inputs). Graph runs are sent with priorauth.tracing's
+  masking client (installed by service/runs.thread_config): in every priorauth.schemas object
+  free text is hidden unless its field is in tracing.KEEP_TEXT, Fact.value is always hidden,
+  run errors keep only the exception type (tests/test_tracing.py). A new text field is hidden
+  by default; add it to KEEP_TEXT only if it can never hold case data. Call
+  tracing.flush_traces() at the end of requests.
 - Layers: api/ (HTTP only) -> service/ (runs.py: runs, events; __init__: ReviewService)
   -> agents/, intake/, policy/, rules/, risk/. run.py (CLI) is a thin layer over service/runs.py.
   No business logic in api/ or ui/. Storage only through priorauth.storage (once it exists).
