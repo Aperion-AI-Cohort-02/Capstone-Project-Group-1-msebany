@@ -72,6 +72,52 @@ def test_generate_json_swallows_errors(answer, caplog):
     assert caplog.records  # and the reason is logged
 
 
+class _ThinkingClient:
+    """A client whose answer reports thinking tokens and a finish reason, like Gemini 3."""
+
+    def __init__(self, text: str, finish: str = "STOP", thoughts: int = 3800):
+        from types import SimpleNamespace
+
+        self.calls: list[dict] = []
+        response = SimpleNamespace(
+            text=text,
+            candidates=[SimpleNamespace(finish_reason=SimpleNamespace(name=finish))],
+            usage_metadata=SimpleNamespace(
+                prompt_token_count=100, candidates_token_count=150, thoughts_token_count=thoughts
+            ),
+        )
+        self.models = SimpleNamespace(
+            generate_content=lambda **kw: self.calls.append(kw) or response
+        )
+
+
+def test_generate_json_asks_for_low_thinking():
+    """Thinking tokens share max_output_tokens with the answer: deep thinking cut JSON
+    answers off mid-string (the draft failed about half the time on case_001)."""
+    from google.genai import types
+
+    fake = FakeGemini(['{"x": 1}'])
+    generate_json("p", Answer, "sys", client=fake)
+    thinking = fake.calls[0]["config"].thinking_config
+    assert thinking is not None and thinking.thinking_level == types.ThinkingLevel.LOW
+
+
+def test_usage_counts_thinking_tokens_as_output():
+    got, usage = generate_json("p", Answer, "sys", client=_ThinkingClient('{"x": 2}'))
+    assert got == Answer(x=2)
+    assert (usage.input_tokens, usage.output_tokens) == (100, 150 + 3800)
+
+
+def test_answer_cut_off_at_the_token_limit_says_so(caplog):
+    client = _ThinkingClient('{"x": ', finish="MAX_TOKENS")
+    with caplog.at_level(logging.WARNING, logger="priorauth.gemini"):
+        got, usage = generate_json("p", Answer, "sys", client=client)
+    assert got is None and usage.calls == 1
+    assert usage.output_tokens == 150 + 3800  # a cut-off answer still counts in full
+    assert "cut off at the output-token limit" in caplog.text
+    assert "json_invalid" not in caplog.text
+
+
 def test_embed():
     fake = FakeGemini(vectors=lambda t: [float(len(t)), 1.0])
     vectors, usage = embed(["a", "bb"], client=fake)
