@@ -12,6 +12,13 @@
   falls back to its rule-based path.
 - embed: vectors for a list of texts, or None on failure.
 - Every call returns a Usage, so callers can add tokens to the run's guards and reports.
+- Tracing (LangSmith): each generate_content call is an LLM run "gemini.generate_content"
+  showing the model, our system instruction, the answer and token counts, with the prompt
+  replaced by its length: the intake prompt is a whole document, and document text never
+  goes into traces. Each embed_content call is a "gemini.embed" run with only the model and
+  counts. The masking is done per run (process_inputs), not by a LangSmith client: inside
+  the graph a run is sent with the graph tracer's client, so a client-level mask (as
+  langsmith's wrap_gemini would need) is bypassed. With tracing off both are no-ops.
 
 Tests pass a fake client (tests/fakes.py::FakeGemini); nothing here is called without one
 unless a key exists.
@@ -136,9 +143,7 @@ def generate_json[T: BaseModel](
             temperature=0,
             max_output_tokens=MAX_OUTPUT_TOKENS,
         )
-        response = (client or get_client()).models.generate_content(
-            model=_model(model), contents=prompt, config=config
-        )
+        response = _generate_content(client or get_client(), _model(model), prompt, config)
         usage = _usage_of(response)
         return schema.model_validate_json(response.text or ""), usage
     # Broad on purpose: callers must keep running on their rule path whatever goes wrong
@@ -146,6 +151,99 @@ def generate_json[T: BaseModel](
     except Exception as e:  # noqa: BLE001
         log.warning("Gemini %s request failed: %s", schema.__name__, e)
         return None, usage
+
+
+# ---------------------------------------------------------------------------
+# Tracing (see the module docstring)
+# ---------------------------------------------------------------------------
+
+GENERATE_RUN_NAME = "gemini.generate_content"
+EMBED_RUN_NAME = "gemini.embed"
+
+
+def _hidden(text) -> str:
+    return f"[{len(text)} characters hidden]" if isinstance(text, str) else "[content hidden]"
+
+
+def _generate_trace_inputs(inputs: dict) -> dict:
+    """The prompt (case data) as its length; our own system instruction stays readable."""
+    config = inputs.get("config")
+    return {
+        "messages": [
+            {"role": "system", "content": getattr(config, "system_instruction", None)},
+            {"role": "user", "content": _hidden(inputs.get("prompt"))},
+        ],
+        "model": inputs.get("model"),
+    }
+
+
+def _generate_trace_outputs(response) -> dict:
+    """The answer and token counts, in the format LangSmith shows for LLM runs."""
+    usage = _usage_of(response)
+    return {
+        "content": getattr(response, "text", None),
+        "role": "assistant",
+        "usage_metadata": {
+            "input_tokens": usage.input_tokens,
+            "output_tokens": usage.output_tokens,
+            "total_tokens": usage.total,
+        },
+    }
+
+
+def _generate_content(client, model: str, prompt: str, config):
+    """One generate_content call, traced; untraced without langsmith."""
+    try:
+        from langsmith import traceable
+    except ImportError:
+        return _call_generate_content(client, model, prompt, config)
+    traced = traceable(
+        run_type="llm",
+        name=GENERATE_RUN_NAME,
+        process_inputs=_generate_trace_inputs,
+        process_outputs=_generate_trace_outputs,
+    )(_call_generate_content)
+    metadata = {
+        "ls_provider": "google",
+        "ls_model_type": "chat",
+        "ls_model_name": model,
+        "ls_temperature": getattr(config, "temperature", None),
+        "ls_max_tokens": getattr(config, "max_output_tokens", None),
+    }
+    return traced(client, model, prompt, config, langsmith_extra={"metadata": metadata})
+
+
+def _call_generate_content(client, model: str, prompt: str, config):
+    return client.models.generate_content(model=model, contents=prompt, config=config)
+
+
+def _embed_trace_inputs(inputs: dict) -> dict:
+    return {"model": inputs.get("model"), "texts": len(inputs.get("texts") or [])}
+
+
+def _embed_trace_outputs(response) -> dict:
+    vectors = getattr(response, "embeddings", None) or []
+    first = getattr(vectors[0], "values", None) if vectors else None
+    return {"vectors": len(vectors), "dimensions": len(first or [])}
+
+
+def _embed_content(client, model: str, texts: list[str]):
+    """One embed_content call, traced (see the module docstring); untraced without langsmith."""
+    try:
+        from langsmith import traceable
+    except ImportError:
+        return _call_embed_content(client, model, list(texts))
+    traced = traceable(
+        run_type="embedding",
+        name=EMBED_RUN_NAME,
+        process_inputs=_embed_trace_inputs,
+        process_outputs=_embed_trace_outputs,
+    )(_call_embed_content)
+    return traced(client, model, list(texts))
+
+
+def _call_embed_content(client, model: str, texts: list[str]):
+    return client.models.embed_content(model=model, contents=texts)
 
 
 def embed(
@@ -156,9 +254,7 @@ def embed(
         return [], Usage()
     usage = Usage(calls=1)
     try:
-        response = (client or get_client()).models.embed_content(
-            model=_model(model, embedding=True), contents=list(texts)
-        )
+        response = _embed_content(client or get_client(), _model(model, embedding=True), texts)
         meta = getattr(response, "usage_metadata", None)
         usage.input_tokens = getattr(meta, "prompt_token_count", 0) or 0
         vectors = [list(e.values) for e in response.embeddings]

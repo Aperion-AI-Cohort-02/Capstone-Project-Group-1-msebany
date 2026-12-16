@@ -7,8 +7,12 @@
   gemini.py, intake/llm.py (intake model) and intake/text.py (TESSERACT_CMD) build a fresh
   Settings() per lookup, so a cached copy can never bypass PRIORAUTH_OFFLINE. Caches
   (OCR, policy embeddings, checkpoints) go under Settings.cache_dir.
-- LLM calls go through priorauth.gemini (wrapped for LangSmith). They never raise: on failure
-  they return None and the caller falls back to rules. Add Usage to run guards.
+- LLM calls go through priorauth.gemini. They never raise: on failure they return None and
+  the caller falls back to rules. Add Usage to run guards. Every Gemini call is traced by
+  gemini.py itself (@traceable, masked per run with process_inputs): prompts appear as their
+  length, answers and tokens stay visible; embed runs show model and counts only. Do not use
+  langsmith's wrap_gemini or a client-level mask: inside the graph, runs are sent with the
+  graph tracer's client, so those masks are bypassed (tests/test_gemini.py checks this).
 - Tracing: use @traceable from langsmith for tools/functions; never send images or full
   document text in traces (process_inputs). Call tracing.flush_traces() at the end of requests
   (once the tracing module exists).
