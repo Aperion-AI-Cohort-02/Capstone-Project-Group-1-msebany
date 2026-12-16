@@ -90,6 +90,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cases/{case_id}/documents/{doc_id}/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Document Text */
+        get: operations["get_document_text_cases__case_id__documents__doc_id__text_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cases/{case_id}/feedback": {
         parameters: {
             query?: never;
@@ -395,6 +412,28 @@ export interface components {
             size: number;
         };
         /**
+         * DocumentPage
+         * @description One page of a document as the numbered lines intake read (the evidence viewer).
+         */
+        DocumentPage: {
+            /** Document Id */
+            document_id: number;
+            /** Lines */
+            lines: components["schemas"]["NumberedLine"][];
+            /**
+             * Name
+             * @description Server-side file name (SourceRef.file).
+             */
+            name: string;
+            /**
+             * Page
+             * @description The page (from 1); null for a DOCX, which has none.
+             */
+            page: number | null;
+            /** Page Count */
+            page_count: number;
+        };
+        /**
          * DocumentType
          * @description Page/document classes; also the labels for the page-type classifier.
          * @enum {string}
@@ -493,6 +532,24 @@ export interface components {
             policy_clause: string;
             /** Reason */
             reason: string;
+        };
+        /** NumberedLine */
+        NumberedLine: {
+            /**
+             * Number
+             * @description The line number citations use (SourceRef.line).
+             */
+            number: number;
+            /**
+             * Ocr
+             * @description Read by OCR: may hold recognition errors.
+             */
+            ocr: boolean;
+            /**
+             * Text
+             * @description Untrusted document text: show as plain text only.
+             */
+            text: string;
         };
         /** Packet */
         Packet: {
@@ -999,6 +1056,46 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    get_document_text_cases__case_id__documents__doc_id__text_get: {
+        parameters: {
+            query?: {
+                /** @description Page from 1; omit for a DOCX (no pages). */
+                page?: number | null;
+            };
+            header?: never;
+            path: {
+                case_id: string;
+                doc_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentPage"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

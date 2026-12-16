@@ -568,6 +568,52 @@
         "title": "DocumentInfo",
         "type": "object"
       },
+      "DocumentPage": {
+        "description": "One page of a document as the numbered lines intake read (the evidence viewer).",
+        "properties": {
+          "document_id": {
+            "title": "Document Id",
+            "type": "integer"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/NumberedLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "name": {
+            "description": "Server-side file name (SourceRef.file).",
+            "title": "Name",
+            "type": "string"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The page (from 1); null for a DOCX, which has none.",
+            "title": "Page"
+          },
+          "page_count": {
+            "title": "Page Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "document_id",
+          "name",
+          "page",
+          "page_count",
+          "lines"
+        ],
+        "title": "DocumentPage",
+        "type": "object"
+      },
       "DocumentType": {
         "description": "Page/document classes; also the labels for the page-type classifier.",
         "enum": [
@@ -793,6 +839,32 @@
           "policy_clause"
         ],
         "title": "MissingDocument",
+        "type": "object"
+      },
+      "NumberedLine": {
+        "properties": {
+          "number": {
+            "description": "The line number citations use (SourceRef.line).",
+            "title": "Number",
+            "type": "integer"
+          },
+          "ocr": {
+            "description": "Read by OCR: may hold recognition errors.",
+            "title": "Ocr",
+            "type": "boolean"
+          },
+          "text": {
+            "description": "Untrusted document text: show as plain text only.",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "text",
+          "ocr"
+        ],
+        "title": "NumberedLine",
         "type": "object"
       },
       "Packet": {
@@ -1661,6 +1733,77 @@
           }
         ],
         "summary": "Get Document",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/cases/{case_id}/documents/{doc_id}/text": {
+      "get": {
+        "operationId": "get_document_text_cases__case_id__documents__doc_id__text_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "doc_id",
+            "required": true,
+            "schema": {
+              "title": "Doc Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Page from 1; omit for a DOCX (no pages).",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Page from 1; omit for a DOCX (no pages).",
+              "title": "Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Get Document Text",
         "tags": [
           "documents"
         ]

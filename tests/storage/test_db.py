@@ -37,7 +37,7 @@ def db():
     return d
 
 
-def test_creates_the_seven_tables(db):
+def test_creates_the_eight_tables(db):
     assert set(metadata.tables) == {
         "cases",
         "documents",
@@ -46,6 +46,7 @@ def test_creates_the_seven_tables(db):
         "approvals",
         "chat",
         "runs",
+        "document_text",
     }
 
 
@@ -203,3 +204,17 @@ def test_get_document_by_id_is_scoped_to_the_case(db):
     assert db.get_document("case_001", doc_id)["name"] == "a.pdf"
     assert db.get_document("case_002", doc_id) is None
     assert db.get_document("case_001", doc_id + 1) is None
+
+
+def test_document_text_is_cached_and_replaced(db):
+    db.add_document("case_001", "a1.pdf", "case_001/documents/a1.pdf", 10, "application/pdf")
+    doc_id = db.list_documents("case_001")[0]["id"]
+    assert db.get_document_text(doc_id) is None
+    pages = [{"page": 1, "lines": [{"number": 1, "text": "Referral order"}]}]
+    db.put_document_text(doc_id, "a" * 64, 1, pages)
+    row = db.get_document_text(doc_id)
+    assert (row["sha256"], row["page_count"], row["pages"]) == ("a" * 64, 1, pages)
+    newer = [{"page": 1, "lines": []}, {"page": 2, "lines": [{"number": 1, "text": "x"}]}]
+    db.put_document_text(doc_id, "b" * 64, 2, newer)  # the file changed: one row, new lines
+    row = db.get_document_text(doc_id)
+    assert (row["sha256"], row["page_count"], row["pages"]) == ("b" * 64, 2, newer)

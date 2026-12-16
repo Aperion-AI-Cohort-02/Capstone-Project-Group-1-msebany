@@ -6,7 +6,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { makeQueryClient, shouldRetry } from "@/components/features/QueryProvider"
 import { ApiError, type CaseDetail } from "@/lib/api/client"
 
-import { caseKeys, useApprove, useCase, useCases, useCreateCase, useStartRun } from "./use-cases"
+import {
+  caseKeys,
+  useApprove,
+  useCase,
+  useCases,
+  useCreateCase,
+  useDocumentPage,
+  useStartRun,
+} from "./use-cases"
 
 type FetchMock = ReturnType<typeof vi.fn<(input: Request) => Promise<Response>>>
 let fetchMock: FetchMock
@@ -69,6 +77,33 @@ describe("useCases / useCase", () => {
     const { result } = renderHook(() => useCase("nope"), { wrapper: Wrapper })
     await waitFor(() => expect(result.current.isError).toBe(true))
     expect(result.current.error).toMatchObject({ status: 404, code: "case_not_found" })
+  })
+})
+
+describe("useDocumentPage", () => {
+  const page = { document_id: 3, name: "d3.pdf", page: 2, page_count: 2, lines: [] }
+
+  it("waits for a document id, then fetches the page's lines", async () => {
+    fetchMock.mockResolvedValue(Response.json(page))
+    const { Wrapper } = wrapper()
+    const { result, rerender } = renderHook(
+      ({ id }: { id?: number }) => useDocumentPage("case_1", id, 2),
+      { wrapper: Wrapper, initialProps: {} }
+    )
+    expect(fetchMock).not.toHaveBeenCalled()
+    rerender({ id: 3 })
+    await waitFor(() => expect(result.current.data).toEqual(page))
+    const url = new URL(lastRequest().url)
+    expect(url.pathname).toBe("/api/cases/case_1/documents/3/text")
+    expect(url.searchParams.get("page")).toBe("2")
+  })
+
+  it("sends no page for a DOCX", async () => {
+    fetchMock.mockResolvedValue(Response.json({ ...page, page: null }))
+    const { Wrapper } = wrapper()
+    const { result } = renderHook(() => useDocumentPage("case_1", 4, null), { wrapper: Wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(new URL(lastRequest().url).searchParams.has("page")).toBe(false)
   })
 })
 

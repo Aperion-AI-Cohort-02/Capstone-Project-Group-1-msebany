@@ -1,4 +1,5 @@
-"""Run metadata in a SQL database: cases, documents, steps, packets, approvals, chat.
+"""Run metadata in a SQL database: cases, documents, steps, packets, approvals, chat, and
+each document's numbered lines (document_text, the evidence viewer's cache).
 
 Why: files (documents, packet files) live in Storage, but the API needs to list cases,
 show a run's steps and its decision without reading blobs, and Vercel keeps no local disk.
@@ -125,6 +126,16 @@ runs = Table(  # one row per graph run up to the gate; run_id is its LangSmith t
     _case_fk(),
     Column("run_id", String(64), nullable=False),
     Column("started_at", DateTime, nullable=False, default=datetime.now),
+)
+
+document_text = Table(  # a document's numbered lines as intake read them (evidence viewer)
+    "document_text",
+    metadata,
+    Column("document_id", Integer, ForeignKey("documents.id"), primary_key=True),
+    Column("sha256", String(64), nullable=False),  # of the file the lines were read from
+    Column("page_count", Integer, nullable=False),
+    Column("pages", JSON, nullable=False),  # [{"page": int | None, "lines": [{number, text}]}]
+    Column("created_at", DateTime, nullable=False, default=datetime.now),
 )
 
 
@@ -291,6 +302,23 @@ class Database:
                 )
             )
 
+    def put_document_text(
+        self, document_id: int, sha256: str, page_count: int, pages: list[dict[str, Any]]
+    ) -> None:
+        """Cache a document's numbered lines; replaces lines read from an older file."""
+        values = {
+            "sha256": sha256,
+            "page_count": page_count,
+            "pages": pages,
+            "created_at": datetime.now(),
+        }
+        where = document_text.c.document_id == document_id
+        with self.engine.begin() as conn:
+            if conn.execute(select(document_text.c.document_id).where(where)).first():
+                conn.execute(update(document_text).where(where).values(**values))
+            else:
+                conn.execute(insert(document_text).values(document_id=document_id, **values))
+
     # --- reads -------------------------------------------------------------------------
 
     def get_case(self, case_id: str) -> dict[str, Any] | None:
@@ -331,6 +359,12 @@ class Database:
     def get_document(self, case_id: str, doc_id: int) -> dict[str, Any] | None:
         with self.engine.connect() as conn:
             q = select(documents).where(documents.c.case_id == case_id, documents.c.id == doc_id)
+            rows = _rows(conn, q)
+        return rows[0] if rows else None
+
+    def get_document_text(self, document_id: int) -> dict[str, Any] | None:
+        with self.engine.connect() as conn:
+            q = select(document_text).where(document_text.c.document_id == document_id)
             rows = _rows(conn, q)
         return rows[0] if rows else None
 

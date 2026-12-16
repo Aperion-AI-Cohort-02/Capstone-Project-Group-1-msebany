@@ -18,7 +18,27 @@ type QueryState = {
 let query: QueryState
 let search = new URLSearchParams()
 
-vi.mock("@/hooks/use-cases", () => ({ useCase: () => query }))
+// The evidence viewer's page text: line 7 of order.pdf holds the cited quote.
+const documentPage = {
+  isPending: false,
+  isError: false,
+  data: {
+    document_id: 1,
+    name: "d1.pdf",
+    page: 1,
+    page_count: 1,
+    lines: [
+      { number: 6, text: "Patient: Test Patient", ocr: false },
+      { number: 7, text: "Dx: M51.16 Intervertebral disc disorder w/ radiculopathy", ocr: false },
+    ],
+  },
+  refetch: vi.fn(),
+}
+
+vi.mock("@/hooks/use-cases", () => ({
+  useCase: () => query,
+  useDocumentPage: () => documentPage,
+}))
 vi.mock("next/navigation", () => ({ useSearchParams: () => search }))
 vi.mock("@/components/features/CaseRunProgress", () => ({
   CaseRunProgress: ({ caseId }: { caseId: string }) => <p>Run progress for {caseId}</p>,
@@ -55,6 +75,10 @@ describe("CaseReview", () => {
     await userEvent.click(screen.getByRole("button", { name: "Show source order.pdf p1 L7" }))
     expect(screen.getByText("order.pdf, page 1, line 7")).toBeInTheDocument()
     expect(screen.getByText(/M51\.16 Intervertebral disc disorder/)).toBeInTheDocument()
+    expect(screen.getByText(/M51\.16 Intervertebral/).closest("li")).toHaveAttribute(
+      "aria-current",
+      "true"
+    )
     expect(screen.getByRole("button", { name: "Show source order.pdf p1 L7" })).toHaveAttribute(
       "aria-pressed",
       "true"
