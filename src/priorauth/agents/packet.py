@@ -20,6 +20,7 @@ from priorauth.schemas import (
     Packet,
     Route,
 )
+from priorauth.tracing import traceable
 
 PAYER = "Cedar Ridge Health Plan, Utilization Management"
 STUDY = "MRI of the lumbar spine without contrast (CPT 72148)"
@@ -91,6 +92,26 @@ def _therapy_value(state: CaseState, name: str) -> str:
     return str(facts[0].value)
 
 
+def _trace_in(inputs: dict) -> dict:
+    state = inputs.get("state")
+    readiness = getattr(state, "readiness", None)
+    return {
+        "case_id": getattr(state, "case_id", None),
+        "route": readiness.route.value if readiness else None,
+    }
+
+
+def _trace_out(p: Packet) -> dict:
+    # The letter and claims are built from case data: sizes and file names only.
+    return {
+        "route": p.route.value,
+        "claims": len(p.claims),
+        "letter_characters": len(p.letter_text),
+        "attachments": list(p.attachments),
+    }
+
+
+@traceable(name="packet.draft", process_inputs=_trace_in, process_outputs=_trace_out)
 def draft_packet(state: CaseState) -> Packet:
     r = state.readiness
     if r is None:

@@ -16,6 +16,7 @@ from datetime import date
 
 from priorauth.policy.loader import clause_ids
 from priorauth.schemas import Fact, Packet, QAIssue, QAReport
+from priorauth.tracing import traceable
 
 _DATE_US = re.compile(r"\b\d{2}/\d{2}/\d{4}\b")
 _DATE_ISO = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
@@ -39,6 +40,27 @@ def _fact_tokens(facts: list[Fact]) -> set[str]:
     return out
 
 
+def _trace_in(inputs: dict) -> dict:
+    packet = inputs.get("packet")
+    return {
+        "claims": len(getattr(packet, "claims", None) or []),
+        "facts": len(inputs.get("facts") or []),
+        "attempt": inputs.get("attempt"),
+        "as_of": inputs.get("as_of"),
+    }
+
+
+def _trace_out(report: QAReport) -> dict:
+    # Problems can quote a token of the letter: which claims failed, not why.
+    return {
+        "passed": report.passed,
+        "attempt": report.attempt,
+        "issues": len(report.issues),
+        "claims_with_issues": sorted({i.claim_index for i in report.issues}),
+    }
+
+
+@traceable(name="packet.qa_check", process_inputs=_trace_in, process_outputs=_trace_out)
 def qa_check(
     packet: Packet, facts: list[Fact], attempt: int = 1, as_of: date | None = None
 ) -> QAReport:

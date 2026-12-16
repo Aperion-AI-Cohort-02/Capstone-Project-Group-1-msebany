@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Literal
 
 from priorauth.config import Settings, get_settings
+from priorauth.tracing import doc_summary, file_name, traceable
 
 OCR_CACHE_SUBDIR = "ocr"
 # Pins the OCR cache folder when set (tests do); None = Settings.cache_dir / "ocr".
@@ -61,6 +62,11 @@ def ocr_cache_dir() -> Path:
     return get_settings().cache_dir / OCR_CACHE_SUBDIR
 
 
+def _read_trace_in(inputs: dict) -> dict:
+    return {"file": file_name(inputs.get("path")), "cache": inputs.get("cache_dir") is not None}
+
+
+@traceable(name="intake.read_document", process_inputs=_read_trace_in, process_outputs=doc_summary)
 def read_document(
     path: Path, cache_dir: Path | None | Literal[_Default.CACHE] = _Default.CACHE
 ) -> DocText:
@@ -190,6 +196,11 @@ def preprocess(img):
     return out
 
 
+@traceable(
+    name="intake.ocr_page",  # the image never goes into a trace: only its size
+    process_inputs=lambda i: {"size": getattr(i.get("img"), "size", None)},
+    process_outputs=lambda lines: {"lines": len(lines)},
+)
 def ocr_image(img) -> list[str]:
     """OCR a PIL image into text lines, top to bottom. No Tesseract → no lines (logged)."""
     import logging

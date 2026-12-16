@@ -14,6 +14,7 @@ from typing import Any
 from priorauth.schemas import (
     CPT_LUMBAR_MRI,
     EXPEDITED_RED_FLAGS,
+    POLICY_ID,
     CaseDocument,
     CriterionId,
     CriterionResult,
@@ -26,6 +27,7 @@ from priorauth.schemas import (
     Route,
     SourceRef,
 )
+from priorauth.tracing import facts_summary, traceable
 
 QUALIFYING_ICD10 = frozenset(
     {"M54.16", "M54.17", "M51.16", "M51.17", "M48.061", "M48.062", "M43.16"}
@@ -435,6 +437,29 @@ def _c7(
 # ---------------------------------------------------------------------------
 
 
+def _trace_in(inputs: dict) -> dict:
+    return {
+        **facts_summary(inputs.get("facts")),
+        "documents": [d.file for d in inputs.get("documents") or []],
+        "as_of": inputs.get("as_of"),
+    }
+
+
+def _trace_out(r: Readiness) -> dict:
+    # Rationales quote fact values: statuses, route and counts only.
+    return {
+        "route": r.route.value,
+        "criteria": {c.criterion.value: c.status.value for c in r.criteria},
+        "missing_documents": len(r.missing_documents),
+    }
+
+
+@traceable(
+    name="rules.assess",
+    metadata={"policy": POLICY_ID},
+    process_inputs=_trace_in,
+    process_outputs=_trace_out,
+)
 def assess(facts: list[Fact], documents: list[CaseDocument], as_of: date) -> Readiness:
     v = _View(facts, documents)
     c5 = _c5(v)
