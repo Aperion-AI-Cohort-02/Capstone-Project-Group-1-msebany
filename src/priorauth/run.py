@@ -26,6 +26,7 @@ from priorauth.service.runs import (  # noqa: F401  re-exported for existing cal
     prepare,
     resume,
 )
+from priorauth.tracing import flush_traces
 
 
 def start(graph, case_path: Path, as_of: date) -> tuple[dict, CaseState]:
@@ -54,6 +55,13 @@ def print_summary(s: CaseState) -> None:
 
 
 def main() -> None:
+    try:
+        _main()
+    finally:
+        flush_traces()  # send the queued (masked) graph runs before the process exits
+
+
+def _main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("case_dir", type=Path)
     ap.add_argument(
