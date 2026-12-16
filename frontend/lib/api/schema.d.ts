@@ -341,6 +341,20 @@ export interface components {
             question: string;
         };
         /**
+         * ComparisonRow
+         * @description One intake metric for rules only vs rules + Gemini (fractions 0-1).
+         */
+        ComparisonRow: {
+            /** Key */
+            key: string;
+            /** Metric */
+            metric: string;
+            /** Rules */
+            rules: number | null;
+            /** Rules Gemini */
+            rules_gemini: number | null;
+        };
+        /**
          * CreateCaseRequest
          * @description Either files (1-10 uploads) or sample_case (e.g. "case_026"), not both.
          */
@@ -440,16 +454,76 @@ export interface components {
          */
         DocumentType: "referral_order" | "clinical_note" | "therapy_record" | "insurance_card" | "eligibility_record" | "prior_imaging_report" | "other";
         /**
+         * EvaluationMetric
+         * @description One proposal metric graded against its target (service/evaluation.py).
+         */
+        EvaluationMetric: {
+            /**
+             * Display
+             * @description Value as text, e.g. '95.2%' or '75 / 75'; '—' if none
+             */
+            display: string;
+            /** Key */
+            key: string;
+            /**
+             * Metric
+             * @description Display name, e.g. 'Key-field extraction'
+             */
+            metric: string;
+            /** Note */
+            note?: string | null;
+            /**
+             * Source
+             * @description Report and field, e.g. 'e2e_dev_rules'
+             */
+            source?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "met" | "near" | "not_met" | "not_measured";
+            /**
+             * Target
+             * @description Target as text, e.g. '≥ 90%'
+             */
+            target: string;
+            /** Target Value */
+            target_value: number;
+            /**
+             * Value
+             * @description None when no report measures it yet
+             */
+            value: number | null;
+        };
+        /**
          * EvaluationSummary
-         * @description Each report's summary block from reports/*.json (never per-case rows).
+         * @description Graded metrics for the Evaluation page, plus each report's summary block from
+         *     reports/*.json (never per-case rows).
          */
         EvaluationSummary: {
+            /**
+             * Comparison
+             * @default []
+             */
+            comparison: components["schemas"]["ComparisonRow"][];
+            /** Langsmith Compare Url */
+            langsmith_compare_url?: string | null;
+            /**
+             * Metrics
+             * @default []
+             */
+            metrics: components["schemas"]["EvaluationMetric"][];
             /** Reports */
             reports: {
                 [key: string]: {
                     [key: string]: unknown;
                 };
             };
+            /**
+             * Route Misses
+             * @default []
+             */
+            route_misses: components["schemas"]["RouteMiss"][];
         };
         /**
          * Fact
@@ -657,6 +731,18 @@ export interface components {
          * @enum {string}
          */
         Route: "standard" | "expedited" | "request_documents" | "not_eligible";
+        /**
+         * RouteMiss
+         * @description A dev case whose route differed from the reference (dataset folder name).
+         */
+        RouteMiss: {
+            /** Case */
+            case: string;
+            /** Expected */
+            expected: string;
+            /** Got */
+            got: string;
+        };
         /** RunGuards */
         RunGuards: {
             /**

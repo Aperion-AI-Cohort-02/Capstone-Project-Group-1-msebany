@@ -59,9 +59,11 @@ const message = (e: unknown, fallback: string) => (e instanceof ApiError ? e.mes
 /**
  * The New case screen (wireframe 2): documents in, an as-of date, then "Start preparation"
  * uploads every file to Blob, creates the case and opens it, where the run starts. "Use a
- * sample case" creates a case from one of the synthetic cases instead.
+ * sample case" creates a case from one of the synthetic cases instead. initialSample (from
+ * /cases/new?sample=case_019, e.g. a route miss on the Evaluation page) offers that dataset case
+ * first; nothing is created until the reviewer clicks "Use this sample".
  */
-export function NewCaseForm() {
+export function NewCaseForm({ initialSample }: { initialSample?: string } = {}) {
   const router = useRouter()
   const createCase = useCreateCase()
   const [rows, dispatch] = useReducer(rowsReducer, [])
@@ -262,6 +264,23 @@ export function NewCaseForm() {
 
   return (
     <div className="flex flex-col gap-4">
+      {initialSample ? (
+        <div className="flex flex-col gap-3 rounded-lg border border-info/30 bg-info-muted px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            Starting from sample case <span className="font-mono font-medium">{initialSample}</span>{" "}
+            (from Evaluation). Set the request date below if needed, then use this sample.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={() => pickSample(initialSample)}
+          >
+            Use this sample
+          </Button>
+        </div>
+      ) : null}
+
       <DropZone ref={dropZoneRef} onFiles={addFiles} disabled={busy} />
 
       <UploadFileList

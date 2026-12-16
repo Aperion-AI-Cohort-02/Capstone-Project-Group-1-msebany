@@ -80,6 +80,9 @@ class Settings(BaseSettings):
         validation_alias="ALLOWED_ORIGINS",
     )
     langsmith_project: str = Field("priorauth-dev", validation_alias="LANGSMITH_PROJECT")
+    # The LangSmith experiment comparison page the Evaluation screen links to (optional, http(s)
+    # only; anything else is dropped so the page never renders a javascript: or data: link).
+    langsmith_compare_url: str | None = Field(None, validation_alias="LANGSMITH_COMPARE_URL")
     cache_dir: Path = Field(
         default_factory=_default_cache_dir, validation_alias="PRIORAUTH_CACHE_DIR"
     )
@@ -100,6 +103,14 @@ class Settings(BaseSettings):
     def _blank_key_is_none(cls, v: object) -> object:
         if isinstance(v, str):
             return v.strip() or None
+        return v
+
+    @field_validator("langsmith_compare_url", mode="before")
+    @classmethod
+    def _http_url_only(cls, v: object) -> object:
+        if isinstance(v, str):
+            v = v.strip()
+            return v if v.lower().startswith(("https://", "http://")) else None
         return v
 
     @field_validator("offline", mode="before")

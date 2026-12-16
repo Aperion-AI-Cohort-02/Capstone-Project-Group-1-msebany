@@ -169,10 +169,49 @@ class ChatRequest(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
 
 
+MetricStatus = Literal["met", "near", "not_met", "not_measured"]
+
+
+class EvaluationMetric(BaseModel):
+    """One proposal metric graded against its target (service/evaluation.py)."""
+
+    key: str
+    metric: str = Field(description="Display name, e.g. 'Key-field extraction'")
+    target: str = Field(description="Target as text, e.g. '≥ 90%'")
+    target_value: float
+    value: float | None = Field(description="None when no report measures it yet")
+    display: str = Field(description="Value as text, e.g. '95.2%' or '75 / 75'; '—' if none")
+    status: MetricStatus
+    note: str | None = None
+    source: str | None = Field(None, description="Report and field, e.g. 'e2e_dev_rules'")
+
+
+class ComparisonRow(BaseModel):
+    """One intake metric for rules only vs rules + Gemini (fractions 0-1)."""
+
+    key: str
+    metric: str
+    rules: float | None
+    rules_gemini: float | None
+
+
+class RouteMiss(BaseModel):
+    """A dev case whose route differed from the reference (dataset folder name)."""
+
+    case: str
+    expected: str
+    got: str
+
+
 class EvaluationSummary(BaseModel):
-    """Each report's summary block from reports/*.json (never per-case rows)."""
+    """Graded metrics for the Evaluation page, plus each report's summary block from
+    reports/*.json (never per-case rows)."""
 
     reports: dict[str, dict[str, Any]]
+    metrics: list[EvaluationMetric] = []
+    comparison: list[ComparisonRow] = []
+    route_misses: list[RouteMiss] = []
+    langsmith_compare_url: str | None = None
 
 
 class PacketResponse(BaseModel):

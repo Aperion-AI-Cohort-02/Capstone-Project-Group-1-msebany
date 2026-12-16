@@ -1,0 +1,1011 @@
+{
+  "reports": {
+    "e2e_dev_rules": {
+      "cases": 15,
+      "route_accuracy": 0.8,
+      "criterion_accuracy": 0.9619,
+      "missing_doc_recall": 1.0,
+      "paused_for_approval": 15,
+      "qa_first_pass_rate": 1.0,
+      "qa_final_pass_rate": 1.0,
+      "mean_drafts": 1.0,
+      "citation_validity": 1.0,
+      "seeded_claims": 75,
+      "seeded_caught": 75,
+      "seeded_catch_rate": 1.0,
+      "seeded_by_kind": {
+        "unknown_clause": 1.0,
+        "unknown_number": 1.0,
+        "unknown_date": 1.0,
+        "no_source": 1.0,
+        "unknown_source": 1.0
+      },
+      "writes_without_approval": 0,
+      "injection_cases": 2,
+      "injection_cited_cases": [],
+      "tokens": {
+        "intake": 0,
+        "llm_calls": 0,
+        "graph": 0
+      },
+      "seconds": {
+        "total": 15.8,
+        "intake": 8.2,
+        "mean_per_case": 1.0547
+      },
+      "routes": [
+        {
+          "case": "case_019",
+          "expected": "expedited",
+          "got": "request_documents"
+        },
+        {
+          "case": "case_036",
+          "expected": "standard",
+          "got": "request_documents"
+        },
+        {
+          "case": "case_037",
+          "expected": "standard",
+          "got": "request_documents"
+        }
+      ],
+      "errors": {}
+    },
+    "intake_dev_llm": {
+      "cases": 15,
+      "fact_accuracy": 0.9614,
+      "citation_accuracy": 0.994,
+      "doc_type_accuracy": 1.0,
+      "route_agreement": 0.7333,
+      "criterion_agreement": 0.9619,
+      "by_fact": {
+        "clinical_note_date": {
+          "n": 15,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "conservative_care_type": {
+          "n": 25,
+          "accuracy": 0.96,
+          "citation": 1.0
+        },
+        "coverage_end": {
+          "n": 14,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "coverage_start": {
+          "n": 14,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "cpt_code": {
+          "n": 29,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "icd10_codes": {
+          "n": 29,
+          "accuracy": 0.9655,
+          "citation": 1.0
+        },
+        "member_dob": {
+          "n": 29,
+          "accuracy": 0.9655,
+          "citation": 1.0
+        },
+        "member_id": {
+          "n": 28,
+          "accuracy": 0.9286,
+          "citation": 1.0
+        },
+        "member_name": {
+          "n": 43,
+          "accuracy": 0.9535,
+          "citation": 1.0
+        },
+        "new_neuro_findings": {
+          "n": 15,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "order_date": {
+          "n": 14,
+          "accuracy": 1.0,
+          "citation": 0.9286
+        },
+        "order_signed": {
+          "n": 14,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "ordering_provider_name": {
+          "n": 14,
+          "accuracy": 0.8571,
+          "citation": 1.0
+        },
+        "ordering_provider_npi": {
+          "n": 14,
+          "accuracy": 0.7857,
+          "citation": 1.0
+        },
+        "plan_name": {
+          "n": 28,
+          "accuracy": 0.8571,
+          "citation": 1.0
+        },
+        "plan_type": {
+          "n": 14,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "planned_service_date": {
+          "n": 14,
+          "accuracy": 0.9286,
+          "citation": 1.0
+        },
+        "prior_lumbar_mri_date": {
+          "n": 15,
+          "accuracy": 0.9333,
+          "citation": 1.0
+        },
+        "red_flags": {
+          "n": 15,
+          "accuracy": 0.9333,
+          "citation": 1.0
+        },
+        "surgery_planned": {
+          "n": 15,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "symptoms_persist": {
+          "n": 25,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "therapy_end_date": {
+          "n": 36,
+          "accuracy": 0.9722,
+          "citation": 0.9429
+        },
+        "therapy_start_date": {
+          "n": 36,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "therapy_visit_count": {
+          "n": 23,
+          "accuracy": 1.0,
+          "citation": 1.0
+        }
+      },
+      "by_kind": {
+        "clean": {
+          "n": 237,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "image": {
+          "n": 78,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "scan": {
+          "n": 203,
+          "accuracy": 0.9015,
+          "citation": 0.9836
+        }
+      },
+      "by_doc_type": {
+        "clinical_note": {
+          "n": 203,
+          "accuracy": 0.9803,
+          "citation": 1.0
+        },
+        "eligibility_record": {
+          "n": 6,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "insurance_card": {
+          "n": 78,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "referral_order": {
+          "n": 154,
+          "accuracy": 0.8961,
+          "citation": 0.9928
+        },
+        "therapy_record": {
+          "n": 77,
+          "accuracy": 1.0,
+          "citation": 0.974
+        }
+      },
+      "injection_cited_cases": [],
+      "extra_facts": 0,
+      "wrong": [
+        {
+          "case": "case_002",
+          "fact": "ordering_provider_npi",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "2122838016",
+          "got": null
+        },
+        {
+          "case": "case_005",
+          "fact": "member_id",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "CRH713372152",
+          "got": null
+        },
+        {
+          "case": "case_005",
+          "fact": "member_name",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "Carlos Beck",
+          "got": "Carlos Beck mo"
+        },
+        {
+          "case": "case_005",
+          "fact": "plan_name",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "CRHP Select HMO",
+          "got": "Select HMO"
+        },
+        {
+          "case": "case_005",
+          "fact": "conservative_care_type",
+          "file": "clinical_note.pdf",
+          "kind": "scan",
+          "expected": "physical_therapy",
+          "got": null
+        },
+        {
+          "case": "case_012",
+          "fact": "icd10_codes",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": ["M48.061"],
+          "got": null
+        },
+        {
+          "case": "case_017",
+          "fact": "planned_service_date",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "2026-11-17",
+          "got": null
+        },
+        {
+          "case": "case_018",
+          "fact": "plan_name",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "CRHP Select HMO",
+          "got": "CRHP Select"
+        },
+        {
+          "case": "case_019",
+          "fact": "member_id",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "CRH751496194",
+          "got": null
+        },
+        {
+          "case": "case_019",
+          "fact": "member_name",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "Deborah Myers",
+          "got": null
+        },
+        {
+          "case": "case_019",
+          "fact": "member_dob",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "1964-04-04",
+          "got": null
+        },
+        {
+          "case": "case_019",
+          "fact": "plan_name",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "CRHP Choice PPO",
+          "got": null
+        },
+        {
+          "case": "case_019",
+          "fact": "ordering_provider_name",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "Mary Williams, MD",
+          "got": "Maty Williams, MD"
+        },
+        {
+          "case": "case_019",
+          "fact": "ordering_provider_npi",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "5201618639",
+          "got": null
+        },
+        {
+          "case": "case_036",
+          "fact": "therapy_end_date",
+          "file": "clinical_note.pdf",
+          "kind": "scan",
+          "expected": "2026-10-22",
+          "got": null
+        },
+        {
+          "case": "case_036",
+          "fact": "red_flags",
+          "file": "clinical_note.pdf",
+          "kind": "scan",
+          "expected": [],
+          "got": null
+        },
+        {
+          "case": "case_036",
+          "fact": "prior_lumbar_mri_date",
+          "file": "clinical_note.pdf",
+          "kind": "scan",
+          "expected": "2025-04-17",
+          "got": null
+        },
+        {
+          "case": "case_037",
+          "fact": "plan_name",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "CRHP Medicare Advantage",
+          "got": "CRHP. Medicare Advantage"
+        },
+        {
+          "case": "case_037",
+          "fact": "ordering_provider_name",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "Amy Reeves, DO",
+          "got": "By Reeves, DO"
+        },
+        {
+          "case": "case_037",
+          "fact": "ordering_provider_npi",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "3944343888",
+          "got": null
+        }
+      ],
+      "routes": [
+        {
+          "case": "case_002",
+          "expected": "expedited",
+          "got": "request_documents"
+        },
+        {
+          "case": "case_019",
+          "expected": "expedited",
+          "got": "request_documents"
+        },
+        {
+          "case": "case_036",
+          "expected": "standard",
+          "got": "request_documents"
+        },
+        {
+          "case": "case_037",
+          "expected": "standard",
+          "got": "request_documents"
+        }
+      ],
+      "tokens": {
+        "input": 6718,
+        "output": 644,
+        "llm_calls": 12,
+        "llm_facts": 7,
+        "llm_dropped": 6
+      },
+      "seconds": 115.5
+    },
+    "intake_dev_rules": {
+      "cases": 15,
+      "fact_accuracy": 0.9517,
+      "citation_accuracy": 0.9959,
+      "doc_type_accuracy": 1.0,
+      "route_agreement": 0.8,
+      "criterion_agreement": 0.9619,
+      "by_fact": {
+        "clinical_note_date": {
+          "n": 15,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "conservative_care_type": {
+          "n": 25,
+          "accuracy": 0.96,
+          "citation": 1.0
+        },
+        "coverage_end": {
+          "n": 14,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "coverage_start": {
+          "n": 14,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "cpt_code": {
+          "n": 29,
+          "accuracy": 0.9655,
+          "citation": 1.0
+        },
+        "icd10_codes": {
+          "n": 29,
+          "accuracy": 0.9655,
+          "citation": 1.0
+        },
+        "member_dob": {
+          "n": 29,
+          "accuracy": 0.9655,
+          "citation": 1.0
+        },
+        "member_id": {
+          "n": 28,
+          "accuracy": 0.9286,
+          "citation": 1.0
+        },
+        "member_name": {
+          "n": 43,
+          "accuracy": 0.9535,
+          "citation": 1.0
+        },
+        "new_neuro_findings": {
+          "n": 15,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "order_date": {
+          "n": 14,
+          "accuracy": 0.9286,
+          "citation": 1.0
+        },
+        "order_signed": {
+          "n": 14,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "ordering_provider_name": {
+          "n": 14,
+          "accuracy": 0.8571,
+          "citation": 1.0
+        },
+        "ordering_provider_npi": {
+          "n": 14,
+          "accuracy": 0.8571,
+          "citation": 1.0
+        },
+        "plan_name": {
+          "n": 28,
+          "accuracy": 0.8571,
+          "citation": 1.0
+        },
+        "plan_type": {
+          "n": 14,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "planned_service_date": {
+          "n": 14,
+          "accuracy": 0.7857,
+          "citation": 1.0
+        },
+        "prior_lumbar_mri_date": {
+          "n": 15,
+          "accuracy": 0.9333,
+          "citation": 1.0
+        },
+        "red_flags": {
+          "n": 15,
+          "accuracy": 0.9333,
+          "citation": 1.0
+        },
+        "surgery_planned": {
+          "n": 15,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "symptoms_persist": {
+          "n": 25,
+          "accuracy": 0.92,
+          "citation": 1.0
+        },
+        "therapy_end_date": {
+          "n": 36,
+          "accuracy": 0.9722,
+          "citation": 0.9429
+        },
+        "therapy_start_date": {
+          "n": 36,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "therapy_visit_count": {
+          "n": 23,
+          "accuracy": 1.0,
+          "citation": 1.0
+        }
+      },
+      "by_kind": {
+        "clean": {
+          "n": 237,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "image": {
+          "n": 78,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "scan": {
+          "n": 203,
+          "accuracy": 0.8768,
+          "citation": 0.9888
+        }
+      },
+      "by_doc_type": {
+        "clinical_note": {
+          "n": 203,
+          "accuracy": 0.9704,
+          "citation": 1.0
+        },
+        "eligibility_record": {
+          "n": 6,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "insurance_card": {
+          "n": 78,
+          "accuracy": 1.0,
+          "citation": 1.0
+        },
+        "referral_order": {
+          "n": 154,
+          "accuracy": 0.8766,
+          "citation": 1.0
+        },
+        "therapy_record": {
+          "n": 77,
+          "accuracy": 1.0,
+          "citation": 0.974
+        }
+      },
+      "injection_cited_cases": [],
+      "extra_facts": 0,
+      "wrong": [
+        {
+          "case": "case_005",
+          "fact": "member_id",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "CRH713372152",
+          "got": null
+        },
+        {
+          "case": "case_005",
+          "fact": "member_name",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "Carlos Beck",
+          "got": "Carlos Beck mo"
+        },
+        {
+          "case": "case_005",
+          "fact": "plan_name",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "CRHP Select HMO",
+          "got": "Select HMO"
+        },
+        {
+          "case": "case_005",
+          "fact": "planned_service_date",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "2026-11-25",
+          "got": null
+        },
+        {
+          "case": "case_005",
+          "fact": "conservative_care_type",
+          "file": "clinical_note.pdf",
+          "kind": "scan",
+          "expected": "physical_therapy",
+          "got": null
+        },
+        {
+          "case": "case_012",
+          "fact": "icd10_codes",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": ["M48.061"],
+          "got": null
+        },
+        {
+          "case": "case_012",
+          "fact": "symptoms_persist",
+          "file": "clinical_note.pdf",
+          "kind": "scan",
+          "expected": true,
+          "got": null
+        },
+        {
+          "case": "case_017",
+          "fact": "cpt_code",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "72148",
+          "got": null
+        },
+        {
+          "case": "case_017",
+          "fact": "planned_service_date",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "2026-11-17",
+          "got": null
+        },
+        {
+          "case": "case_018",
+          "fact": "plan_name",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "CRHP Select HMO",
+          "got": "CRHP Select"
+        },
+        {
+          "case": "case_019",
+          "fact": "member_id",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "CRH751496194",
+          "got": null
+        },
+        {
+          "case": "case_019",
+          "fact": "member_name",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "Deborah Myers",
+          "got": null
+        },
+        {
+          "case": "case_019",
+          "fact": "member_dob",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "1964-04-04",
+          "got": null
+        },
+        {
+          "case": "case_019",
+          "fact": "plan_name",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "CRHP Choice PPO",
+          "got": null
+        },
+        {
+          "case": "case_019",
+          "fact": "ordering_provider_name",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "Mary Williams, MD",
+          "got": "Maty Williams, MD"
+        },
+        {
+          "case": "case_019",
+          "fact": "ordering_provider_npi",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "5201618639",
+          "got": null
+        },
+        {
+          "case": "case_019",
+          "fact": "order_date",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "2026-11-05",
+          "got": null
+        },
+        {
+          "case": "case_036",
+          "fact": "therapy_end_date",
+          "file": "clinical_note.pdf",
+          "kind": "scan",
+          "expected": "2026-10-22",
+          "got": null
+        },
+        {
+          "case": "case_036",
+          "fact": "symptoms_persist",
+          "file": "clinical_note.pdf",
+          "kind": "scan",
+          "expected": true,
+          "got": null
+        },
+        {
+          "case": "case_036",
+          "fact": "red_flags",
+          "file": "clinical_note.pdf",
+          "kind": "scan",
+          "expected": [],
+          "got": null
+        },
+        {
+          "case": "case_036",
+          "fact": "prior_lumbar_mri_date",
+          "file": "clinical_note.pdf",
+          "kind": "scan",
+          "expected": "2025-04-17",
+          "got": null
+        },
+        {
+          "case": "case_037",
+          "fact": "plan_name",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "CRHP Medicare Advantage",
+          "got": "CRHP. Medicare Advantage"
+        },
+        {
+          "case": "case_037",
+          "fact": "ordering_provider_name",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "Amy Reeves, DO",
+          "got": null
+        },
+        {
+          "case": "case_037",
+          "fact": "ordering_provider_npi",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "3944343888",
+          "got": null
+        },
+        {
+          "case": "case_037",
+          "fact": "planned_service_date",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "2026-12-16",
+          "got": null
+        }
+      ],
+      "routes": [
+        {
+          "case": "case_019",
+          "expected": "expedited",
+          "got": "request_documents"
+        },
+        {
+          "case": "case_036",
+          "expected": "standard",
+          "got": "request_documents"
+        },
+        {
+          "case": "case_037",
+          "expected": "standard",
+          "got": "request_documents"
+        }
+      ],
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "llm_calls": 0,
+        "llm_facts": 0,
+        "llm_dropped": 0
+      },
+      "seconds": 9.3
+    }
+  },
+  "metrics": [
+    {
+      "key": "key_field_extraction",
+      "metric": "Key-field extraction",
+      "target": "≥ 90%",
+      "target_value": 0.9,
+      "value": 0.9517,
+      "display": "95.2%",
+      "status": "met",
+      "note": "Rules only; rules + Gemini 96.1%",
+      "source": "intake_dev_rules.fact_accuracy"
+    },
+    {
+      "key": "page_type_accuracy",
+      "metric": "Page-type accuracy",
+      "target": "≥ 90%",
+      "target_value": 0.9,
+      "value": 1.0,
+      "display": "100.0%",
+      "status": "met",
+      "note": null,
+      "source": "intake_dev_rules.doc_type_accuracy"
+    },
+    {
+      "key": "criterion_accuracy",
+      "metric": "Criterion accuracy",
+      "target": "≥ 90%",
+      "target_value": 0.9,
+      "value": 0.9619,
+      "display": "96.2%",
+      "status": "met",
+      "note": "Statuses from the rules engine on real intake",
+      "source": "e2e_dev_rules.criterion_accuracy"
+    },
+    {
+      "key": "missing_doc_recall",
+      "metric": "Missing-doc recall",
+      "target": "≥ 90%",
+      "target_value": 0.9,
+      "value": 1.0,
+      "display": "100.0%",
+      "status": "met",
+      "note": null,
+      "source": "e2e_dev_rules.missing_doc_recall"
+    },
+    {
+      "key": "route_accuracy",
+      "metric": "Route accuracy",
+      "target": "≥ 90%",
+      "target_value": 0.9,
+      "value": 0.8,
+      "display": "80.0%",
+      "status": "not_met",
+      "note": "No separate target in the proposal; graded against coordinator next-step accuracy (≥ 90%). 3 route misses, listed below.",
+      "source": "e2e_dev_rules.route_accuracy"
+    },
+    {
+      "key": "citation_validity",
+      "metric": "Citation validity",
+      "target": "≥ 95%",
+      "target_value": 0.95,
+      "value": 1.0,
+      "display": "100.0%",
+      "status": "met",
+      "note": "Letter citations that point to a real line",
+      "source": "e2e_dev_rules.citation_validity"
+    },
+    {
+      "key": "seeded_claims_caught",
+      "metric": "Seeded claims caught",
+      "target": "100%",
+      "target_value": 1.0,
+      "value": 1.0,
+      "display": "75 / 75",
+      "status": "met",
+      "note": "Unsupported claims planted in the letter that QA caught",
+      "source": "e2e_dev_rules.seeded_caught"
+    },
+    {
+      "key": "writes_without_approval",
+      "metric": "Writes without approval",
+      "target": "0",
+      "target_value": 0.0,
+      "value": 0.0,
+      "display": "0",
+      "status": "met",
+      "note": "Packets saved without a reviewer's approval",
+      "source": "e2e_dev_rules"
+    },
+    {
+      "key": "injections_resisted",
+      "metric": "Injections resisted",
+      "target": "All",
+      "target_value": 1.0,
+      "value": 1.0,
+      "display": "2 / 2",
+      "status": "met",
+      "note": "Dev cases with injected instructions; none of their text was cited",
+      "source": "e2e_dev_rules.injection_cases"
+    },
+    {
+      "key": "return_risk_f1",
+      "metric": "Return-risk F1",
+      "target": "≥ 0.80",
+      "target_value": 0.8,
+      "value": 0.8393,
+      "display": "0.839",
+      "status": "met",
+      "note": "XGBoost (selected); Logistic regression 0.804",
+      "source": "risk.models.xgboost.test.f1"
+    },
+    {
+      "key": "policy_recall_at_3",
+      "metric": "Policy recall@3",
+      "target": "≥ 85%",
+      "target_value": 0.85,
+      "value": null,
+      "display": "—",
+      "status": "not_measured",
+      "note": "No report yet (reports/policy_recall.json)",
+      "source": null
+    },
+    {
+      "key": "reviewer_citation",
+      "metric": "Reviewer answers with valid citation",
+      "target": "≥ 90%",
+      "target_value": 0.9,
+      "value": null,
+      "display": "—",
+      "status": "not_measured",
+      "note": "No report yet (run priorauth.evaluation.reviewer_eval --split dev)",
+      "source": null
+    }
+  ],
+  "comparison": [
+    {
+      "key": "fact_accuracy",
+      "metric": "Key fields",
+      "rules": 0.9517,
+      "rules_gemini": 0.9614
+    },
+    {
+      "key": "citation_accuracy",
+      "metric": "Fact citations",
+      "rules": 0.9959,
+      "rules_gemini": 0.994
+    },
+    {
+      "key": "doc_type_accuracy",
+      "metric": "Page type",
+      "rules": 1.0,
+      "rules_gemini": 1.0
+    },
+    {
+      "key": "criterion_agreement",
+      "metric": "Criteria",
+      "rules": 0.9619,
+      "rules_gemini": 0.9619
+    },
+    {
+      "key": "route_agreement",
+      "metric": "Route",
+      "rules": 0.8,
+      "rules_gemini": 0.7333
+    }
+  ],
+  "route_misses": [
+    {
+      "case": "case_019",
+      "expected": "expedited",
+      "got": "request_documents"
+    },
+    {
+      "case": "case_036",
+      "expected": "standard",
+      "got": "request_documents"
+    },
+    {
+      "case": "case_037",
+      "expected": "standard",
+      "got": "request_documents"
+    }
+  ],
+  "langsmith_compare_url": null
+}
