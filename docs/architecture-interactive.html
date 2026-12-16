@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PriorAuth architecture</title>
+<meta name="claude:search" content="An interactive architecture diagram of a multi-agent prior-authorization packet system. Switch between a layered system view and the LangGraph workflow, click any box for its role and safety rules, and play a simulated case run through the approval gate. Flat boxes and arrows on white, colour-coded by deterministic, LLM-assisted and human steps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e6f2ec);--mute:light-dark(#555a63,#9fb3a9);
+--mist:light-dark(#eafaf2,#0c2117);--line:light-dark(#c9d6cf,#2a4337);
+--det:#00a862;--llm:light-dark(#d9480f,#ff8a4c);--card:light-dark(#fff,#0f2a1d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header,main,footer{max-width:1240px;margin:0 auto;padding:0 20px}
+header{padding-top:32px;padding-bottom:20px}
+h1{font:600 clamp(30px,4.4vw,48px)/1.05 "Space Grotesk",sans-serif;margin:0 0 12px;max-width:22ch}
+header p{margin:0;color:var(--mute);max-width:68ch}
+.band{background:var(--mist);padding:20px 0 28px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+button,label.tg{font:500 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,label.tg:focus-within{outline:3px solid var(--det);outline-offset:2px}
+.go{background:var(--det);color:#fff;border-color:var(--det)}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-left:auto}
+.key i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:2px solid}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+@media(max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}.key{margin-left:0}}
+figure{margin:0;background:var(--card);border-radius:14px;padding:12px}
+svg{display:block;width:100%;height:auto;font-family:Inter,sans-serif}
+figcaption{font-size:14px;color:var(--mute);padding:8px 6px 2px}
+.n{cursor:pointer}.n rect{stroke-width:2;transition:opacity .2s}
+.n text{fill:currentColor;pointer-events:none}
+.n .l{font:600 14px "Space Grotesk",sans-serif}.n .s{font-size:11.5px;fill:var(--mute)}
+.k-det rect{fill:color-mix(in srgb,var(--det) 10%,var(--card));stroke:var(--det)}
+.k-llm rect{fill:color-mix(in srgb,var(--llm) 10%,var(--card));stroke:var(--llm)}
+.k-human rect{fill:var(--ink);stroke:var(--ink)}.k-human text,.k-human .s{fill:var(--bg)}
+.k-svc rect,.k-ui rect,.k-store rect,.k-term rect{fill:var(--card);stroke:currentColor}
+.k-store rect{stroke-dasharray:2 3}
+.k-plan rect{fill:none;stroke:var(--mute);stroke-dasharray:6 4}.k-plan text{fill:var(--mute)}
+.n.sel rect{stroke-width:4}
+.n.on rect{stroke-width:5;filter:drop-shadow(0 0 6px var(--det))}
+.dim .n:not(.hl){opacity:.28}.dim .e:not(.hl){opacity:.15}
+.e path{fill:none;stroke:currentColor;stroke-width:1.5}
+.e.llm path{stroke:var(--llm);stroke-dasharray:5 4}.e.plan path{stroke:var(--mute);stroke-dasharray:6 4}
+.e.gate path{stroke:var(--det);stroke-width:2.5}
+.e text{font-size:11.5px;fill:currentColor;paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round}
+.rowl{font:600 12px Inter,sans-serif;fill:var(--mute)}
+aside{background:var(--card);border-radius:14px;padding:18px 20px}
+aside h2{font:600 22px/1.15 "Space Grotesk",sans-serif;margin:0 0 4px}
+aside code{font-size:13px;color:var(--mute)}
+aside ul{padding-left:18px;margin:10px 0 0}aside li{margin-bottom:6px;font-size:15px}
+.tag{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 8px;border-radius:6px;margin:8px 0 0;color:#fff;background:var(--det)}
+.tag.llm{background:var(--llm)}.tag.human{background:var(--ink);color:var(--bg)}.tag.other{background:var(--mute)}
+#log{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+#log h3{font:600 16px "Space Grotesk",sans-serif;margin:0 0 6px}
+#log ol{margin:0;padding-left:22px;font-size:14px;max-height:260px;overflow:auto}
+#log li{margin-bottom:4px}#log li b{font-weight:600}
+#gate{display:none;gap:8px;flex-wrap:wrap;margin-top:10px}
+.inv{padding:28px 0 36px}
+.inv h2{font:600 26px/1.1 "Space Grotesk",sans-serif;margin:0 0 14px}
+.inv ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;list-style:none;padding:0;margin:0;counter-reset:i}
+.inv li{background:var(--mist);border-radius:12px;padding:14px 16px;font-size:15px}
+.inv li b{display:block;font-family:"Space Grotesk",sans-serif;font-size:17px;margin-bottom:4px}
+footer{color:var(--mute);font-size:13px;padding-bottom:28px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>Gemini picks the order and the wording. Rules and a person make every decision.</h1>
+<p>PriorAuth Intelligence prepares prior-authorization packets for lumbar spine MRI (CPT 72148) under policy CRHP-RAD-014. Click any box for its role, or open the workflow and play a case through the approval gate.</p>
+</header>
+
+<div class="band">
+<main>
+<div class="bar">
+  <button id="t-system" aria-pressed="true">System layers</button>
+  <button id="t-workflow" aria-pressed="false">LangGraph workflow</button>
+  <label class="tg"><input type="checkbox" id="hl-llm"> Show where Gemini is used</label>
+  <div class="key">
+    <span><i style="border-color:var(--det);background:color-mix(in srgb,var(--det) 12%,transparent)"></i>Deterministic</span>
+    <span><i style="border-color:var(--llm);background:color-mix(in srgb,var(--llm) 12%,transparent)"></i>Gemini, falls back to rules</span>
+    <span><i style="border-color:var(--ink);background:var(--ink)"></i>Human</span>
+    <span><i style="border-color:var(--mute);border-style:dashed"></i>Planned</span>
+  </div>
+</div>
+<div class="grid">
+  <figure>
+    <svg id="dia" role="img" aria-label="Architecture diagram"></svg>
+    <figcaption id="cap"></figcaption>
+  </figure>
+  <aside>
+    <div id="info"></div>
+    <div id="log" hidden>
+      <h3>Simulated run</h3>
+      <div class="bar" style="margin:0 0 8px">
+        <button id="mode" aria-pressed="true">Gemini on</button>
+        <label class="tg"><input type="checkbox" id="qafail"> QA rejects first draft</label>
+        <button id="play" class="go">Play</button>
+      </div>
+      <ol id="steps"></ol>
+      <div id="gate"><button id="approve" class="go">Approve</button><button id="reject">Request changes</button></div>
+    </div>
+  </aside>
+</div>
+</main>
+</div>
+
+<section class="inv"><main style="padding:0">
+<h2>Four safety rules hold by construction</h2>
+<ol>
+<li><b>Only approval saves</b>save_packet is reachable only from await_approval after an “approved” decision. The coordinator has no edge to it.</li>
+<li><b>Rules decide criteria</b>Every criterion status and the route come from the deterministic rules engine, never from an LLM.</li>
+<li><b>Documents are untrusted</b>Every LLM value must cite a real line or fact ID; code drops anything that doesn’t check out.</li>
+<li><b>Nothing goes to a payer</b>No endpoint, button or code path submits anything. Output is files under runs/.</li>
+</ol>
+</main></section>
+<footer>Drawn from src/priorauth as of December 2026. The run on the right is a simulation, not a live call.</footer>
+
+<script>
+{
+const S={
+system:{vb:"0 0 1000 610",cap:"Interfaces call the review service; the service drives one compiled LangGraph; the graph calls tools; only tools touch data and Gemini.",
+rows:[["Interfaces",60],["Service",180],["Workflow",300],["Tools",425],["Data & LLM",560]],
+n:[
+["next",110,30,150,60,"Next.js frontend","frontend/","plan"],
+["api",278,30,150,60,"FastAPI","api/main.py","plan"],
+["ui",446,30,150,60,"Review screen","ui/app.py · Streamlit","ui"],
+["cli",614,30,150,60,"CLI","run.py","ui"],
+["eval",782,30,150,60,"Evaluation","evaluation/e2e_eval.py","ui"],
+["service",110,150,430,60,"ReviewService","service.py · prepare · load · ask · decide","svc"],
+["sqlite",560,150,110,60,"Checkpoints",".cache/*.sqlite","store"],
+["graph",110,270,760,60,"LangGraph workflow","agents/graph.py · coordinator + workers + approval gate  (open the workflow tab)","svc"],
+["runs",890,270,100,60,"runs/","approved only","store"],
+["intake",110,390,138,70,"Intake","intake/","llm"],
+["policy",258,390,138,70,"Policy search","policy/search.py","llm"],
+["rules",406,390,138,70,"Rules engine","rules/engine.py","det"],
+["risk",554,390,138,70,"Return risk","risk/model.py","det"],
+["packet",702,390,138,70,"Packet + QA","agents/packet, qa","llm"],
+["reviewer",850,390,138,70,"Reviewer Q&A","agents/reviewer.py","llm"],
+["cases",110,530,140,60,"Case files","data/cases/*/documents","store"],
+["policymd",258,530,138,60,"Policy","CRHP-RAD-014.md","store"],
+["gemini",480,530,510,60,"Gemini client","gemini.py · JSON answers + embeddings · never raises · LangSmith-traced","llm"]],
+e:[["next","api","","plan"],["api","service","calls","plan"],["ui","service","calls"],
+["cli","graph","start · resume"],["eval","graph","runs every dev case"],
+["service","sqlite"],["service","graph","prepare · ask · decide"],["graph","runs","","gate"],
+["graph","intake"],["graph","policy"],["graph","rules"],["graph","risk"],["graph","packet"],["graph","reviewer"],
+["intake","cases","reads"],["policy","policymd","indexes"],
+["intake","gemini","","llm"],["policy","gemini","","llm"],["packet","gemini","","llm"],["reviewer","gemini","","llm"]]},
+workflow:{vb:"0 0 1000 590",cap:"The coordinator picks one step at a time from a fixed list and every worker returns to it. Only await_approval leads to save_packet.",
+rows:[],
+n:[
+["START",440,20,100,34,"START","","term"],
+["coordinator",400,226,180,82,"Case Coordinator","Gemini or rule router · RunGuards","llm"],
+["intake_documents",710,40,260,58,"intake_documents","read · OCR · classify · extract","llm"],
+["search_policy",710,148,260,58,"search_policy","BM25 + embeddings, k=3","llm"],
+["assess_readiness",710,256,260,58,"assess_readiness","rules engine C1–C7 + risk score","det"],
+["draft_packet",710,364,260,58,"draft_packet","Gemini or template letter","llm"],
+["qa_packet",710,472,260,58,"qa_packet","reject unsupported claims","det"],
+["answer_reviewer",60,60,200,64,"Reviewer Q&A","read-only, cited answers","llm"],
+["await_approval",60,230,200,74,"await_approval","interrupt() · a person decides","human"],
+["save_packet",60,420,200,64,"save_packet","writes runs/<case>/","det"],
+["finish",400,420,180,58,"finish","stops, saves nothing","det"],
+["END",440,530,100,34,"END","","term"]],
+e:[["START","coordinator"],
+["coordinator","intake_documents","","both"],["coordinator","search_policy","","both"],["coordinator","assess_readiness","","both"],
+["coordinator","draft_packet","","both"],["coordinator","qa_packet","","both"],
+["coordinator","await_approval","QA passed"],["answer_reviewer","await_approval","questions"],
+["await_approval","save_packet","approved","gate"],
+["await_approval","END","not approved","",[[260,290],[330,290],[330,547],[440,547]],[330,400]],
+["save_packet","END","","",[[160,484],[160,547],[330,547]]],
+["coordinator","finish","limits · QA failed 3×"],["finish","END"]]}};
+
+const I={
+next:["Next.js frontend","frontend/","plan","Planned replacement for the Streamlit screen: TypeScript, Tailwind, shadcn/ui.","Talks only to the FastAPI layer through generated types (lib/api/schema.d.ts).","Never holds secrets in NEXT_PUBLIC_ variables."],
+api:["FastAPI","src/priorauth/api/","plan","Planned HTTP wrapper over ReviewService, same methods as the screen uses.","HTTP only: no business logic.","Errors as {error:{code,message}}, no stack traces."],
+ui:["Review screen","src/priorauth/ui/app.py","ui","Streamlit page where staff pick a case, read the checklist and letter, ask questions and decide.","A thin layer: every action is a ReviewService call."],
+cli:["CLI","src/priorauth/run.py","ui","Runs one case to the approval gate, prints the checklist and letter, then asks you to approve in the terminal.","Also holds start / resume / ask helpers the service reuses."],
+eval:["Evaluation","src/priorauth/evaluation/e2e_eval.py","ui","Runs every dev case through the same graph up to the approval pause and scores it against gold.json.","Scores route, the 7 criterion statuses, missing-document recall, QA passes and citation validity.","Gold is read only here, never in product code. Test split needs an explicit flag."],
+service:["ReviewService","src/priorauth/service.py","svc","The only thing a user interface calls: prepare, load, ask, decide.","One run per case: the LangGraph thread id is the case id; preparing again replaces the run.","Rejects unknown case IDs, so paths like ../x never reach the graph.","decide() requires a reviewer name and a waiting run."],
+sqlite:["Checkpoints","make_sqlite_checkpointer · .cache/review_checkpoints.sqlite","store","LangGraph checkpoints in SQLite, so a run paused for approval survives a restart.","Serializer is an allow-list of priorauth.schemas classes, not pickle."],
+graph:["LangGraph workflow","src/priorauth/agents/graph.py","svc","One compiled StateGraph over CaseState: a coordinator hub, five worker steps, an approval interrupt, save and finish.","use_gemini='auto' turns Gemini on when a key exists; otherwise everything runs on rules.","Switch to the workflow tab to see and play the graph."],
+runs:["runs/","output_dir/<case_id>/","store","letter.txt, packet.json, readiness.json and approval.json.","Written only by save_packet, only after an approved decision. Nothing is sent to a payer."],
+intake:["Intake","src/priorauth/intake/","llm","Reads only files inside the case’s documents/ folder, as numbered lines (OCR for scans).","Classifies document type from text alone (TF-IDF + logistic regression, never the file name).","Extracts facts by rules; Gemini then fills gaps, one document at a time.","Every Gemini value must name a line, parse through normalize(), and actually appear on that line, or it is dropped."],
+policy:["Policy search","src/priorauth/policy/search.py","llm","Hybrid search over the 24 clauses of CRHP-RAD-014: BM25 plus Gemini embeddings, k=3 per query.","BM25 alone is the baseline and the fallback.","Only fixed criterion queries and policy text are embedded; no case text leaves the system."],
+rules:["Rules engine","src/priorauth/rules/engine.py","det","Deterministic checks for criteria C1–C7 from extracted facts, documents and the as-of date.","Outputs a Readiness: one result per criterion, missing documents and the route (standard, expedited, request documents, not eligible).","No LLM involved: the same input always gives the same answer, with cited clauses and fact sources."],
+risk:["Return risk","src/priorauth/risk/model.py","det","Advisory score of how likely the packet is to be returned, explained with SHAP.","XGBoost saved with save_model, not pickled.","Never raises: without the ml extra it returns None and the run continues."],
+packet:["Packet + QA","agents/packet.py · gemini_packet.py · qa.py","llm","Drafts the letter: Gemini writes sentences citing fact IDs (F1, F2…) and clause IDs; the template version is the fallback.","QA is deterministic: every claim needs support, every clause must exist, every date, code and long number must match an extracted fact.","A failed draft is redrafted with QA’s issues, at most 3 times."],
+reviewer:["Reviewer Q&A","src/priorauth/agents/reviewer.py","llm","Answers the staff reviewer’s questions at the approval step.","Sees validated facts, clauses and criterion results, never document text. Uncited answers become NO_SUPPORT.","Read-only: “approve this” in a question does nothing."],
+cases:["Case files","data/cases/","store","40 synthetic cases (15 dev, 25 test), about 40% of documents as scanned or faxed PDFs.","gold.json holds the answers: never read by product code."],
+policymd:["Policy","data/policy/CRHP-RAD-014.md","store","The fictional payer policy, clauses C1.1–C7.3.","loader.py parses it; QA uses clause_ids() to reject citations to clauses that don’t exist."],
+gemini:["Gemini client","src/priorauth/gemini.py","llm","The one client every part uses: schema-checked JSON at temperature 0, and embeddings.","Never raises: any error returns None and the caller falls back to rules.","Every call returns Usage, which is added to the run’s token guard. Calls are traced in LangSmith without images or full document text.","PRIORAUTH_OFFLINE=1 hides the key, so tests stay offline."],
+START:["START","graph entry","other","A run starts with the case folder and the as-of date. The thread id is the case id."],
+END:["END","graph exit","other","The run is over. Only the approved path has written anything."],
+coordinator:["Case Coordinator","agents/coordinator.py","llm","Chooses the next step from a fixed NextStep list, given only valid steps for the current state.","Gemini picks; any missing, invalid or off-list answer is replaced by the rule router and logged as a fallback.","RunGuards are checked first: 25 steps, 200k tokens, 300 s of active time (approval wait not counted), 3 QA attempts.","It cannot choose save_packet; that step isn’t on its list."],
+intake_documents:["intake_documents","intake/tool.py","llm","Turns the case’s documents into CaseDocuments and Facts, each with a SourceRef to a page and line.","Rules first; Gemini only for facts the rules missed, and only values that check out on the cited line."],
+search_policy:["search_policy","policy/search.py","llm","Finds the CRHP-RAD-014 clauses relevant to the case: hybrid BM25 + embeddings, or BM25 alone without a key."],
+assess_readiness:["assess_readiness","rules/engine.py + risk/model.py","det","Runs the rules engine to set each criterion’s status, the missing documents and the route.","Adds the advisory return-risk score when the ml extra is installed."],
+draft_packet:["draft_packet","agents/gemini_packet.py · agents/packet.py","llm","Drafts the letter for the route the rules chose. On a redraft Gemini sees its previous claims and QA’s issues.","If Gemini fails, the template drafts this attempt; QA judges either way.","After two Gemini letters fail QA, the template drafts the next attempt without another Gemini call."],
+qa_packet:["qa_packet","agents/qa.py","det","Deterministic guard on the letter: unsupported claims, unknown clauses, unknown sources or mismatched dates and codes fail it.","Fail → coordinator sends it back to draft_packet, up to 3 attempts, then finish."],
+answer_reviewer:["Reviewer Q&A","agents/reviewer.py · run.ask","llm","While the run waits, the reviewer can ask questions. Answers cite fact and clause IDs, are checked by code, and change only the chat log."],
+await_approval:["await_approval","interrupt()","human","Pauses the graph and shows the route, letter and QA result. Only a person resumes it.","The decision (approved, changes requested, rejected) with reviewer name and note is stored on the state.","Run guards are not checked here, so they never block a save after approval."],
+save_packet:["save_packet","graph.py","det","Writes letter, packet, readiness and approval to runs/<case>/.","Re-checks the decision is APPROVED and raises otherwise (defence in depth).","Reachable only from await_approval."],
+finish:["finish","graph.py","det","Stops without saving: run limits reached, QA failed 3 times, or nothing left to do."]};
+
+const KT={det:["Deterministic",""],llm:["Gemini, falls back to rules","llm"],human:["Human decision","human"],plan:["Planned","other"],svc:["Orchestration","other"],ui:["Interface","other"],store:["Data","other"],other:["Graph boundary","other"]};
+const svg=document.getElementById("dia"),info=document.getElementById("info"),cap=document.getElementById("cap");
+let view="system",sel=null,on=null;
+
+function box(id){const v=S[view].n.find(n=>n[0]===id);return{x:v[1],y:v[2],w:v[3],h:v[4]}}
+function route(a,b){
+  const ax=a.x+a.w/2,ay=a.y+a.h/2,bx=b.x+b.w/2,by=b.y+b.h/2,dx=bx-ax,dy=by-ay;
+  const apart=a.y+a.h<=b.y||b.y+b.h<=a.y;
+  const vert=view==="system"?apart:(Math.abs(dy)>Math.abs(dx)*.6||(ax>b.x&&ax<b.x+b.w));
+  if(vert){
+    const sy=dy>0?a.y+a.h:a.y,ty=dy>0?b.y:b.y+b.h,lo=Math.max(a.x,b.x),hi=Math.min(a.x+a.w,b.x+b.w);
+    if(hi-lo>=16){const x=(lo+hi)/2;return{p:[[x,sy],[x,ty]],l:[x,(sy+ty)/2]}}
+    const tx=Math.min(Math.max(ax,b.x+24),b.x+b.w-24),my=(sy+ty)/2;
+    return{p:[[ax,sy],[ax,my],[tx,my],[tx,ty]],l:[(ax+tx)/2,my]};
+  }
+  const sx=dx>0?a.x+a.w:a.x,tx=dx>0?b.x:b.x+b.w,mx=(sx+tx)/2;
+  return{p:[[sx,ay],[mx,ay],[mx,by],[tx,by]],l:[mx,(ay+by)/2-8]};
+}
+function draw(){
+  const d=S[view],llm=document.getElementById("hl-llm").checked;
+  svg.setAttribute("viewBox",d.vb);svg.setAttribute("aria-label",d.cap);cap.textContent=d.cap;
+  const kinds=Object.fromEntries(d.n.map(n=>[n[0],n[7]]));
+  const marks=["","llm","gate"].map(k=>`<marker id="a${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="${k==="llm"?"var(--llm)":k==="gate"?"var(--det)":"currentColor"}"/></marker>`).join("");
+  const rows=d.rows.map(r=>`<text class="rowl" x="0" y="${r[1]}">${r[0]}</text>`).join("");
+  const edges=d.e.map(e=>{
+    const [f,t,l,k="",pts,lp]=e,r=pts?{p:pts,l:lp||pts[1]}:route(box(f),box(t));
+    const m=k==="llm"?"llm":k==="gate"?"gate":"";
+    const hl=llm&&(k==="llm"||(kinds[f]==="llm"&&kinds[t]==="llm"))?" hl":"";
+    const lab=l?`<text x="${r.l[0]}" y="${r.l[1]+4}" text-anchor="middle">${l}</text>`:"";
+    const end=view==="workflow"&&t==="END"&&f==="save_packet"?"":`marker-end="url(#a${m})"`;
+    return`<g class="e ${k}${hl}"><path d="M${r.p.map(p=>p.join(",")).join("L")}" ${end} ${k==="both"?`marker-start="url(#a)"`:""}/>${lab}</g>`;
+  }).join("");
+  const nodes=d.n.map(([id,x,y,w,h,l,s,k])=>{
+    const cls=`n k-${k}${id===sel?" sel":""}${id===on?" on":""}${llm&&k==="llm"?" hl":""}`,cy=y+h/2;
+    return`<g class="${cls}" data-id="${id}" tabindex="0" role="button" aria-label="${l}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${k==="term"?h/2:10}"/>
+<text class="l" x="${x+w/2}" y="${s?cy-3:cy+5}" text-anchor="middle">${l}</text>${s?`<text class="s" x="${x+w/2}" y="${cy+14}" text-anchor="middle">${s}</text>`:""}</g>`;
+  }).join("");
+  svg.innerHTML=`<defs>${marks}</defs>${rows}${edges}${nodes}`;
+  svg.classList.toggle("dim",llm);
+}
+function show(id){
+  sel=id;const v=I[id];if(!v)return;const [t,p,k,...b]=v,kt=KT[k]||KT.other;
+  info.innerHTML=`<h2>${t}</h2><code>${p}</code><br><span class="tag ${kt[1]}">${kt[0]}</span><ul>${b.map(x=>`<li>${x}</li>`).join("")}</ul>`;
+  draw();
+}
+function setView(v){
+  view=v;on=null;
+  for(const x of ["system","workflow"])document.getElementById("t-"+x).setAttribute("aria-pressed",x===v);
+  document.getElementById("log").hidden=v!=="workflow";
+  show(v==="system"?"graph":"coordinator");
+  if(location.hash!=="#"+v)history.replaceState(null,"","#"+v);
+}
+svg.addEventListener("click",e=>{const g=e.target.closest(".n");if(!g)return;const id=g.dataset.id;if(view==="system"&&id==="graph"&&sel==="graph"){setView("workflow");return}show(id)});
+svg.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){const g=e.target.closest(".n");if(g){e.preventDefault();show(g.dataset.id)}}});
+document.getElementById("t-system").onclick=()=>setView("system");
+document.getElementById("t-workflow").onclick=()=>setView("workflow");
+document.getElementById("hl-llm").onchange=draw;
+addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(S[h]&&h!==view)setView(h)});
+
+/* simulated run */
+const ol=document.getElementById("steps"),gate=document.getElementById("gate"),modeB=document.getElementById("mode");
+let gem=true,timer=null,queue=[];
+modeB.onclick=()=>{gem=!gem;modeB.textContent=gem?"Gemini on":"Rules only";modeB.setAttribute("aria-pressed",gem)};
+function co(){return["coordinator",gem?"Gemini picks the next step from valid_steps; checked against the list":"Rule router picks the next stage"]}
+function plan(){
+  const fail=document.getElementById("qafail").checked,q=[["START","Case folder and as-of date in; guards reset"]];
+  const w=[["intake_documents",gem?"Rules extract facts; Gemini fills gaps, each value verified on its cited line":"Rules extract facts with line citations"],
+    ["search_policy",gem?"Hybrid BM25 + embedding search finds the relevant clauses":"BM25 finds the relevant clauses"],
+    ["assess_readiness","Rules engine sets C1–C7 statuses and the route; risk score added"],
+    ["draft_packet",gem?"Gemini writes the letter, citing fact and clause IDs":"Template drafts the letter from criterion results"]];
+  for(const s of w)q.push(co(),s);
+  if(fail)q.push(co(),["qa_packet","QA fails: a date in the letter matches no extracted fact"],co(),["draft_packet","Redraft with QA’s issues"]);
+  q.push(co(),["qa_packet","QA passes: every claim is supported"],co(),["await_approval","Paused at interrupt(). Your decision:"]);
+  return q;
+}
+function log(id,t){const li=document.createElement("li");li.innerHTML=`<b>${id}</b> · ${t}`;ol.append(li);ol.scrollTop=ol.scrollHeight}
+function tick(){
+  const s=queue.shift();if(!s){timer=null;return}
+  on=s[0];log(s[0],s[1]);show(s[0]);
+  if(s[0]==="await_approval"){gate.style.display="flex";timer=null;return}
+  timer=setTimeout(tick,matchMedia("(prefers-reduced-motion:reduce)").matches?300:850);
+}
+document.getElementById("play").onclick=()=>{clearTimeout(timer);ol.innerHTML="";gate.style.display="none";queue=plan();tick()};
+function decide(ok){
+  gate.style.display="none";
+  queue=ok?[["save_packet","Decision re-checked as APPROVED; files written to runs/<case>/"],["END","Done. Nothing was sent to any payer"]]
+          :[["END","Not approved: the run ends and nothing is saved"]];
+  tick();
+}
+document.getElementById("approve").onclick=()=>decide(true);
+document.getElementById("reject").onclick=()=>decide(false);
+
+const h=location.hash.slice(1);setView(S[h]?h:"system");
+}
+</script>
+</body>
+</html>
