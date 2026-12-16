@@ -105,7 +105,9 @@ reads the answer key and is now used only by tests). It opens only the files in 
 `documents/` folder and, for each one:
 
 1. reads it into numbered lines (`intake/text.py`): pdfplumber, python-docx, or OpenCV
-   clean-up + Tesseract for image-only PDF pages and card images (cached in `.cache/ocr/`);
+   clean-up + Tesseract for image-only PDF pages and card images (cached in
+   `<cache_dir>/ocr/`: `.cache/` locally, `/tmp/priorauth-cache/` in containers,
+   `PRIORAUTH_CACHE_DIR` overrides);
 2. classifies its type from the text, never the file name (`intake/classify.py`, TF-IDF +
    logistic regression trained by `python -m priorauth.intake.train_classifier` on generator
    seeds 1–2, checked on seed 3; never the evaluation seed 2026);

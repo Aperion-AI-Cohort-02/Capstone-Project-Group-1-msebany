@@ -107,6 +107,11 @@ def _model(model: str | None, *, embedding: bool = False) -> str:
     return s.gemini_embed_model if embedding else s.gemini_model
 
 
+def embed_model() -> str:
+    """The model embed() uses when none is passed (e.g. to key a cache of its vectors)."""
+    return _model(None, embedding=True)
+
+
 def _usage_of(response) -> Usage:
     meta = getattr(response, "usage_metadata", None)
     return Usage(

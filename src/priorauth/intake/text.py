@@ -5,14 +5,23 @@
     Image - (1, text line counted from the top, from 1)
 
 Everything returned here is untrusted text from outside the system.
+
+OCR results are cached under Settings.cache_dir / "ocr" (".cache/ocr" locally,
+/tmp/priorauth-cache/ocr in containers, where only /tmp is writable).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path
+from typing import Literal
 
-DEFAULT_CACHE = Path(".cache/ocr")
+from priorauth.config import get_settings
+
+OCR_CACHE_SUBDIR = "ocr"
+# Pins the OCR cache folder when set (tests do); None = Settings.cache_dir / "ocr".
+DEFAULT_CACHE: Path | None = None
 SUPPORTED = {".pdf", ".docx", ".png", ".jpg", ".jpeg"}
 MIN_TEXT_CHARS = 20  # a PDF page with fewer non-space characters is an image page
 
@@ -38,8 +47,28 @@ class DocText:
         return "\n".join(ln.text for ln in self.lines)
 
 
-def read_document(path: Path, cache_dir: Path | None = DEFAULT_CACHE) -> DocText:
+class _Default(Enum):
+    """read_document's "cache_dir not given": the OCR cache from ocr_cache_dir().
+    (None already means "no cache".)"""
+
+    CACHE = "default"
+
+
+def ocr_cache_dir() -> Path:
+    """The OCR cache folder, decided at call time: DEFAULT_CACHE if pinned, else Settings."""
+    if DEFAULT_CACHE is not None:
+        return DEFAULT_CACHE
+    return get_settings().cache_dir / OCR_CACHE_SUBDIR
+
+
+def read_document(
+    path: Path, cache_dir: Path | None | Literal[_Default.CACHE] = _Default.CACHE
+) -> DocText:
+    """The document's numbered lines. cache_dir: omitted = ocr_cache_dir(), a folder = that
+    folder, None = no OCR cache."""
     path = Path(path)
+    if cache_dir is _Default.CACHE:
+        cache_dir = ocr_cache_dir()
     suffix = path.suffix.lower()
     if suffix == ".pdf":
         return _read_pdf(path, cache_dir)

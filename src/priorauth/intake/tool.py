@@ -43,7 +43,7 @@ def intake_with_stats(
     documents: list[CaseDocument] = []
     facts: list[Fact] = []
     for path in sorted(p for p in folder.iterdir() if p.is_file()):
-        doc = text_mod.read_document(path, cache_dir=text_mod.DEFAULT_CACHE)
+        doc = text_mod.read_document(path)  # OCR cache: text_mod.ocr_cache_dir()
         doc_type, confidence = classify(doc)
         found = extract_rules(doc, doc_type)
         if llm_on and gaps(doc_type, found) and doc.lines:

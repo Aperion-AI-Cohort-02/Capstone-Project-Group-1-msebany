@@ -93,3 +93,25 @@ def test_dotenv_lookup_does_not_load_other_settings(tmp_path, monkeypatch):
     assert credentials_available() is True
     assert "INTAKE_TEST_OTHER" not in os.environ
     assert "GEMINI_API_KEY" not in os.environ
+
+
+def _settings_cache(monkeypatch, folder):
+    from priorauth.config import Settings
+    from priorauth.intake import text as text_mod
+
+    monkeypatch.setattr(text_mod, "DEFAULT_CACHE", None)
+    monkeypatch.setattr(
+        text_mod, "get_settings", lambda: Settings(_env_file=None, cache_dir=folder)
+    )
+    return text_mod
+
+
+def test_ocr_cache_dir_follows_settings(tmp_path, monkeypatch):
+    text_mod = _settings_cache(monkeypatch, tmp_path / "cache")
+    assert text_mod.ocr_cache_dir() == tmp_path / "cache" / "ocr"
+
+
+def test_ocr_cache_dir_override_wins(tmp_path, monkeypatch):
+    text_mod = _settings_cache(monkeypatch, tmp_path / "cache")
+    monkeypatch.setattr(text_mod, "DEFAULT_CACHE", tmp_path / "pinned")
+    assert text_mod.ocr_cache_dir() == tmp_path / "pinned"
