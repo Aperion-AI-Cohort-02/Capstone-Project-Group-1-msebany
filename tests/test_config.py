@@ -15,6 +15,7 @@ NAMES = [
     "DATABASE_URL",
     "BLOB_READ_WRITE_TOKEN",
     "PRIORAUTH_STORAGE",
+    "PRIORAUTH_CHECKPOINTER",
     "BACKEND_API_KEY",
     "ALLOWED_ORIGINS",
     "LANGSMITH_PROJECT",
@@ -56,6 +57,7 @@ def test_defaults_without_env_file(monkeypatch):
     assert s.gemini_model == "gemini-3.8-flash"
     assert s.token_budget == 200_000
     assert s.storage == "auto"
+    assert s.checkpointer == "auto"
 
 
 def test_reads_env_file_without_loading_it_into_os_environ(tmp_path):
@@ -245,5 +247,18 @@ def test_unknown_storage_is_rejected(monkeypatch):
     from pydantic import ValidationError
 
     monkeypatch.setenv("PRIORAUTH_STORAGE", "s3")
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)
+
+
+def test_checkpointer_choice_from_env(monkeypatch):
+    monkeypatch.setenv("PRIORAUTH_CHECKPOINTER", "sqlite")
+    assert Settings(_env_file=None).checkpointer == "sqlite"
+
+
+def test_unknown_checkpointer_is_rejected(monkeypatch):
+    from pydantic import ValidationError
+
+    monkeypatch.setenv("PRIORAUTH_CHECKPOINTER", "redis")
     with pytest.raises(ValidationError):
         Settings(_env_file=None)

@@ -25,7 +25,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from priorauth.agents.graph import build_graph
+from priorauth.agents.graph import build_graph, make_checkpointer
 from priorauth.agents.qa import qa_check
 from priorauth.generator.scenarios import INJECTIONS
 from priorauth.intake.oracle import oracle_intake
@@ -150,7 +150,10 @@ def score_case(case_dir: Path, intake: str = "rules") -> dict:
         out_dir = Path(tmp) / "runs"
         # rules = no Gemini anywhere (the baseline); llm = Gemini intake, search and coordinator
         graph = build_graph(
-            intake_fn=_intake_fn(intake, stats_sink), output_dir=out_dir, use_gemini=intake == "llm"
+            intake_fn=_intake_fn(intake, stats_sink),
+            output_dir=out_dir,
+            use_gemini=intake == "llm",
+            checkpointer=make_checkpointer("memory"),  # never a shared store or DATABASE_URL
         )
         config, s = start(graph, case_dir, gold.as_of)
         paused = is_waiting_for_approval(graph, config)

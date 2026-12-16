@@ -44,6 +44,9 @@ def offline(monkeypatch):
     Tests that need Gemini behaviour pass a FakeGemini client explicitly."""
     monkeypatch.setenv("PRIORAUTH_OFFLINE", "1")
     monkeypatch.setenv("LANGSMITH_TRACING", "false")  # no test sends a trace
+    # build_graph's default checkpointer: each test's runs stay in memory, never in a
+    # shared SQLite file or a DATABASE_URL from .env. Tests that need one pass it explicitly.
+    monkeypatch.setenv("PRIORAUTH_CHECKPOINTER", "memory")
 
 
 @pytest.fixture

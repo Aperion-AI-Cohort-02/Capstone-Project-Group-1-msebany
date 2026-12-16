@@ -17,7 +17,7 @@ import argparse
 from datetime import date
 from pathlib import Path
 
-from priorauth.agents.graph import DEFAULT_OUTPUT_DIR, build_graph
+from priorauth.agents.graph import DEFAULT_OUTPUT_DIR, build_graph, make_checkpointer
 from priorauth.config import export_langsmith_env
 from priorauth.schemas import ApprovalDecision, CaseState
 from priorauth.service.runs import (  # noqa: F401  re-exported for existing callers
@@ -77,7 +77,14 @@ def _main() -> None:
 
     export_langsmith_env()  # LangSmith reads os.environ; only LANGSMITH_* leave .env
     storage = get_storage(runs_dir=args.out)
-    graph = build_graph(output_dir=args.out, storage=storage, db=open_database())
+    # In memory: the CLI approves in the same process, and a shared store would keep an
+    # earlier run of the same case (the thread id is the case id).
+    graph = build_graph(
+        output_dir=args.out,
+        storage=storage,
+        db=open_database(),
+        checkpointer=make_checkpointer("memory"),
+    )
     config, state = start(graph, args.case_dir, args.as_of)
     print_summary(state)
     if not is_waiting_for_approval(graph, config):

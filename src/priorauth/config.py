@@ -35,6 +35,7 @@ INTAKE_MODEL_ENV = "PRIORAUTH_INTAKE_MODEL"  # intake-only override of the Gemin
 TESSERACT_ENV = "TESSERACT_CMD"
 KEY_NAMES = ("GEMINI_API_KEY", "GOOGLE_API_KEY")  # first one set wins
 OFFLINE_ENV = "PRIORAUTH_OFFLINE"  # any non-empty value: act as if no key exists (tests)
+CHECKPOINTER_ENV = "PRIORAUTH_CHECKPOINTER"  # auto | postgres | sqlite | memory
 
 ENV_FILE = Path(".env")
 LOCAL_CACHE_DIR = Path(".cache")
@@ -67,6 +68,11 @@ class Settings(BaseSettings):
     # Where documents and approved packets live (priorauth.storage.get_storage):
     # auto = Vercel Blob when BLOB_READ_WRITE_TOKEN is set, else local folders.
     storage: Literal["auto", "local", "blob"] = Field("auto", validation_alias="PRIORAUTH_STORAGE")
+    # Where graph checkpoints live (agents.graph.make_checkpointer): auto = Postgres when
+    # DATABASE_URL is set, else a SQLite file under cache_dir. memory = lost on exit (tests).
+    checkpointer: Literal["auto", "postgres", "sqlite", "memory"] = Field(
+        "auto", validation_alias=CHECKPOINTER_ENV
+    )
     backend_api_key: SecretStr | None = Field(None, validation_alias="BACKEND_API_KEY")
     # Comma-separated in the environment: ALLOWED_ORIGINS=https://a.app,http://localhost:3000
     allowed_origins: Annotated[list[str], NoDecode] = Field(
