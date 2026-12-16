@@ -52,7 +52,7 @@ export function AppSidebar() {
           className="flex items-center gap-2.5 rounded-md px-1 outline-none group-data-[collapsible=icon]:px-0 focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         >
           <BrandMark className="size-7" />
-          <span className="truncate text-sm font-semibold group-data-[collapsible=icon]:hidden">
+          <span className="truncate text-sm font-semibold group-data-[collapsible=icon]:sr-only">
             PriorAuth Intelligence
           </span>
         </Link>

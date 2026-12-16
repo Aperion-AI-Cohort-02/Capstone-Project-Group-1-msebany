@@ -16,7 +16,8 @@
     "gen:openapi": "uv run --no-sync --project .. python -m priorauth.api.openapi_export --out openapi.json",
     "gen:api": "openapi-typescript openapi.json -o lib/api/schema.d.ts",
     "gen:api:check": "node scripts/check-api.mjs",
-    "test:bundle": "node scripts/check-bundle-secrets.mjs"
+    "test:bundle": "node scripts/check-bundle-secrets.mjs",
+    "clean": "node scripts/clean.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.21",
@@ -51,6 +52,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.3.1",
+    "axe-core": "^4.14.1",
     "eslint": "^10",
     "eslint-config-next": "16.5.2",
     "jsdom": "^31.3.0",

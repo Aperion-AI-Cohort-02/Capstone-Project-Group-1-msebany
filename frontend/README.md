@@ -35,6 +35,7 @@ Set these in `frontend/.env.local` (git-ignored). All are server-only: never pre
 | `npm run gen:api`                 | Generate `lib/api/schema.d.ts` from `openapi.json` (openapi-typescript)          |
 | `npm run gen:api:check`           | Fail if `lib/api/schema.d.ts` does not match `openapi.json` (CI)                 |
 | `npm run test:bundle`             | After a build: fail if a server secret is in `.next/static` or prerendered pages |
+| `npm run clean`                   | Delete `.next` (clears read-only flags OneDrive can leave; a build then works)   |
 
 After changing a backend response model: `npm run gen:openapi && npm run gen:api`, then commit
 both files.
@@ -74,7 +75,8 @@ npm run build && npm run test:bundle
 - `/cases/{id}` is a placeholder until wireframes 3 and 4 (P-33): it starts the run once when
   opened with `?start=1` and lists the finished steps.
 
-End-to-end tests and screenshots (`e2e/new-case.spec.ts`) mock the network in the browser and
+End-to-end tests and screenshots (`e2e/new-case.spec.ts`, and `e2e/case-review.spec.ts`, which also
+runs axe in light and dark mode at 1280 and 768 px) mock the network in the browser and
 sign in with a throwaway reviewer (never a real account):
 
 ```bash
@@ -82,5 +84,5 @@ PW=$(node -e "console.log(require('crypto').randomBytes(12).toString('hex'))")
 export E2E_USER=e2e-reviewer E2E_PASSWORD="$PW" AUTH_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))") \
   DEMO_USERS="e2e-reviewer:$(node -e "console.log(require('bcryptjs').hashSync(process.argv[1], 10))" "$PW")" \
   BACKEND_URL=http://backend.invalid BACKEND_API_KEY=e2e-throwaway
-npm run build && npx playwright test e2e/new-case.spec.ts   # SCREENSHOT_DIR=... to keep the PNGs
+npm run build && npx playwright test e2e/new-case.spec.ts e2e/case-review.spec.ts   # SCREENSHOT_DIR=... keeps the PNGs
 ```

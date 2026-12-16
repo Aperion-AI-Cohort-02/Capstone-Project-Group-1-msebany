@@ -19,13 +19,17 @@ export function UserMenu({ name }: { name: string }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-9 gap-2 px-1.5" aria-label={`Account: ${name}`}>
-          <Avatar className="size-7">
+        {/* Named by its text, not aria-label: the name must contain the visible text (WCAG 2.5.3). */}
+        <Button variant="ghost" className="h-9 gap-2 px-1.5">
+          <Avatar aria-hidden className="size-7">
             <AvatarFallback className="bg-accent text-xs font-semibold text-accent-foreground">
               {initials(name)}
             </AvatarFallback>
           </Avatar>
-          <span className="hidden max-w-32 truncate text-sm font-medium lg:inline">{name}</span>
+          <span className="sr-only">Account:</span>{" "}
+          <span className="sr-only max-w-32 truncate text-sm font-medium lg:not-sr-only">
+            {name}
+          </span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
