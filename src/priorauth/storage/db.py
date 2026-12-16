@@ -5,6 +5,10 @@ show a run's steps and its decision without reading blobs, and Vercel keeps no l
 SQLAlchemy Core (no ORM) keeps it small and lets the same code run on Postgres in
 production (DATABASE_URL, psycopg driver) and on in-memory SQLite in offline tests.
 
+The API's one-run-per-case lock is cases.status = "running" (claim_run): one conditional
+UPDATE, so two requests on two instances cannot both win. updated_at doubles as the lease,
+so a crashed run frees its case after RUN_LEASE.
+
 Only an approved packet gets a packets row, and only the graph's save_packet node writes
 it, right after Storage.save_packet_files. Free text (letters, chat) is stored here as it is
 in Storage; none of it is ever logged.
@@ -12,7 +16,7 @@ in Storage; none of it is ever logged.
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from pydantic import SecretStr
@@ -31,6 +35,7 @@ from sqlalchemy import (
     create_engine,
     func,
     insert,
+    or_,
     select,
     update,
 )
@@ -42,6 +47,9 @@ from priorauth.schemas import Approval, Packet, Readiness, ReviewerMessage
 from priorauth.storage.base import safe_part
 
 metadata = MetaData()
+
+RUNNING = "running"
+RUN_LEASE = timedelta(minutes=10)  # longer than any request may stay open (Vercel: 300 s)
 
 
 def _case_fk() -> Column:
@@ -108,6 +116,15 @@ chat = Table(
     Column("content", Text, nullable=False),
     Column("citations", JSON, nullable=False),
     Column("created_at", DateTime, nullable=False, default=datetime.now),
+)
+
+runs = Table(  # one row per graph run up to the gate; run_id is its LangSmith trace id
+    "runs",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    _case_fk(),
+    Column("run_id", String(64), nullable=False),
+    Column("started_at", DateTime, nullable=False, default=datetime.now),
 )
 
 
@@ -185,6 +202,30 @@ class Database:
             else:
                 conn.execute(insert(documents).values(case_id=case_id, name=name, **values))
 
+    def set_status(self, case_id: str, status: str) -> None:
+        self.upsert_case(case_id, status=status)
+
+    def claim_run(self, case_id: str, lease: timedelta = RUN_LEASE) -> str | None:
+        """Mark an existing case as running, atomically. Returns the status it had (to
+        restore on release), or None when another run holds it (or the case is unknown)."""
+        now = datetime.now()
+        with self.engine.begin() as conn:
+            row = conn.execute(select(cases.c.status).where(cases.c.case_id == case_id)).first()
+            if row is None:
+                return None
+            claimed = conn.execute(
+                update(cases)
+                .where(cases.c.case_id == case_id)
+                .where(or_(cases.c.status != RUNNING, cases.c.updated_at < now - lease))
+                .values(status=RUNNING, updated_at=now)
+            )
+            return row.status if claimed.rowcount == 1 else None
+
+    def add_run(self, case_id: str, run_id: str) -> None:
+        with self.engine.begin() as conn:
+            self._ensure_case(conn, case_id)
+            conn.execute(insert(runs).values(case_id=case_id, run_id=run_id))
+
     def add_step(self, case_id: str, step: str) -> int:
         """Append a step to the case's run; returns its 1-based sequence number."""
         with self.engine.begin() as conn:
@@ -260,6 +301,43 @@ class Database:
     def list_cases(self) -> list[dict[str, Any]]:
         with self.engine.connect() as conn:
             return _rows(conn, select(cases).order_by(cases.c.case_id))
+
+    def page_cases(
+        self,
+        *,
+        status: str | None = None,
+        q: str | None = None,
+        offset: int = 0,
+        limit: int = 20,
+    ) -> tuple[list[dict[str, Any]], int]:
+        """Cases for the dashboard, most recently changed first, and the total matching.
+        q matches part of the case id (cases hold no names to search)."""
+        where = []
+        if status:
+            where.append(cases.c.status == status)
+        if q:
+            where.append(cases.c.case_id.contains(q, autoescape=True))
+        with self.engine.connect() as conn:
+            total = conn.execute(select(func.count()).select_from(cases).where(*where)).scalar()
+            q_rows = (
+                select(cases)
+                .where(*where)
+                .order_by(cases.c.updated_at.desc(), cases.c.case_id)
+                .offset(offset)
+                .limit(limit)
+            )
+            return _rows(conn, q_rows), int(total or 0)
+
+    def get_document(self, case_id: str, doc_id: int) -> dict[str, Any] | None:
+        with self.engine.connect() as conn:
+            q = select(documents).where(documents.c.case_id == case_id, documents.c.id == doc_id)
+            rows = _rows(conn, q)
+        return rows[0] if rows else None
+
+    def latest_run_id(self, case_id: str) -> str | None:
+        with self.engine.connect() as conn:
+            q = select(runs.c.run_id).where(runs.c.case_id == case_id).order_by(runs.c.id.desc())
+            return conn.execute(q.limit(1)).scalar()
 
     def list_documents(self, case_id: str) -> list[dict[str, Any]]:
         with self.engine.connect() as conn:

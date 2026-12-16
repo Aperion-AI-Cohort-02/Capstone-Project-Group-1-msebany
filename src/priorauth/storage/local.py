@@ -41,6 +41,10 @@ class LocalStorage:
             return []
         return sorted(p.name for p in docs.iterdir() if p.is_file())
 
+    def get_document(self, case_id: str, name: str) -> bytes | None:
+        path = self._docs(case_id) / safe_part(name)
+        return path.read_bytes() if path.is_file() else None
+
     def download_case_to(self, case_id: str, tmp_dir: Path) -> Path:
         case_dir = Path(tmp_dir) / safe_part(case_id, "case id")
         target = case_dir / "documents"

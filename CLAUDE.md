@@ -5,10 +5,10 @@ under the fictional payer policy CRHP-RAD-014. ADMINISTRATIVE ONLY: it never dia
 decides medical necessity, never submits anything to a payer. All data is synthetic.
 
 ## Layout
-- src/priorauth/  Python backend (LangGraph engine; FastAPI in api/: POST /cases so far) — see src/priorauth/CLAUDE.md
+- src/priorauth/  Python backend (LangGraph engine; FastAPI in api/, guide ch. 9 endpoints) — see src/priorauth/CLAUDE.md
 - src/priorauth/ui/app.py  current review screen (Streamlit), a thin layer over service/
 - src/priorauth/service/runs.py  start/continue (async step events), resume_with_decision, status;
-  used by the CLI (run.py), ReviewService (service/__init__.py) and the coming API
+  used by the CLI (run.py), ReviewService (service/__init__.py) and the API (via service/cases.py)
 - src/priorauth/config.py  Settings (pydantic-settings): env, DATABASE_URL, cache_dir, models, ...
 - src/priorauth/storage/  documents + approved packets (local folders or Vercel Blob,
   PRIORAUTH_STORAGE=auto|local|blob) and run metadata in SQL (db.py, DATABASE_URL)
@@ -32,7 +32,8 @@ decides medical necessity, never submits anything to a payer. All data is synthe
   "LangSmith experiment", .github/workflows/eval.yml; priorauth-test needs --i-mean-test)
 - Rebuild the committed policy embedding index (after policy or embed-model changes):
   `uv run python -m priorauth.policy.build_index`
-- Run API: `uv run uvicorn priorauth.api.main:app --reload --port 8080`
+- Run API: `uv run uvicorn priorauth.api.main:app --reload --port 8080` (needs BACKEND_API_KEY and
+  DATABASE_URL; docs at /docs, send X-API-Key)
 - Frontend (once scaffolded): `cd frontend && npm run dev` | `npm run lint` | `npm run typecheck` | `npm test` | `npm run gen:api`
 
 ## Safety invariants (never change without a team decision)

@@ -120,6 +120,16 @@ def test_documents_round_trip_and_download(store, api, tmp_path):
     assert download.headers["authorization"] == f"Bearer {TOKEN}"  # private store
 
 
+def test_get_document(store, api):
+    store.save_document("case_001", "referral.pdf", b"%PDF")
+    assert store.get_document("case_001", "referral.pdf") == b"%PDF"
+    head = api.requests[-2]
+    assert (
+        head.method == "GET" and head.url.params["url"] == "cases/case_001/documents/referral.pdf"
+    )
+    assert store.get_document("case_001", "missing.pdf") is None
+
+
 def test_list_follows_the_cursor(api, store):
     api.page_size = 2
     for i in range(5):
@@ -204,6 +214,8 @@ def test_unsafe_ids_and_names_are_rejected_before_any_request(store, api, bad):
         store.save_packet_files("case_001", {"letter.txt": b"x", bad: b"x"})
     with pytest.raises(ValueError):
         store.get_packet_file("case_001", bad)
+    with pytest.raises(ValueError):
+        store.get_document("case_001", bad)
     assert api.requests == []
 
 

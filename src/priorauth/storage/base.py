@@ -56,6 +56,10 @@ class Storage(Protocol):
         """The case's document file names, sorted. Empty if the case has none."""
         ...
 
+    def get_document(self, case_id: str, name: str) -> bytes | None:
+        """One stored case document, or None if it does not exist (the evidence viewer)."""
+        ...
+
     def download_case_to(self, case_id: str, tmp_dir: Path) -> Path:
         """Copy the case's documents to tmp_dir/<case_id>/documents/ and return
         tmp_dir/<case_id>: the folder shape intake reads."""

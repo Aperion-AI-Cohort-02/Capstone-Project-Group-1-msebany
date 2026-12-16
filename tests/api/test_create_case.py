@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 
 from priorauth.api.main import create_app
 from priorauth.api.routes import cases as routes
+from priorauth.config import Settings
 from priorauth.service.uploads import MAX_BYTES, BlobUrlFetcher
 from priorauth.storage import LocalStorage
 from priorauth.storage.db import Database
@@ -24,6 +25,7 @@ BLOB = "https://store123.private.blob.vercel-storage.com/uploads/"
 PDF = (DOCS / "referral_order.pdf").read_bytes()
 PNG = (DOCS / "insurance_card.png").read_bytes()
 GOLD_NAMES = {"gold.json", "sources.json", "clean"}
+KEY = "test-api-key"  # every route but /health needs X-API-Key (tests/api/test_auth.py)
 
 FILES = {
     "referral_order.pdf": PDF,
@@ -43,13 +45,13 @@ def env(tmp_path):
     storage = LocalStorage(tmp_path / "runs", tmp_path / "cases")
     db = Database("sqlite://")
     db.create_all()
-    app = create_app()
+    app = create_app(Settings(_env_file=None, backend_api_key=KEY))
     app.dependency_overrides[routes.storage_dep] = lambda: storage
     app.dependency_overrides[routes.database_dep] = lambda: db
     app.dependency_overrides[routes.fetcher_dep] = lambda: BlobUrlFetcher(
         "t", client=httpx.Client(transport=httpx.MockTransport(blob_handler))
     )
-    client = TestClient(app, raise_server_exceptions=False)
+    client = TestClient(app, raise_server_exceptions=False, headers={"X-API-Key": KEY})
     return client, storage, db, tmp_path
 
 

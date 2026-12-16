@@ -56,6 +56,16 @@
   pytest.importorskip for optional extras. New API tests go in tests/api/.
 - Errors in the API: {"error": {"code": "...", "message": "..."}}; no stack traces in responses
   (api/errors.py; validation messages never echo the value sent).
+- API (api/main.py create_app(settings, runtime)): every route but /health needs X-API-Key =
+  BACKEND_API_KEY (unset = 503, never open); CORS only ALLOWED_ORIGINS; slowapi limits on
+  POST routes (api/limits.py; never let slowapi read .env, see limits.env). The reviewer
+  is the X-Reviewer header (set by the Next.js proxy from the login), never a body field.
+  deps.Runtime = one graph + checkpointer + storage + db per process, built on first use.
+  Runs stream SSE inside the request (routes/runs.py -> service/cases.run_events); one run
+  per case via Database.claim_run (cases.status "running", 10 min lease) -> 409; approval
+  takes the same lock. Routes call tracing.flush_traces() in finally. Chat is a 501 stub
+  until P-25, /packet.pdf 501 until P-35. Tests: tests/api/support.py make_api (rules
+  only, memory saver, case_001 oracle facts), httpx.AsyncClient driven by asyncio.run.
 - Uploads (service/uploads.py, POST /cases): type by magic bytes only (PDF, DOCX, PNG, JPEG),
   <= 10 MB, 1-10 files, fetched only from *.blob.vercel-storage.com, all checked before any is
   stored, stored as random names (original name only in documents.original_name). Sample

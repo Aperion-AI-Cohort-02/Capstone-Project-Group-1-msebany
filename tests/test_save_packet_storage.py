@@ -35,6 +35,9 @@ class RecordingStorage:
     def list_documents(self, case_id):
         return []
 
+    def get_document(self, case_id, name):
+        return None
+
     def download_case_to(self, case_id, tmp_dir: Path) -> Path:
         return Path(tmp_dir) / case_id
 

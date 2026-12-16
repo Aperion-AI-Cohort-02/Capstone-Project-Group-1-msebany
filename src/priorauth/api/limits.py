@@ -1,0 +1,34 @@
+"""Rate limits on the POST routes (slowapi): they protect the Gemini quota and the LangSmith
+trace budget (guide ch. 13).
+
+The key is the reviewer (X-Reviewer, set by the Next.js proxy from the login) when there is
+one, else the client address, so one busy reviewer cannot use up everyone's budget. Behind a
+proxy, run uvicorn with --proxy-headers so the address is the browser's, not the proxy's.
+A request counts once it passes the API key, body validation and the case lookup (slowapi
+checks inside the endpoint), so only key holders' real attempts use up a limit.
+Counts are in memory per instance: good enough for a demo; a shared store (Redis) would make
+them exact across instances.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+from starlette.requests import Request
+
+CREATE_CASE = "10/minute"
+RUN = "10/minute"
+APPROVAL = "30/minute"
+CHAT = "20/minute"
+FEEDBACK = "30/minute"
+
+
+def client_key(request: Request) -> str:
+    reviewer = (request.headers.get("x-reviewer") or "").strip()
+    return f"reviewer:{reviewer}" if reviewer else f"ip:{get_remote_address(request)}"
+
+
+# config_filename: never let slowapi read ./.env (see limits.env).
+limiter = Limiter(key_func=client_key, config_filename=str(Path(__file__).with_name("limits.env")))

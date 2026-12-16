@@ -23,6 +23,7 @@ from __future__ import annotations
 import asyncio
 import contextvars
 from collections.abc import AsyncIterator, Iterator
+from contextlib import aclosing
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -226,10 +227,12 @@ async def _in_thread(events: Iterator[StepEvent]) -> AsyncIterator[StepEvent]:
 async def start(graph, case_path: Path, as_of: date) -> AsyncIterator[StepEvent]:
     """Run a case from the start (a new run in the case's thread) until it pauses or ends.
     To start over, the caller deletes the thread's checkpoints first."""
-    async for event in _in_thread(
-        iter_steps(graph, initial_state(case_path, as_of), case_path.name)
-    ):
-        yield event
+    # aclosing: closing this generator closes _in_thread now, which waits for the worker.
+    async with aclosing(
+        _in_thread(iter_steps(graph, initial_state(case_path, as_of), case_path.name))
+    ) as events:
+        async for event in events:
+            yield event
 
 
 async def continue_run(graph, case_id: str) -> AsyncIterator[StepEvent]:
@@ -240,8 +243,9 @@ async def continue_run(graph, case_id: str) -> AsyncIterator[StepEvent]:
     if is_waiting_for_approval(graph, thread_config(case_id)):
         yield StepEvent(kind="awaiting_approval", case_id=case_id)
         return
-    async for event in _in_thread(iter_steps(graph, None, case_id)):
-        yield event
+    async with aclosing(_in_thread(iter_steps(graph, None, case_id))) as events:
+        async for event in events:
+            yield event
 
 
 async def resume_with_decision(

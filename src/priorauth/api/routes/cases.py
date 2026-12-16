@@ -1,30 +1,42 @@
-"""POST /cases: create a case from client uploads or a sample case. HTTP only; the checks
-live in service/uploads.py."""
+"""Cases: create (POST /cases), list (GET /cases) and read one (GET /cases/{id}).
+HTTP only; the upload checks live in service/uploads.py, the reading in service/cases.py."""
 
 from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, Request, status
 
+from priorauth.api import limits
+from priorauth.api.deps import Runtime, case_row_dep, fetcher_dep, runtime_dep, storage_dep
 from priorauth.api.errors import ApiError
-from priorauth.api.models import CreateCaseRequest, CreateCaseResponse
-from priorauth.config import get_settings
+from priorauth.api.limits import limiter
+from priorauth.api.models import (
+    CaseDetail,
+    CaseList,
+    CaseSummary,
+    CreateCaseRequest,
+    CreateCaseResponse,
+    StepInfo,
+    document_infos,
+)
+from priorauth.schemas import Approval
+from priorauth.service.cases import CaseRecord, case_record, case_summaries
 from priorauth.service.uploads import (
-    BlobUrlFetcher,
     Fetcher,
     Upload,
     create_case,
     create_sample_case,
 )
-from priorauth.storage import Storage, get_storage, open_database
+from priorauth.storage import Storage, open_database
 from priorauth.storage.db import Database
+from priorauth.tracing import trace_url
 
 router = APIRouter(tags=["cases"])
 
+__all__ = ["case_detail", "database_dep", "fetcher_dep", "router", "storage_dep"]
 
-def storage_dep() -> Storage:
-    return get_storage()
+PAGE_SIZE = 20
 
 
 def database_dep() -> Database:
@@ -34,17 +46,15 @@ def database_dep() -> Database:
     return db
 
 
-def fetcher_dep() -> Fetcher:
-    return BlobUrlFetcher(get_settings().blob_read_write_token)
-
-
 @router.post(
     "/cases",
     status_code=status.HTTP_201_CREATED,
     response_model=CreateCaseResponse,
-    responses={413: {}, 415: {}, 422: {}, 503: {}},
+    responses={413: {}, 415: {}, 422: {}, 429: {}, 503: {}},
 )
+@limiter.limit(limits.CREATE_CASE)
 def post_case(
+    request: Request,
     body: CreateCaseRequest,
     storage: Annotated[Storage, Depends(storage_dep)],
     db: Annotated[Database, Depends(database_dep)],
@@ -56,3 +66,72 @@ def post_case(
         uploads = [Upload(f.url, f.name) for f in body.files or []]
         case_id = create_case(uploads, as_of=body.as_of, storage=storage, db=db, fetcher=fetcher)
     return CreateCaseResponse(case_id=case_id)
+
+
+@router.get("/cases", response_model=CaseList)
+def list_cases(
+    runtime: Annotated[Runtime, Depends(runtime_dep)],
+    status: Annotated[str | None, Query(max_length=32)] = None,
+    q: Annotated[str | None, Query(max_length=64, description="Part of a case id")] = None,
+    page: Annotated[int, Query(ge=1, le=10_000)] = 1,
+) -> CaseList:
+    records, total = case_summaries(
+        runtime.graph,
+        runtime.db,
+        status=status,
+        q=q,
+        offset=(page - 1) * PAGE_SIZE,
+        limit=PAGE_SIZE,
+    )
+    items = [
+        CaseSummary(
+            case_id=r.row["case_id"],
+            status=r.row["status"],
+            as_of=r.row["as_of"],
+            route=r.route,
+            risk=r.risk,
+            updated_at=r.row["updated_at"],
+        )
+        for r in records
+    ]
+    return CaseList(items=items, total=total, page=page, page_size=PAGE_SIZE)
+
+
+def case_detail(rec: CaseRecord) -> CaseDetail:
+    s = rec.state
+    return CaseDetail(
+        case_id=rec.row["case_id"],
+        status=rec.row["status"],
+        as_of=rec.row["as_of"],
+        updated_at=rec.row["updated_at"],
+        waiting_for_approval=rec.waiting,
+        current_step=rec.current_step,
+        documents=document_infos(rec.documents, s.documents if s else []),
+        steps=[StepInfo(seq=x["seq"], step=x["step"], at=x["created_at"]) for x in rec.steps],
+        facts=s.facts if s else [],
+        readiness=s.readiness if s else None,
+        packet=s.packet if s else None,
+        approval=s.approval if s else Approval(),
+        reviewer_chat=s.reviewer_chat if s else [],
+        guards=s.guards if s else None,
+        errors=s.errors if s else [],
+        packet_saved=rec.packet is not None,
+        run_id=rec.run_id,
+        trace_url=trace_url(rec.run_id) if rec.run_id else None,
+    )
+
+
+def load_case_detail(runtime: Runtime, case_id: str) -> CaseDetail:
+    rec = case_record(runtime.graph, runtime.db, case_id)
+    if rec is None:
+        raise ApiError(404, "case_not_found", "No case with this id.")
+    return case_detail(rec)
+
+
+@router.get("/cases/{case_id}", response_model=CaseDetail, responses={404: {}})
+def get_case(
+    case_id: str,
+    runtime: Annotated[Runtime, Depends(runtime_dep)],
+    _row: Annotated[dict, Depends(case_row_dep)],
+) -> CaseDetail:
+    return load_case_detail(runtime, case_id)
