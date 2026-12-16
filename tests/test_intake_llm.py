@@ -182,3 +182,22 @@ def test_credentials_available(monkeypatch, tmp_path):
     (tmp_path / ".env").unlink()
     monkeypatch.setenv("GOOGLE_API_KEY", "test-key")
     assert credentials_available() is True
+
+
+def test_intake_model_from_env_file(tmp_path, monkeypatch):
+    pytest.importorskip("google.genai")
+    import os
+
+    monkeypatch.delenv("PRIORAUTH_INTAKE_MODEL", raising=False)
+    monkeypatch.chdir(tmp_path)  # Settings reads ./.env
+    (tmp_path / ".env").write_text("PRIORAUTH_INTAKE_MODEL=m-intake\n", encoding="utf-8")
+    client = FakeClient()
+    fill_gaps(_doc(CARD), D.INSURANCE_CARD, _have_all_but("member_id"), client=client)
+    assert client.calls[0]["model"] == "m-intake"
+    assert "PRIORAUTH_INTAKE_MODEL" not in os.environ  # read, never loaded
+
+    client = FakeClient()
+    fill_gaps(
+        _doc(CARD), D.INSURANCE_CARD, _have_all_but("member_id"), client=client, model="explicit"
+    )
+    assert client.calls[0]["model"] == "explicit"  # an explicit model still wins
