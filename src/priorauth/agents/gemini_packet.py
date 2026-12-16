@@ -12,8 +12,10 @@ also sees its previous claims and QA's issues.
 Each claim cites fact IDs (F1, F2, ...) and/or clause IDs (C4.2). Fact IDs are mapped back to
 the facts' SourceRefs and unknown IDs are dropped; clause IDs are kept as given so QA can
 reject unknown ones. A failed call (or an empty letter) returns None and the graph uses the
-template drafter (packet.draft_packet) for that attempt. The frame around the claims (date,
-greeting, sign-off, closing) is packet.compose_letter, the same as the template's.
+template drafter (packet.draft_packet) for that attempt; after two Gemini letters fail QA,
+the graph stops calling Gemini and the template drafts (graph.GEMINI_QA_ATTEMPTS). The frame
+around the claims (date, greeting, sign-off, closing) is packet.compose_letter, the same as
+the template's.
 """
 
 from __future__ import annotations
