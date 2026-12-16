@@ -106,6 +106,11 @@ dev = [
 [tool.setuptools.packages.find]
 where = ["src"]
 
+# The committed policy embedding index (python -m priorauth.policy.build_index): search
+# reads it first, so a read-only filesystem never needs to embed the clauses.
+[tool.setuptools.package-data]
+priorauth = ["policy/embeddings.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]

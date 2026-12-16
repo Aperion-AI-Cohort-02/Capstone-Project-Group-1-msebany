@@ -25,6 +25,8 @@ decides medical necessity, never submits anything to a payer. All data is synthe
 - One case (CLI): `uv run python -m priorauth.run data/cases/case_001 --as-of 2026-12-01`
 - Review screen: `uv run streamlit run src/priorauth/ui/app.py` (or `docker compose up ui`)
 - Dev-split evaluation: `docker compose run eval`
+- Rebuild the committed policy embedding index (after policy or embed-model changes):
+  `uv run python -m priorauth.policy.build_index`
 - Run API: `uv run uvicorn priorauth.api.main:app --reload --port 8080`
 - Frontend (once scaffolded): `cd frontend && npm run dev` | `npm run lint` | `npm run typecheck` | `npm test` | `npm run gen:api`
 

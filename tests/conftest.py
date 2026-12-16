@@ -62,6 +62,17 @@ def offline(monkeypatch):
     monkeypatch.setenv("PRIORAUTH_CHECKPOINTER", "memory")
 
 
+@pytest.fixture(autouse=True)
+def no_committed_policy_index(tmp_path, monkeypatch):
+    """Policy search ignores the committed embedding index unless a test points INDEX_PATH at
+    one, so tests that count embed calls see the same calls whatever that file holds."""
+    try:
+        from priorauth.policy import search
+    except ImportError:  # optional extras missing
+        return
+    monkeypatch.setattr(search, "INDEX_PATH", tmp_path / "no_policy_index.json")
+
+
 @pytest.fixture
 def case() -> Case:
     return Case()
