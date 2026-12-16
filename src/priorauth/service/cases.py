@@ -21,7 +21,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from priorauth.schemas import ApprovalDecision, CaseState
+from priorauth.schemas import ApprovalDecision, CaseState, ReviewerMessage
 from priorauth.service import runs
 from priorauth.service.runs import StepEvent
 
@@ -90,6 +90,21 @@ async def decide(
     state = await runs.resume_with_decision(graph, case_id, decision, reviewer, note)
     db.set_status(case_id, run_status_name(graph, case_id))
     return state
+
+
+async def chat(graph, db, case_id: str, question: str, *, client=None) -> ReviewerMessage:
+    """Answer a reviewer question about a case waiting at the gate, and record the question
+    and the answer in reviewer_chat (checkpoint) and the chat table. The answer changes
+    nothing else (agents/reviewer.py). ValueError if the case is not waiting: logging chat
+    into a running or finished thread could move the graph. The caller holds the case lock."""
+    if runs.status(graph, case_id).status != "awaiting_approval":
+        raise ValueError(f"{case_id} is not waiting for approval")
+    config = runs.thread_config(case_id)
+    answer = await asyncio.to_thread(runs.ask, graph, config, question, client=client)
+    asked = runs.current_state(graph, config).reviewer_chat[-2]
+    db.add_chat(case_id, asked)
+    db.add_chat(case_id, answer)
+    return answer
 
 
 # ---------------------------------------------------------------------------
