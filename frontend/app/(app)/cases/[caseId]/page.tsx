@@ -1,26 +1,26 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
-import { CaseRunProgress } from "@/components/features/CaseRunProgress"
+import { CaseReview } from "@/components/features/CaseReview"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export const metadata: Metadata = { title: "Case" }
 
-// Placeholder case page: starts the run (?start=1, from the New case screen) and lists its
-// steps. Wireframes 3 and 4 (processing and review, P-33) replace it.
+// Case page: run progress until the criteria are checked (?start=1 from the New case screen
+// starts the run), then the review (wireframe 4). Approval actions arrive with their own task.
 export default function CasePage({ params }: PageProps<"/cases/[caseId]">) {
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col">
+    <div className="mx-auto flex w-full max-w-6xl flex-col">
       <Suspense fallback={<CaseFallback />}>
-        <CaseRun params={params} />
+        <CaseScreen params={params} />
       </Suspense>
     </div>
   )
 }
 
-async function CaseRun({ params }: { params: Promise<{ caseId: string }> }) {
+async function CaseScreen({ params }: { params: Promise<{ caseId: string }> }) {
   const { caseId } = await params
-  return <CaseRunProgress caseId={decodeURIComponent(caseId)} />
+  return <CaseReview caseId={decodeURIComponent(caseId)} />
 }
 
 function CaseFallback() {

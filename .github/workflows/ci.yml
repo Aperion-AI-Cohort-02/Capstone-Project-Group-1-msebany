@@ -12,7 +12,8 @@ jobs:
     # Throwaway credentials for a container that lives as long as this job.
     services:
       postgres:
-        image: postgres:17
+        # The official image via the AWS ECR Public mirror: Docker Hub rate-limits shared runners.
+        image: public.ecr.aws/docker/library/postgres:17
         env:
           POSTGRES_USER: priorauth
           POSTGRES_PASSWORD: priorauth
@@ -157,7 +158,10 @@ jobs:
         run: df -h /
 
       - name: Build image
-        run: docker build -t priorauth:ci .
+        # Base image from the AWS ECR Public mirror (see the Dockerfile's PYTHON_IMAGE).
+        run: >-
+          docker build -t priorauth:ci
+          --build-arg PYTHON_IMAGE=public.ecr.aws/docker/library/python:3.12-slim .
 
       - name: Disk space after build
         run: df -h /

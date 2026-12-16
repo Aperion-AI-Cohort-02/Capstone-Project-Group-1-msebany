@@ -1,7 +1,10 @@
 # PriorAuth Intelligence: one image for the review UI and the evaluation.
 # No secrets are baked in: pass GEMINI_API_KEY etc. at run time (docker compose reads .env).
 # Python 3.12 to match .python-version and requires-python in pyproject.toml.
-FROM python:3.12-slim
+# CI passes the same official image from the AWS ECR Public mirror
+# (public.ecr.aws/docker/library/python:3.12-slim): Docker Hub rate-limits pulls from shared runners.
+ARG PYTHON_IMAGE=python:3.12-slim
+FROM ${PYTHON_IMAGE}
 
 # uv: use the image's Python (never download one), compile .pyc at install for a faster
 # start, copy files instead of linking, and keep no download cache in the image.
