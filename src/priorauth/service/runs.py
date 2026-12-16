@@ -40,7 +40,8 @@ from priorauth.schemas import (
     RunGuards,
 )
 
-RUN_NAME = "prepare_case"  # the LangSmith root run of every graph run
+RUN_NAME = "prepare_case"  # the LangSmith root run of a run up to the approval gate
+DECISION_RUN_NAME = "review_decision"  # the root run that resumes with the reviewer's decision
 
 
 class StepEvent(BaseModel):
@@ -154,7 +155,11 @@ def prepare(graph, case_path: Path, as_of: date) -> tuple[dict, CaseState]:
 def resume(
     graph, config: dict, decision: ApprovalDecision, reviewer: str, note: str | None = None
 ) -> CaseState:
-    graph.invoke(Command(resume={"decision": decision, "reviewer": reviewer, "note": note}), config)
+    # Its own trace name, whatever config the caller kept from prepare (CLI, ReviewService).
+    graph.invoke(
+        Command(resume={"decision": decision, "reviewer": reviewer, "note": note}),
+        {**config, "run_name": DECISION_RUN_NAME},
+    )
     return current_state(graph, config)
 
 

@@ -186,3 +186,19 @@ def test_works_with_the_sqlite_checkpointer(tmp_path, out):
     assert start(graph)[-1].kind == "awaiting_approval"
     decide(graph, ApprovalDecision.APPROVED)
     assert {p.name for p in (out / CASE_ID).iterdir()} == SAVED_FILES
+
+
+@pytest.mark.parametrize("via", ["sync", "async"])
+def test_trace_run_names(graph, via):
+    """The run to the gate and the reviewer's decision are separate traces with their own
+    names (the CLI and ReviewService resume with the config kept from prepare)."""
+    from langchain_core.tracers.context import collect_runs
+
+    with collect_runs() as runs_seen:
+        if via == "sync":
+            config, _ = runs.prepare(graph, CASE_001, AS_OF)
+            runs.resume(graph, config, ApprovalDecision.REJECTED, "Dana Reviewer")
+        else:
+            start(graph)
+            decide(graph, ApprovalDecision.REJECTED)
+    assert [r.name for r in runs_seen.traced_runs] == ["prepare_case", "review_decision"]
