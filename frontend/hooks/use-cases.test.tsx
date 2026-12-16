@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { makeQueryClient, shouldRetry } from "@/components/features/QueryProvider"
 import { ApiError, type CaseDetail } from "@/lib/api/client"
 
-import { caseKeys, useApprove, useCase, useCases, useStartRun } from "./use-cases"
+import { caseKeys, useApprove, useCase, useCases, useCreateCase, useStartRun } from "./use-cases"
 
 type FetchMock = ReturnType<typeof vi.fn<(input: Request) => Promise<Response>>>
 let fetchMock: FetchMock
@@ -154,5 +154,42 @@ describe("shouldRetry", () => {
     expect(shouldRetry(0, new ApiError(404, "case_not_found", ""))).toBe(false)
     expect(shouldRetry(0, new ApiError(502, "backend_unreachable", ""))).toBe(true)
     expect(shouldRetry(2, new ApiError(502, "backend_unreachable", ""))).toBe(false)
+  })
+})
+
+describe("useCreateCase", () => {
+  it("posts uploaded files and the as-of date to /api/cases and refreshes the list", async () => {
+    fetchMock.mockResolvedValue(Response.json({ case_id: "case_041" }, { status: 201 }))
+    const { client, Wrapper } = wrapper()
+    const invalidate = vi.spyOn(client, "invalidateQueries")
+    const { result } = renderHook(() => useCreateCase(), { wrapper: Wrapper })
+    let created: { case_id: string } | undefined
+    await act(async () => {
+      created = await result.current.mutateAsync({
+        files: [{ url: "https://x.private.blob.vercel-storage.com/a.pdf", name: "a.pdf" }],
+        as_of: "2026-12-01",
+      })
+    })
+    expect(created).toEqual({ case_id: "case_041" })
+    const req = lastRequest()
+    expect(req.method).toBe("POST")
+    expect(new URL(req.url).pathname).toBe("/api/cases")
+    expect(await req.json()).toEqual({
+      files: [{ url: "https://x.private.blob.vercel-storage.com/a.pdf", name: "a.pdf" }],
+      as_of: "2026-12-01",
+    })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: caseKeys.lists() })
+  })
+
+  it("rejects with the backend's ApiError", async () => {
+    fetchMock.mockResolvedValue(errorJson(422, "unknown_sample_case"))
+    const { Wrapper } = wrapper()
+    const { result } = renderHook(() => useCreateCase(), { wrapper: Wrapper })
+    await act(async () => {
+      await expect(result.current.mutateAsync({ sample_case: "case_999" })).rejects.toMatchObject({
+        status: 422,
+        code: "unknown_sample_case",
+      })
+    })
   })
 })

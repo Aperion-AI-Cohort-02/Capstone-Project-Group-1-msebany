@@ -10,6 +10,7 @@ import {
   unwrap,
   type ApprovalRequest,
   type CaseDetail,
+  type CreateCaseRequest,
 } from "@/lib/api/client"
 import type { operations } from "@/lib/api/schema"
 import { readSse } from "@/lib/api/sse"
@@ -39,6 +40,18 @@ export function useCase(caseId: string | undefined) {
     enabled: !!caseId,
     queryFn: async ({ signal }) =>
       unwrap(await api.GET("/cases/{case_id}", { params: { path: { case_id: caseId! } }, signal })),
+  })
+}
+
+/** POST /cases: a new case from uploaded Blob files or from a sample case (not both).
+ * Resolves with {case_id}; the case list is refetched. */
+export function useCreateCase() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: CreateCaseRequest) => unwrap(await api.POST("/cases", { body })),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: caseKeys.lists() })
+    },
   })
 }
 

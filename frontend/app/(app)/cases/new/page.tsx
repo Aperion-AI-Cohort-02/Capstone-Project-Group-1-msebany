@@ -1,22 +1,18 @@
-import { UploadIcon } from "lucide-react"
 import type { Metadata } from "next"
 
-import { EmptyState } from "@/components/features/EmptyState"
+import { NewCaseForm } from "@/components/features/NewCaseForm"
 import { PageHeader } from "@/components/features/PageHeader"
 
 export const metadata: Metadata = { title: "New case" }
 
 export default function NewCasePage() {
   return (
-    <>
+    <div className="mx-auto flex w-full max-w-4xl flex-col">
       <PageHeader
         title="New case"
-        description="Add the referral order, insurance card, clinical note and therapy records. PDF, DOCX, PNG or JPG, up to 10 files of 10 MB each."
+        description="Add the documents for one lumbar spine MRI request. They are checked here and again on the server before anything is read."
       />
-      <EmptyState icon={UploadIcon} title="Uploading is not available yet">
-        Document upload and sample cases arrive with the API connection. Until then, prepare a case
-        with the command line or the review screen.
-      </EmptyState>
-    </>
+      <NewCaseForm />
+    </div>
   )
 }
