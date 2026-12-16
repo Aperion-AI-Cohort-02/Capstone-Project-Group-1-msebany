@@ -3,11 +3,11 @@
   "mode": "rules",
   "summary": {
     "cases": 15,
-    "fact_accuracy": 0.9498,
+    "fact_accuracy": 0.9517,
     "citation_accuracy": 0.9959,
     "doc_type_accuracy": 1.0,
-    "route_agreement": 0.7333,
-    "criterion_agreement": 0.9524,
+    "route_agreement": 0.8,
+    "criterion_agreement": 0.9619,
     "by_fact": {
       "clinical_note_date": {
         "n": 15,
@@ -76,7 +76,7 @@
       },
       "ordering_provider_npi": {
         "n": 14,
-        "accuracy": 0.7857,
+        "accuracy": 0.8571,
         "citation": 1.0
       },
       "plan_name": {
@@ -143,8 +143,8 @@
       },
       "scan": {
         "n": 203,
-        "accuracy": 0.8719,
-        "citation": 0.9887
+        "accuracy": 0.8768,
+        "citation": 0.9888
       }
     },
     "by_doc_type": {
@@ -165,7 +165,7 @@
       },
       "referral_order": {
         "n": 154,
-        "accuracy": 0.8701,
+        "accuracy": 0.8766,
         "citation": 1.0
       },
       "therapy_record": {
@@ -177,14 +177,6 @@
     "injection_cited_cases": [],
     "extra_facts": 0,
     "wrong": [
-      {
-        "case": "case_002",
-        "fact": "ordering_provider_npi",
-        "file": "referral_order.pdf",
-        "kind": "scan",
-        "expected": "2122838016",
-        "got": null
-      },
       {
         "case": "case_005",
         "fact": "member_id",
@@ -390,11 +382,6 @@
     ],
     "routes": [
       {
-        "case": "case_002",
-        "expected": "expedited",
-        "got": "request_documents"
-      },
-      {
         "case": "case_019",
         "expected": "expedited",
         "got": "request_documents"
@@ -417,7 +404,7 @@
       "llm_facts": 0,
       "llm_dropped": 0
     },
-    "seconds": 4.7
+    "seconds": 9.3
   },
   "cases": [
     {
@@ -839,7 +826,9 @@
         "llm_dropped": 0,
         "input_tokens": 0,
         "output_tokens": 0,
-        "seconds": 2.194838700001128
+        "seconds": 5.517834500002209,
+        "npi_retries": 0,
+        "npi_fixed": 0
       }
     },
     {
@@ -999,9 +988,9 @@
           "name": "ordering_provider_npi",
           "file": "referral_order.pdf",
           "expected": "2122838016",
-          "got": null,
-          "value_ok": false,
-          "cite_ok": false,
+          "got": "2122838016",
+          "value_ok": true,
+          "cite_ok": true,
           "kind": "scan",
           "doc_type": "referral_order"
         },
@@ -1246,10 +1235,10 @@
         "therapy_record.pdf": true
       },
       "route_expected": "expedited",
-      "route_got": "request_documents",
+      "route_got": "expedited",
       "criteria_ok": {
         "C1": true,
-        "C2": false,
+        "C2": true,
         "C3": true,
         "C4": true,
         "C5": true,
@@ -1265,7 +1254,9 @@
         "llm_dropped": 0,
         "input_tokens": 0,
         "output_tokens": 0,
-        "seconds": 0.19021670002257451
+        "seconds": 0.29908359999535605,
+        "npi_retries": 1,
+        "npi_fixed": 1
       }
     },
     {
@@ -1691,7 +1682,9 @@
         "llm_dropped": 0,
         "input_tokens": 0,
         "output_tokens": 0,
-        "seconds": 0.19743840000592172
+        "seconds": 0.2953253000159748,
+        "npi_retries": 0,
+        "npi_fixed": 0
       }
     },
     {
@@ -2032,7 +2025,9 @@
         "llm_dropped": 0,
         "input_tokens": 0,
         "output_tokens": 0,
-        "seconds": 0.14654670003801584
+        "seconds": 0.24345439998432994,
+        "npi_retries": 0,
+        "npi_fixed": 0
       }
     },
     {
@@ -2391,7 +2386,9 @@
         "llm_dropped": 0,
         "input_tokens": 0,
         "output_tokens": 0,
-        "seconds": 0.15428069996414706
+        "seconds": 0.3058030999964103,
+        "npi_retries": 0,
+        "npi_fixed": 0
       }
     },
     {
@@ -2813,7 +2810,9 @@
         "llm_dropped": 0,
         "input_tokens": 0,
         "output_tokens": 0,
-        "seconds": 0.19946979999076575
+        "seconds": 0.3289781999774277,
+        "npi_retries": 0,
+        "npi_fixed": 0
       }
     },
     {
@@ -3235,7 +3234,9 @@
         "llm_dropped": 0,
         "input_tokens": 0,
         "output_tokens": 0,
-        "seconds": 0.1761141000315547
+        "seconds": 0.3003239999525249,
+        "npi_retries": 0,
+        "npi_fixed": 0
       }
     },
     {
@@ -3576,7 +3577,9 @@
         "llm_dropped": 0,
         "input_tokens": 0,
         "output_tokens": 0,
-        "seconds": 0.11984529998153448
+        "seconds": 0.13085429999046028,
+        "npi_retries": 0,
+        "npi_fixed": 0
       }
     },
     {
@@ -3881,7 +3884,9 @@
         "llm_dropped": 0,
         "input_tokens": 0,
         "output_tokens": 0,
-        "seconds": 0.09206500003347173
+        "seconds": 0.16030879999743775,
+        "npi_retries": 1,
+        "npi_fixed": 0
       }
     },
     {
@@ -4303,7 +4308,9 @@
         "llm_dropped": 0,
         "input_tokens": 0,
         "output_tokens": 0,
-        "seconds": 0.1847379999817349
+        "seconds": 0.34211749996757135,
+        "npi_retries": 0,
+        "npi_fixed": 0
       }
     },
     {
@@ -4729,7 +4736,9 @@
         "llm_dropped": 0,
         "input_tokens": 0,
         "output_tokens": 0,
-        "seconds": 0.2701997999683954
+        "seconds": 0.2681511999689974,
+        "npi_retries": 0,
+        "npi_fixed": 0
       }
     },
     {
@@ -5036,7 +5045,9 @@
         "llm_dropped": 0,
         "input_tokens": 0,
         "output_tokens": 0,
-        "seconds": 0.19449369999347255
+        "seconds": 0.29602989996783435,
+        "npi_retries": 0,
+        "npi_fixed": 0
       }
     },
     {
@@ -5387,7 +5398,9 @@
         "llm_dropped": 0,
         "input_tokens": 0,
         "output_tokens": 0,
-        "seconds": 0.13577979995170608
+        "seconds": 0.21837600000435486,
+        "npi_retries": 0,
+        "npi_fixed": 0
       }
     },
     {
@@ -5809,7 +5822,9 @@
         "llm_dropped": 0,
         "input_tokens": 0,
         "output_tokens": 0,
-        "seconds": 0.23305989999789745
+        "seconds": 0.33673099998850375,
+        "npi_retries": 0,
+        "npi_fixed": 0
       }
     },
     {
@@ -6231,7 +6246,9 @@
         "llm_dropped": 0,
         "input_tokens": 0,
         "output_tokens": 0,
-        "seconds": 0.20809999998891726
+        "seconds": 0.2696735999779776,
+        "npi_retries": 1,
+        "npi_fixed": 0
       }
     }
   ]

@@ -26,7 +26,8 @@ rules_intake = partial(intake_documents, use_llm=False)
 
 # Dev cases whose route differs from gold with rules-only intake, because a fax made a
 # fact unreadable (reports/intake_dev_rules.json). Each falls back to request_documents.
-KNOWN_SCAN_MISSES = {"case_002", "case_019", "case_036", "case_037"}
+# case_002 left this list when the NPI retry (intake/tool.py) recovered its NPI.
+KNOWN_SCAN_MISSES = {"case_019", "case_036", "case_037"}
 
 STEPS_TO_APPROVAL = [
     NextStep.INTAKE_DOCUMENTS,
