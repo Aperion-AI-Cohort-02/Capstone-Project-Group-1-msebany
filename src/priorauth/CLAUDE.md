@@ -63,7 +63,11 @@
   deps.Runtime = one graph + checkpointer + storage + db per process, built on first use.
   Runs stream SSE inside the request (routes/runs.py -> service/cases.run_events); one run
   per case via Database.claim_run (cases.status "running", 10 min lease) -> 409; approval
-  takes the same lock. Routes call tracing.flush_traces() in finally. POST /chat works
+  takes the same lock. Routes call tracing.flush_traces() in finally. LangSmith feedback on
+  the case's latest run (db.latest_run_id): approval sends "reviewer_decision" (1 approved,
+  0 otherwise, note = comment) after the decision is saved; POST /feedback sends
+  "user_feedback" (thumbs) and, if given, "correction". Always via
+  routes/_feedback.send_feedback_safely: a failure is logged, never breaks the request. POST /chat works
   only at the approval gate (else 409), takes the same lock, answers with
   agents/reviewer.answer_reviewer (every sentence cites [F#] or [C#.#]; rules answer without
   a key) and logs both messages in reviewer_chat and the chat table. /packet.pdf 501 until

@@ -114,6 +114,95 @@ def test_traces_are_flushed(api, waiting, monkeypatch):
     assert flushed == [1, 1]
 
 
+@pytest.fixture
+def sent(monkeypatch):
+    calls = []
+
+    def fake_send(run_id, key, score, comment=None, project_name=None):
+        calls.append((run_id, key, score, comment))
+        return True
+
+    monkeypatch.setattr(approval_route, "send_feedback", fake_send)
+    return calls
+
+
+@pytest.mark.parametrize(
+    "decision, score", [("approved", 1.0), ("rejected", 0.0), ("changes_requested", 0.0)]
+)
+def test_the_decision_goes_to_the_latest_run(api, waiting, sent, decision, score):
+    run_id = api.db.latest_run_id(waiting)
+    assert api.decide(waiting, decision, note="  the note ").status_code == 200
+    assert sent == [(run_id, "reviewer_decision", score, "the note")]
+
+
+def test_no_note_is_no_comment(api, waiting, sent):
+    assert api.decide(waiting, "approved").status_code == 200
+    assert sent[0][3] is None
+
+
+def test_no_feedback_when_the_decision_fails(api, sent):
+    case_id = api.new_case()  # never run: 409
+    assert_error(api.decide(case_id, "approved"), 409, "not_waiting_for_approval")
+    assert sent == []
+
+
+def test_a_sender_that_raises_never_breaks_the_approval(api, waiting, monkeypatch):
+    def broken(*a, **kw):
+        raise RuntimeError("LangSmith is down")
+
+    monkeypatch.setattr(approval_route, "send_feedback", broken)
+    r = api.decide(waiting, "approved")
+    assert r.status_code == 200 and r.json()["packet_saved"] is True
+    assert packet_files(api, waiting) == SAVED
+
+
+class _Project:
+    id = "project-1"
+    url = "https://smith.example/o/t/projects/p/project-1"
+
+
+def _langsmith_on(monkeypatch, client):
+    """Tracing on, with a fake LangSmith client: nothing leaves the process."""
+    from priorauth import tracing
+
+    monkeypatch.setattr(tracing, "tracing_on", lambda: True)
+    monkeypatch.setattr(tracing, "masking_client", lambda: client)
+    monkeypatch.setattr(tracing, "_project", lambda name: _Project())
+    monkeypatch.setattr(approval_route, "flush_traces", lambda: None)  # not a real client
+
+
+def test_the_langsmith_client_gets_reviewer_decision(api, waiting, monkeypatch):
+    sent = []
+
+    class Client:
+        def create_feedback(self, **kw):
+            sent.append(kw)
+
+    run_id = api.db.latest_run_id(waiting)
+    _langsmith_on(monkeypatch, Client())
+    assert api.decide(waiting, "approved", note="complete").status_code == 200
+    assert sent == [
+        {
+            "run_id": run_id,
+            "trace_id": run_id,
+            "key": "reviewer_decision",
+            "score": 1.0,
+            "comment": "complete",
+            "session_id": _Project.id,
+        }
+    ]
+
+
+def test_a_failing_langsmith_client_never_breaks_the_approval(api, waiting, monkeypatch):
+    class Client:
+        def create_feedback(self, **kw):
+            raise ConnectionError("LangSmith is down")
+
+    _langsmith_on(monkeypatch, Client())
+    r = api.decide(waiting, "approved")
+    assert r.status_code == 200 and r.json()["packet_saved"] is True
+
+
 def test_approvals_are_rate_limited(api, waiting):
     for _ in range(30):  # limits.APPROVAL = 30/minute
         api.decide(waiting, "rejected")
