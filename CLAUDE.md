@@ -12,7 +12,7 @@ decides medical necessity, never submits anything to a payer. All data is synthe
 - src/priorauth/config.py  Settings (pydantic-settings): env, DATABASE_URL, cache_dir, models, ...
 - src/priorauth/storage/  documents + approved packets (local folders or Vercel Blob,
   PRIORAUTH_STORAGE=auto|local|blob) and run metadata in SQL (db.py, DATABASE_URL)
-- frontend/  planned Next.js + TypeScript + Tailwind + shadcn/ui app — see frontend/CLAUDE.md
+- frontend/  Next.js 16 + TypeScript + Tailwind v4 + shadcn/ui app (Auth.js demo login, app shell) — see frontend/CLAUDE.md
 - data/cases/  40 synthetic cases (15 dev / 25 test). NEVER read gold.json in product code.
 - data/policy/  CRHP-RAD-014 clauses C1.1–C7.3
 - reports/  evaluation outputs (JSON)
@@ -37,7 +37,9 @@ decides medical necessity, never submits anything to a payer. All data is synthe
   `uv run python -m priorauth.policy.build_index`
 - Run API: `uv run uvicorn priorauth.api.main:app --reload --port 8080` (needs BACKEND_API_KEY and
   DATABASE_URL; docs at /docs, send X-API-Key)
-- Frontend (once scaffolded): `cd frontend && npm run dev` | `npm run lint` | `npm run typecheck` | `npm test` | `npm run gen:api`
+- Frontend: `cd frontend && npm run dev` | `npm run lint` | `npm run typecheck` | `npm test` | `npm run build`
+- API types for the frontend (after backend response-model changes): `cd frontend && npm run gen:openapi && npm run gen:api`
+  (CI: `npm run gen:api:check`)
 
 ## Safety invariants (never change without a team decision)
 1. save_packet is reachable ONLY from await_approval after an "approved" decision.
@@ -48,7 +50,7 @@ decides medical necessity, never submits anything to a payer. All data is synthe
 ## Rules
 - Never read, print or edit .env files. Never put secrets in code, logs, traces or NEXT_PUBLIC_ vars.
 - Shared contracts: do not change src/priorauth/schemas.py, api/models.py or generated
-  frontend/lib/api/schema.d.ts (the last once it exists) unless the task says so.
+  frontend/lib/api/schema.d.ts (generated: regenerate, never hand-edit) unless the task says so.
 - Tests must stay offline (PRIORAUTH_OFFLINE=1, LANGSMITH_TRACING=false). Never delete or weaken a test.
 - Never run evaluation on the test split (`--i-mean-test`) unless the task explicitly says so.
 - Prefer small, focused changes. Plan first for anything touching more than 2 files.
