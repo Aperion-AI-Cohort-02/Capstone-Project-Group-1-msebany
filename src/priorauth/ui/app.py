@@ -8,7 +8,7 @@ packet.
 
 This screen calls priorauth.service only (never LangGraph), so it can be replaced by a web
 front end over an HTTP API on the same service. Each case's run persists in the service's
-checkpoint file, so a paused run reopens after a restart.
+checkpoints (Postgres or a SQLite file), so a paused run reopens after a restart.
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ STATUS_TEXT = {
 
 @st.cache_resource
 def get_service() -> service.ReviewService:
-    # One service (graph + SQLite checkpointer) shared by all sessions of this process.
+    # One service (graph + checkpointer, set up once) shared by all sessions of this process.
     return service.ReviewService()
 
 

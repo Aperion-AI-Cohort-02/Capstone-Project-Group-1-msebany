@@ -1,15 +1,16 @@
 """The review service: the only thing a user interface calls.
 
 The Streamlit screen (ui/app.py) uses it today; a FastAPI wrapper for another frontend
-would call the same methods. It holds one compiled graph whose checkpoints are in a SQLite
-file, so a run paused for approval survives a restart of the screen.
+would call the same methods. It holds one compiled graph whose checkpoints are in Postgres
+(DATABASE_URL) or a SQLite file (agents.graph.make_checkpointer), so a run paused for
+approval survives a restart of the screen.
 
 One run per case: preparing a case again replaces its previous run (the LangGraph thread
 id is the case id). Only an approved decision writes anything, through the Storage given
 (default: LocalStorage under output_dir).
 
 The graph orchestration itself (start, resume, ask, status) is in service/runs.py, shared
-with the CLI and the API. Checkpoints default to Settings.cache_dir.
+with the CLI and the API. A given checkpoint_path always means that SQLite file.
 """
 
 from __future__ import annotations
@@ -24,9 +25,9 @@ from priorauth.agents.graph import (
     DEFAULT_OUTPUT_DIR,
     IntakeFn,
     build_graph,
+    make_checkpointer,
     make_sqlite_checkpointer,
 )
-from priorauth.config import get_settings
 from priorauth.gemini import available
 from priorauth.schemas import ApprovalDecision, CaseState, ReviewerMessage
 from priorauth.service.runs import (
@@ -41,7 +42,6 @@ from priorauth.storage import LocalStorage, Storage
 from priorauth.storage.base import packet_prefix
 
 DEFAULT_CASES_DIR = Path("data/cases")
-CHECKPOINTS_FILE = "review_checkpoints.sqlite"  # under Settings.cache_dir
 
 
 @dataclass(frozen=True)
@@ -93,8 +93,11 @@ class ReviewService:
         self.gemini_enabled = (
             (client is not None or available()) if use_gemini == "auto" else bool(use_gemini)
         )
-        self.checkpointer = make_sqlite_checkpointer(
-            checkpoint_path or get_settings().cache_dir / CHECKPOINTS_FILE
+        # Built once per service (setup() runs here): Postgres or SQLite by Settings.
+        self.checkpointer = (
+            make_sqlite_checkpointer(checkpoint_path)
+            if checkpoint_path is not None
+            else make_checkpointer()
         )
         self.graph = build_graph(
             intake_fn=intake_fn,

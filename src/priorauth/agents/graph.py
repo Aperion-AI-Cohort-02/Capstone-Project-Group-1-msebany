@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 from langchain_core.runnables import RunnableConfig
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.graph import END, START, StateGraph
@@ -45,6 +46,7 @@ from priorauth.agents.coordinator import gemini_next_step, rule_next_step
 from priorauth.agents.gemini_packet import gemini_draft
 from priorauth.agents.packet import draft_packet
 from priorauth.agents.qa import qa_check
+from priorauth.config import Settings
 from priorauth.gemini import Usage, available, warn_no_key
 from priorauth.intake.tool import intake_with_stats
 from priorauth.policy.search import clauses_for_case
@@ -78,8 +80,42 @@ def _serde() -> JsonPlusSerializer:
     return JsonPlusSerializer(allowed_msgpack_modules=_SCHEMA_TYPES)
 
 
-def make_checkpointer() -> InMemorySaver:
-    return InMemorySaver(serde=_serde())
+CheckpointerKind = Literal["auto", "postgres", "sqlite", "memory"]
+CHECKPOINTS_FILE = "review_checkpoints.sqlite"  # the SQLite default, under Settings.cache_dir
+
+
+def make_checkpointer(
+    kind: CheckpointerKind | None = None,
+    *,
+    sqlite_path: Path | None = None,
+    database_url: str | None = None,
+    settings: Settings | None = None,
+) -> BaseCheckpointSaver:
+    """The checkpointer for a graph, chosen by kind (default Settings.checkpointer):
+
+    auto     -> Postgres when DATABASE_URL is set, else SQLite under Settings.cache_dir
+    postgres -> PostgresSaver on database_url or DATABASE_URL
+    sqlite   -> SqliteSaver on sqlite_path or cache_dir/review_checkpoints.sqlite
+    memory   -> InMemorySaver (lost on exit; unit tests set PRIORAUTH_CHECKPOINTER=memory)
+
+    Postgres and SQLite let a run paused for approval survive a restart. All three use the
+    same allow-list serializer. Persistent savers run .setup() here (it only adds missing
+    tables), so call this once at startup and keep the saver. A fresh Settings() by
+    default, like gemini.py, so a test's environment is always seen."""
+    s = settings or Settings()
+    kind = kind or s.checkpointer
+    url = database_url or (s.database_url.get_secret_value() if s.database_url else None)
+    if kind == "auto":
+        kind = "postgres" if url else "sqlite"
+    if kind == "memory":
+        return InMemorySaver(serde=_serde())
+    if kind == "sqlite":
+        return make_sqlite_checkpointer(sqlite_path or s.cache_dir / CHECKPOINTS_FILE)
+    if kind == "postgres":
+        if not url:
+            raise ValueError("the postgres checkpointer needs DATABASE_URL")
+        return make_postgres_checkpointer(url)
+    raise ValueError(f"unknown checkpointer {kind!r}")
 
 
 def make_sqlite_checkpointer(path: Path):
@@ -91,7 +127,50 @@ def make_sqlite_checkpointer(path: Path):
 
     path.parent.mkdir(parents=True, exist_ok=True)
     # check_same_thread=False: Streamlit calls from several threads; SqliteSaver locks.
-    return SqliteSaver(sqlite3.connect(str(path), check_same_thread=False), serde=_serde())
+    saver = SqliteSaver(sqlite3.connect(str(path), check_same_thread=False), serde=_serde())
+    saver.setup()
+    return saver
+
+
+def libpq_url(url: str) -> str:
+    """psycopg takes postgres:// or postgresql://, not SQLAlchemy's +driver form."""
+    scheme, sep, rest = url.partition("://")
+    if sep and scheme.startswith(("postgres+", "postgresql+")):
+        return "postgresql://" + rest
+    return url
+
+
+def make_postgres_checkpointer(url: str):
+    """Checkpoints in Postgres (DATABASE_URL), for servers without a lasting disk.
+
+    The sync PostgresSaver, not AsyncPostgresSaver: the graph runs synchronously (in a
+    worker thread for service/runs.py's async events), and the async saver's sync methods
+    only work while its event loop runs in another thread. A small pool, because the
+    review screen and the API call from several threads. The connection options are the
+    ones PostgresSaver requires: autocommit (setup's tables are committed), dict_row (it
+    reads columns by name) and prepare_threshold=0 (as its own from_conn_string). The URL
+    is never logged."""
+    from langgraph.checkpoint.postgres import PostgresSaver
+    from psycopg.rows import dict_row
+    from psycopg_pool import ConnectionPool
+
+    pool = ConnectionPool(
+        libpq_url(url),
+        min_size=1,
+        max_size=4,
+        open=True,
+        kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
+    )
+    saver = PostgresSaver(pool, serde=_serde())
+    saver.setup()
+    return saver
+
+
+def close_checkpointer(checkpointer: BaseCheckpointSaver) -> None:
+    """Close a persistent saver's connection or pool (a no-op for InMemorySaver)."""
+    conn = getattr(checkpointer, "conn", None)
+    if conn is not None:
+        conn.close()
 
 
 def _add_tokens(s: CaseState, usage: Usage) -> schemas.RunGuards:
@@ -160,6 +239,10 @@ def build_graph(
     storage: where an approved packet is saved; None = LocalStorage(runs_dir=output_dir),
     chosen explicitly so a blob token in .env never redirects a test run. Entry points pass
     priorauth.storage.get_storage(). db: optional run metadata (priorauth.storage.db).
+
+    checkpointer: None = make_checkpointer() (Settings.checkpointer: Postgres with
+    DATABASE_URL, else SQLite; memory in unit tests). Pass make_checkpointer("memory") for
+    one-off runs that must never touch a shared store.
     """
     use = (client is not None or available()) if use_gemini == "auto" else bool(use_gemini)
     if not use and use_gemini == "auto":

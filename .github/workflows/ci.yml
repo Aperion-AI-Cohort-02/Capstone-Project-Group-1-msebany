@@ -8,6 +8,22 @@ jobs:
   # Job ids are the check names that branch protection on main requires: backend, frontend, docker.
   backend:
     runs-on: ubuntu-latest
+    # Only for tests/test_checkpointer.py: a paused run resumed through PostgresSaver.
+    # Throwaway credentials for a container that lives as long as this job.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: priorauth
+          POSTGRES_PASSWORD: priorauth
+          POSTGRES_DB: checkpoints
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U priorauth -d checkpoints"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v6
 
@@ -41,8 +57,12 @@ jobs:
       - name: Format check
         run: ruff format --check src tests
 
+      # A test-only variable (not DATABASE_URL), so only the Postgres checkpointer test uses it.
+      # -rs lists skipped tests, so a skipped Postgres test shows in the log.
       - name: Tests (offline, no secrets)
-        run: pytest -q
+        env:
+          PRIORAUTH_TEST_DATABASE_URL: postgresql://priorauth:priorauth@localhost:5432/checkpoints
+        run: pytest -q -rs
 
       - name: End-to-end evaluation (5 dev cases, rules intake)
         run: python -m priorauth.evaluation.e2e_eval --split dev --intake rules --limit 5 --out ci-reports

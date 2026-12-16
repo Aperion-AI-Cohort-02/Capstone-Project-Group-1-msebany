@@ -7,8 +7,9 @@ step; this module only feeds it input and reports what happened.
 
 - start / continue_run are async generators of StepEvent (run_started, one step_finished per
   node, then awaiting_approval or finished), the shape the API streams as Server-Sent Events.
-  The graph itself is synchronous and its SQLite checkpointer has no async methods, so the
-  run happens in one worker thread and its events reach the event loop through a queue.
+  The graph itself is synchronous and so are its checkpointers (SqliteSaver, the sync
+  PostgresSaver), so the run happens in one worker thread and its events reach the event
+  loop through a queue.
   A run continues to its pause even if the consumer stops reading: every step is
   checkpointed, so nothing is left half done.
 - resume_with_decision is the only way past the approval gate, and only while the run is

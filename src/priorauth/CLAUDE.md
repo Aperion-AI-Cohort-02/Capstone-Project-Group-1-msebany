@@ -32,6 +32,12 @@
   SQLAlchemy Core: Postgres in production, sqlite:// in tests. Only save_packet writes
   packet files and packet/approval rows, after an approved decision.
 - The filesystem is read-only in production except /tmp. Caches go to Settings.cache_dir.
+- Checkpoints: agents.graph.make_checkpointer() picks the saver from Settings.checkpointer
+  (PRIORAUTH_CHECKPOINTER): auto = sync PostgresSaver (psycopg pool) when DATABASE_URL is
+  set, else SqliteSaver under cache_dir; memory for unit tests (conftest) and one-off runs
+  (CLI, e2e eval). All use the allow-list serializer (_serde); persistent ones run .setup()
+  when built, so build one per process at startup. Not AsyncPostgresSaver: the graph runs
+  synchronously in a worker thread.
 - Tests: pytest, tests/fakes.py FakeGemini for LLM behaviour, tmp_path for files,
   pytest.importorskip for optional extras. New API tests go in tests/api/.
 - Errors in the API: {"error": {"code": "...", "message": "..."}}; no stack traces in responses

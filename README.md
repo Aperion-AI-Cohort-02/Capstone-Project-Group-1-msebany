@@ -47,6 +47,13 @@ FastAPI, Postgres checkpointer), without training or data-generation packages. `
 torch and transformers for the DistilBERT page classifier: a large install, only for
 whoever trains it.
 
+Runs paused for approval are kept as LangGraph checkpoints (`agents/graph.make_checkpointer`),
+so they survive a restart. `PRIORAUTH_CHECKPOINTER` picks the store: `auto` (default) uses
+Postgres when `DATABASE_URL` is set, else `<cache_dir>/review_checkpoints.sqlite`; `postgres`,
+`sqlite` and `memory` force one. Unit tests use `memory`; the CLI and the evaluation always
+run in memory. `tests/test_checkpointer.py` also resumes a run through Postgres when
+`PRIORAUTH_TEST_DATABASE_URL` is set (CI sets it to a Postgres service container).
+
 The intake tool also needs the Tesseract OCR program (not a pip package). Windows:
 `winget install UB-Mannheim.TesseractOCR` (found automatically in `C:\Program Files\Tesseract-OCR`);
 macOS: `brew install tesseract`; Debian/Ubuntu and Docker: `apt-get install tesseract-ocr`.
