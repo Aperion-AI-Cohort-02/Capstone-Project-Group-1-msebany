@@ -22,6 +22,7 @@ export type CaseList = Schemas["CaseList"]
 export type CaseSummary = Schemas["CaseSummary"]
 export type CaseDetail = Schemas["CaseDetail"]
 export type ApprovalRequest = Schemas["ApprovalRequest"]
+export type CreateCaseRequest = Schemas["CreateCaseRequest"]
 
 /** Every backend (and proxy) error is {"error": {"code", "message"}} (api/errors.py). */
 export class ApiError extends Error {

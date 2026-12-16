@@ -49,12 +49,38 @@ The browser never calls the backend. Everything goes through the Next.js server:
   the browser, and streams the response back unbuffered (Server-Sent Events for runs).
 - `app/api/uploads/route.ts`: Vercel Blob client-upload tokens for signed-in users (PDF, DOCX,
   PNG, JPEG; 10 MB; limits in `lib/uploads.ts`). The backend checks every file again.
-- `hooks/use-cases.ts`: TanStack Query hooks `useCases`, `useCase`, `useApprove`, and
-  `useStartRun` (reads the run's SSE events). `QueryProvider` wraps the signed-in pages.
+- `hooks/use-cases.ts`: TanStack Query hooks `useCases`, `useCase`, `useCreateCase`,
+  `useApprove`, and `useStartRun` (reads the run's SSE events). `QueryProvider` wraps the
+  signed-in pages.
 
 Bundle secret check, as CI runs it (throwaway values, never real ones):
 
 ```bash
 export BACKEND_API_KEY=bundle-sentinel-0123456789 BACKEND_URL=http://backend.invalid
 npm run build && npm run test:bundle
+```
+
+## New case (upload)
+
+`/cases/new` (wireframe 2, `components/features/NewCaseForm.tsx`):
+
+- Files are checked in the browser first (`lib/upload-validation.ts`, Zod: type, 10 MB, 10 files,
+  duplicates), then again by `/api/uploads` and by the backend's magic-byte check.
+- "Start preparation" uploads each file straight to Vercel Blob (`lib/blob-upload.ts`: token from
+  `/api/uploads`, then a private client `put`), three at a time with per-file progress; a failed
+  file can be retried alone. Then `POST /cases`, a toast, and `/cases/{id}?start=1`.
+- "Use a sample case" creates a case from `case_001`, `case_026` or `case_008` (no insurance
+  card); the list is in `lib/samples.ts`.
+- `/cases/{id}` is a placeholder until wireframes 3 and 4 (P-33): it starts the run once when
+  opened with `?start=1` and lists the finished steps.
+
+End-to-end tests and screenshots (`e2e/new-case.spec.ts`) mock the network in the browser and
+sign in with a throwaway reviewer (never a real account):
+
+```bash
+PW=$(node -e "console.log(require('crypto').randomBytes(12).toString('hex'))")
+export E2E_USER=e2e-reviewer E2E_PASSWORD="$PW" AUTH_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))") \
+  DEMO_USERS="e2e-reviewer:$(node -e "console.log(require('bcryptjs').hashSync(process.argv[1], 10))" "$PW")" \
+  BACKEND_URL=http://backend.invalid BACKEND_API_KEY=e2e-throwaway
+npm run build && npx playwright test e2e/new-case.spec.ts   # SCREENSHOT_DIR=... to keep the PNGs
 ```
