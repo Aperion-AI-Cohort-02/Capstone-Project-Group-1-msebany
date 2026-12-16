@@ -174,13 +174,17 @@ def _configure() -> bool:
     return True
 
 
-def preprocess(img):
-    """Grayscale, light denoise, deskew, Otsu threshold. Takes and returns a numpy array."""
+def preprocess(img, blur: bool = True):
+    """Grayscale, light denoise, deskew, Otsu threshold. Takes and returns a numpy array.
+
+    blur=False skips the median blur: it removes fax speckle, but a speck touching a thin
+    digit can merge into it (a "1" read as "4"), so intake re-reads such pages without it."""
     import cv2
     import numpy as np
 
     gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY) if img.ndim == 3 else img
-    gray = cv2.medianBlur(gray, 3)
+    if blur:
+        gray = cv2.medianBlur(gray, 3)
     dark = np.column_stack(np.where(gray < 128))
     if len(dark) > 50:
         angle = cv2.minAreaRect(dark[:, ::-1].astype(np.float32))[-1]
@@ -201,7 +205,7 @@ def preprocess(img):
     process_inputs=lambda i: {"size": getattr(i.get("img"), "size", None)},
     process_outputs=lambda lines: {"lines": len(lines)},
 )
-def ocr_image(img) -> list[str]:
+def ocr_image(img, blur: bool = True) -> list[str]:
     """OCR a PIL image into text lines, top to bottom. No Tesseract → no lines (logged)."""
     import logging
 
@@ -213,7 +217,9 @@ def ocr_image(img) -> list[str]:
         return []
     try:
         data = pytesseract.image_to_data(
-            preprocess(np.array(img)), config="--psm 4", output_type=pytesseract.Output.DICT
+            preprocess(np.array(img), blur=blur),
+            config="--psm 4",
+            output_type=pytesseract.Output.DICT,
         )
     except (pytesseract.TesseractError, OSError) as e:
         logging.getLogger(__name__).warning("Tesseract failed: %s", e)
@@ -229,26 +235,55 @@ def ocr_image(img) -> list[str]:
     return [ln for ln in lines if sum(c.isalnum() for c in ln) >= MIN_LINE_ALNUM]
 
 
-def _ocr_pdf_pages(path: Path, indexes: list[int]) -> list[list[str]]:
+def _ocr_pdf_pages(path: Path, indexes: list[int], blur: bool = True) -> list[list[str]]:
     import pypdfium2 as pdfium
 
     pdf = pdfium.PdfDocument(str(path))
     try:
         return [
-            ocr_image(pdf[i].render(scale=OCR_DPI / 72).to_pil().convert("RGB")) for i in indexes
+            ocr_image(pdf[i].render(scale=OCR_DPI / 72).to_pil().convert("RGB"), blur=blur)
+            for i in indexes
         ]
     finally:
         pdf.close()
 
 
-def _cached(path: Path, cache_dir: Path | None, run) -> list[list[str]]:
-    """OCR results keyed by the file's bytes. Empty results are not cached."""
+def ocr_page(
+    path: Path,
+    page: int,
+    *,
+    blur: bool = True,
+    cache_dir: Path | None | Literal[_Default.CACHE] = _Default.CACHE,
+) -> list[str]:
+    """OCR one page (from 1) of a PDF, or an image (page 1), with the given settings.
+
+    For re-reading a page differently from read_document (blur=False); cached apart from
+    read_document's results."""
+    from PIL import Image
+
+    path = Path(path)
+    if cache_dir is _Default.CACHE:
+        cache_dir = ocr_cache_dir()
+
+    def run() -> list[list[str]]:
+        if path.suffix.lower() == ".pdf":
+            return _ocr_pdf_pages(path, [page - 1], blur=blur)
+        with Image.open(path) as img:
+            return [ocr_image(img.convert("RGB"), blur=blur)]
+
+    variant = f"p{page}-{'blur' if blur else 'noblur'}"
+    return _cached(path, cache_dir, run, variant=variant)[0]
+
+
+def _cached(path: Path, cache_dir: Path | None, run, variant: str = "") -> list[list[str]]:
+    """OCR results keyed by the file's bytes (plus variant, for other OCR settings).
+    Empty results are not cached."""
     import hashlib
     import json
 
     if cache_dir is None:
         return run()
-    key = hashlib.sha256(path.read_bytes()).hexdigest()
+    key = hashlib.sha256(path.read_bytes()).hexdigest() + (f"-{variant}" if variant else "")
     hit = Path(cache_dir) / f"{key}.json"
     if hit.exists():
         return json.loads(hit.read_text(encoding="utf-8"))["pages"]
