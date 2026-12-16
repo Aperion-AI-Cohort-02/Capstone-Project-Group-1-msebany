@@ -13,11 +13,14 @@
 - embed: vectors for a list of texts, or None on failure.
 - Every call returns a Usage, so callers can add tokens to the run's guards and reports.
 - Tracing (LangSmith): each generate_content call is an LLM run "gemini.generate_content"
-  showing the model, our system instruction, the answer and token counts, with the prompt
-  replaced by its length: the intake prompt is a whole document, and document text never
-  goes into traces. Each embed_content call is a "gemini.embed" run with only the model and
-  counts. The masking is done per run (process_inputs), not by a LangSmith client: inside
-  the graph a run is sent with the graph tracer's client, so a client-level mask (as
+  showing the model, our system instruction and token counts, with the prompt replaced by
+  its length: the intake prompt is a whole document, and document text never goes into
+  traces. The answer is hidden the same way unless the caller passes trace_answer=True:
+  drafts, intake facts and reviewer answers are built from case data, so a new caller is
+  safe by default; only the coordinator (a step name and a reason) opts in. Each
+  embed_content call is a "gemini.embed" run with only the model and counts. The masking
+  is done per run (process_inputs, process_outputs), not by a LangSmith client: inside the
+  graph a run is sent with the graph tracer's client, so a client-level mask (as
   langsmith's wrap_gemini would need) is bypassed. With tracing off both are no-ops.
 
 Tests pass a fake client (tests/fakes.py::FakeGemini); nothing here is called without one
@@ -28,7 +31,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import lru_cache, partial
 
 from pydantic import BaseModel
 
@@ -129,9 +132,18 @@ def _usage_of(response) -> Usage:
 
 
 def generate_json[T: BaseModel](
-    prompt: str, schema: type[T], system: str, *, client=None, model: str | None = None
+    prompt: str,
+    schema: type[T],
+    system: str,
+    *,
+    client=None,
+    model: str | None = None,
+    trace_answer: bool = False,
 ) -> tuple[T | None, Usage]:
-    """Ask for a JSON answer matching schema. (answer, usage); answer is None on any failure."""
+    """Ask for a JSON answer matching schema. (answer, usage); answer is None on any failure.
+
+    trace_answer=True shows the answer text in the trace; only for answers that can never
+    hold case data (see the module docstring). The caller always gets the full answer."""
     usage = Usage(calls=1)
     try:
         from google.genai import types
@@ -143,7 +155,9 @@ def generate_json[T: BaseModel](
             temperature=0,
             max_output_tokens=MAX_OUTPUT_TOKENS,
         )
-        response = _generate_content(client or get_client(), _model(model), prompt, config)
+        response = _generate_content(
+            client or get_client(), _model(model), prompt, config, trace_answer=trace_answer
+        )
         usage = _usage_of(response)
         return schema.model_validate_json(response.text or ""), usage
     # Broad on purpose: callers must keep running on their rule path whatever goes wrong
@@ -177,11 +191,13 @@ def _generate_trace_inputs(inputs: dict) -> dict:
     }
 
 
-def _generate_trace_outputs(response) -> dict:
-    """The answer and token counts, in the format LangSmith shows for LLM runs."""
+def _generate_trace_outputs(response, *, show_answer: bool = False) -> dict:
+    """The answer (or its length) and token counts, in the format LangSmith shows for LLM
+    runs."""
     usage = _usage_of(response)
+    text = getattr(response, "text", None)
     return {
-        "content": getattr(response, "text", None),
+        "content": text if show_answer else _hidden(text),
         "role": "assistant",
         "usage_metadata": {
             "input_tokens": usage.input_tokens,
@@ -191,7 +207,7 @@ def _generate_trace_outputs(response) -> dict:
     }
 
 
-def _generate_content(client, model: str, prompt: str, config):
+def _generate_content(client, model: str, prompt: str, config, *, trace_answer: bool = False):
     """One generate_content call, traced; untraced without langsmith."""
     try:
         from langsmith import traceable
@@ -201,7 +217,7 @@ def _generate_content(client, model: str, prompt: str, config):
         run_type="llm",
         name=GENERATE_RUN_NAME,
         process_inputs=_generate_trace_inputs,
-        process_outputs=_generate_trace_outputs,
+        process_outputs=partial(_generate_trace_outputs, show_answer=trace_answer),
     )(_call_generate_content)
     metadata = {
         "ls_provider": "google",
