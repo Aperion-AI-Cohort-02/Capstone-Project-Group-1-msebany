@@ -66,6 +66,7 @@ documents = Table(
     Column("storage_key", Text, nullable=False),
     Column("content_type", String(128), nullable=True),
     Column("size", Integer, nullable=False),
+    Column("original_name", String(255), nullable=True),  # the uploader's name; display only
     Column("uploaded_at", DateTime, nullable=False, default=datetime.now),
     UniqueConstraint("case_id", "name", name="uq_documents_case_name"),
 )
@@ -162,10 +163,18 @@ class Database:
         storage_key: str,
         size: int,
         content_type: str | None = None,
+        *,
+        original_name: str | None = None,
     ) -> None:
-        """Record an uploaded document; uploading the same name again replaces the row."""
+        """Record an uploaded document; uploading the same name again replaces the row.
+        name is the stored (server-side) name; original_name the uploader's, for display."""
         safe_part(name)
-        values = {"storage_key": storage_key, "size": size, "content_type": content_type}
+        values = {
+            "storage_key": storage_key,
+            "size": size,
+            "content_type": content_type,
+            "original_name": original_name,
+        }
         with self.engine.begin() as conn:
             self._ensure_case(conn, case_id)
             where = (documents.c.case_id == case_id) & (documents.c.name == name)

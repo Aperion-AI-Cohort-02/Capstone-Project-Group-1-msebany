@@ -34,4 +34,10 @@
 - The filesystem is read-only in production except /tmp. Caches go to Settings.cache_dir.
 - Tests: pytest, tests/fakes.py FakeGemini for LLM behaviour, tmp_path for files,
   pytest.importorskip for optional extras. New API tests go in tests/api/.
-- Errors in the API: {"error": {"code": "...", "message": "..."}}; no stack traces in responses.
+- Errors in the API: {"error": {"code": "...", "message": "..."}}; no stack traces in responses
+  (api/errors.py; validation messages never echo the value sent).
+- Uploads (service/uploads.py, POST /cases): type by magic bytes only (PDF, DOCX, PNG, JPEG),
+  <= 10 MB, 1-10 files, fetched only from *.blob.vercel-storage.com, all checked before any is
+  stored, stored as random names (original name only in documents.original_name). Sample
+  cases copy data/cases/<id>/documents/* only, to a new case id; never gold.json, sources.json,
+  clean/ (tested).
