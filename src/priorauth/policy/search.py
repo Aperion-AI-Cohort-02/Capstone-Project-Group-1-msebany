@@ -4,9 +4,16 @@
   embedding request fails.
 - Hybrid score = mean of the min-max-normalised BM25 score and the min-max-normalised cosine
   similarity between the query and clause embeddings. k=3 clauses per query.
-- Clause vectors are cached in Settings.cache_dir / "policy_embeddings.json" (under /tmp in
-  containers) under "<embedding model>:<sha256 of the clause texts>", so a changed policy or
-  model re-embeds. The model name is the one gemini.embed() uses, read the same way.
+- Clause vectors are looked up under "<embedding model>:<sha256 of the clause texts>", so a
+  changed policy or model re-embeds. The model name is the one gemini.embed() uses, read the
+  same way. Lookup order:
+  1. the committed index policy/embeddings.json (built by `python -m
+     priorauth.policy.build_index`, shipped as package data, never written at runtime), so a
+     read-only filesystem (Vercel: only /tmp is writable) needs no clause embedding at all;
+  2. the runtime cache Settings.cache_dir / "policy_embeddings.json" (under /tmp in
+     containers);
+  3. a fresh embed request, cached best-effort in 2.; if that fails, BM25 only.
+  The index stores float32 vectors as base64 to stay small (~400 KB for 24 x 3072).
   Query vectors are not cached.
 
 Only fixed criterion queries and policy text are embedded; no case document text is sent.
@@ -14,11 +21,14 @@ Only fixed criterion queries and policy text are embedded; no case document text
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import logging
 import math
 import re
+import sys
+from array import array
 from pathlib import Path
 
 from priorauth.config import get_settings
@@ -33,6 +43,9 @@ K = 3
 CACHE_FILE = "policy_embeddings.json"
 # Pins the cache file when set (tests do); None = Settings.cache_dir / CACHE_FILE.
 CACHE_PATH: Path | None = None
+# The committed, read-only index (package data). Tests point it elsewhere (conftest).
+INDEX_PATH: Path = Path(__file__).with_name("embeddings.json")
+INDEX_DTYPE = "float32-le"
 
 CRITERION_QUERIES: dict[CriterionId, str] = {
     CriterionId.C1: "active coverage member eligibility plan dates",
@@ -86,6 +99,50 @@ def _cache_key(clauses: tuple[PolicyClause, ...]) -> str:
     return f"{_embed_model()}:{digest}"
 
 
+def encode_vectors(vectors: list[list[float]]) -> str:
+    """Base64 of the vectors as little-endian float32, row after row."""
+    flat = array("f", (x for v in vectors for x in v))
+    if sys.byteorder != "little":
+        flat.byteswap()
+    return base64.b64encode(flat.tobytes()).decode("ascii")
+
+
+def decode_vectors(data: str, rows: int, dim: int) -> list[list[float]]:
+    """Inverse of encode_vectors; ValueError if the size does not match rows x dim."""
+    flat = array("f")
+    flat.frombytes(base64.b64decode(data, validate=True))
+    if sys.byteorder != "little":
+        flat.byteswap()
+    if rows <= 0 or dim <= 0 or len(flat) != rows * dim:
+        raise ValueError("vector data does not match rows x dim")
+    return [flat[i * dim : (i + 1) * dim].tolist() for i in range(rows)]
+
+
+def index_entry(clauses: tuple[PolicyClause, ...], vectors: list[list[float]]) -> dict:
+    """One committed-index entry for these clauses (see build_index)."""
+    return {
+        "clause_ids": [c.clause_id for c in clauses],
+        "dim": len(vectors[0]),
+        "dtype": INDEX_DTYPE,
+        "vectors": encode_vectors(vectors),
+    }
+
+
+def _index_vectors(key: str, clauses: tuple[PolicyClause, ...]) -> list[list[float]] | None:
+    """Clause vectors from the committed index, or None if it has no valid entry for key."""
+    try:
+        entry = json.loads(INDEX_PATH.read_text(encoding="utf-8")).get(key)
+        if not isinstance(entry, dict) or entry.get("dtype") != INDEX_DTYPE:
+            return None
+        if entry.get("clause_ids") != [c.clause_id for c in clauses]:
+            return None
+        return decode_vectors(entry["vectors"], len(clauses), int(entry["dim"]))
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as e:
+        if not isinstance(e, FileNotFoundError):
+            log.warning("ignoring the policy embedding index: %s", type(e).__name__)
+        return None
+
+
 def _read_cache() -> dict:
     try:
         return json.loads(_cache_path().read_text(encoding="utf-8"))
@@ -97,6 +154,9 @@ def _clause_vectors(
     clauses: tuple[PolicyClause, ...], client, usage: Usage
 ) -> list[list[float]] | None:
     key = _cache_key(clauses)
+    vectors = _index_vectors(key, clauses)
+    if vectors is not None:
+        return vectors
     cache = _read_cache()
     vectors = cache.get(key)
     if isinstance(vectors, list) and len(vectors) == len(clauses):

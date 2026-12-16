@@ -6,7 +6,9 @@
   export_langsmith_env() copies LANGSMITH_* keys into os.environ, called by entry points.
   gemini.py, intake/llm.py (intake model) and intake/text.py (TESSERACT_CMD) build a fresh
   Settings() per lookup, so a cached copy can never bypass PRIORAUTH_OFFLINE. Caches
-  (OCR, policy embeddings, checkpoints) go under Settings.cache_dir.
+  (OCR, policy embeddings, checkpoints) go under Settings.cache_dir. Policy clause vectors
+  are read first from the committed package file policy/embeddings.json (built by
+  `python -m priorauth.policy.build_index`, never written at runtime).
 - LLM calls go through priorauth.gemini. They never raise: on failure they return None and
   the caller falls back to rules. Add Usage to run guards. Every Gemini call is traced by
   gemini.py itself (@traceable, masked per run with process_inputs/process_outputs): prompts

@@ -138,6 +138,19 @@ files and rules vs rules + Gemini. Page-type classification uses TF-IDF + logist
 (DistilBERT is a stretch goal), and the extraction baseline is regular expressions and
 keyword lists rather than spaCy.
 
+## Policy search
+
+`priorauth.policy.search` ranks the CRHP-RAD-014 clauses with BM25, plus Gemini embeddings
+when a key is set (hybrid). The clause vectors ship with the package in
+`src/priorauth/policy/embeddings.json`, keyed by embedding model and a hash of the clause
+texts, so a read-only filesystem (Vercel) never needs to embed them. Lookup order: that file,
+then the runtime cache `<cache_dir>/policy_embeddings.json`, then a fresh embed request; if
+none works, BM25 alone. After changing the policy text or `PRIORAUTH_GEMINI_EMBED_MODEL`,
+rebuild and commit the file (needs a key; only the public policy text is sent):
+`python -m priorauth.policy.build_index`. A test fails until you do. Recall@3:
+`python -c "from priorauth.policy.search import policy_recall_at_3 as r; print(r(False), r(True))"`
+(0.762 BM25, 0.810 hybrid).
+
 ## Data and licenses
 
 All data is synthetic or public. Cedar Ridge Health Plan and CRHP-RAD-014 are fictional.
