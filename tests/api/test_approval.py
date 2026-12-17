@@ -9,7 +9,7 @@ from priorauth.api.routes import approval as approval_route
 
 from .support import REVIEWER, assert_error
 
-SAVED = {"letter.txt", "packet.json", "readiness.json", "approval.json"}
+SAVED = {"letter.txt", "packet.json", "readiness.json", "approval.json", "packet.pdf"}
 
 
 @pytest.fixture

@@ -67,6 +67,7 @@ def test_approval_saves_packet(out):
         "packet.json",
         "readiness.json",
         "approval.json",
+        "packet.pdf",
     }
     assert "CPT 72148" in (saved / "letter.txt").read_text(encoding="utf-8")
 

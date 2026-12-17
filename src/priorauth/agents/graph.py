@@ -18,8 +18,9 @@ Safety by construction:
     run time (measured outside the state, per thread; time paused for approval not counted).
     The guards are checked only by the coordinator, so they never block save_packet after
     the reviewer approved.
-  * save_packet is the only node that writes: the packet files through priorauth.storage
-    (local folders or Vercel Blob) and, if a Database is given, its metadata rows.
+  * save_packet is the only node that writes: the packet files (letter, JSON and the
+    packet.pdf from agents/packet_pdf.py) through priorauth.storage (local folders or Vercel
+    Blob) and, if a Database is given, its metadata rows.
 
 The coordinator is the Gemini coordinator (agents/coordinator.py), limited to valid steps and
 falling back to the fixed rule router, which is also the baseline and the no-key path.
@@ -33,6 +34,7 @@ reviewer instead of stopping. QA checks the template like any other letter.
 from __future__ import annotations
 
 import json
+import logging
 import time
 from collections.abc import Callable
 from datetime import datetime
@@ -50,6 +52,7 @@ from priorauth import schemas
 from priorauth.agents.coordinator import gemini_next_step, rule_next_step
 from priorauth.agents.gemini_packet import gemini_draft
 from priorauth.agents.packet import draft_packet
+from priorauth.agents.packet_pdf import doc_names, render_packet_pdf
 from priorauth.agents.qa import qa_check
 from priorauth.config import Settings
 from priorauth.gemini import Usage, available, warn_no_key
@@ -72,6 +75,7 @@ if TYPE_CHECKING:  # storage.db needs sqlalchemy; only callers that pass a Datab
 
 IntakeFn = Callable[[str], tuple[list[CaseDocument], list[Fact]]]
 DEFAULT_OUTPUT_DIR = Path("runs")
+_log = logging.getLogger(__name__)
 
 # Checkpoints may only rebuild our own schema classes (an allow-list, not pickle).
 _SCHEMA_TYPES = [
@@ -228,6 +232,17 @@ def _thread(config: RunnableConfig | None) -> str:
     return str(((config or {}).get("configurable") or {}).get("thread_id", ""))
 
 
+def _packet_pdf(s: CaseState, db: Database | None) -> bytes | None:
+    """The packet PDF for save_packet, or None if it cannot be rendered (e.g. reportlab is
+    not installed): approval must not fail for it, and GET /packet.pdf renders one then."""
+    try:
+        names = doc_names(db.list_documents(s.case_id)) if db is not None else {}
+        return render_packet_pdf(s.case_id, s.packet, s.readiness, s.approval, doc_names=names)
+    except Exception as e:  # noqa: BLE001 - logged by type only, never case data
+        _log.warning("packet PDF not rendered for %s: %s", s.case_id, type(e).__name__)
+        return None
+
+
 def build_graph(
     intake_fn: IntakeFn | None = None,
     output_dir: Path = DEFAULT_OUTPUT_DIR,
@@ -349,9 +364,11 @@ def build_graph(
             "readiness.json": s.readiness.model_dump_json(indent=2),
             "approval.json": json.dumps(s.approval.model_dump(mode="json"), indent=2),
         }
-        location = store.save_packet_files(
-            s.case_id, {name: text.encode("utf-8") for name, text in files.items()}
-        )
+        data = {name: text.encode("utf-8") for name, text in files.items()}
+        pdf = _packet_pdf(s, db)
+        if pdf is not None:
+            data["packet.pdf"] = pdf
+        location = store.save_packet_files(s.case_id, data)
         if db is not None:
             db.save_packet_record(s.case_id, s.packet, s.readiness, location)
             db.add_approval(s.case_id, s.approval)

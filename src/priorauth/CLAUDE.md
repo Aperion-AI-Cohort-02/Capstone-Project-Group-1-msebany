@@ -70,12 +70,16 @@
   routes/_feedback.send_feedback_safely: a failure is logged, never breaks the request. POST /chat works
   only at the approval gate (else 409), takes the same lock, answers with
   agents/reviewer.answer_reviewer (every sentence cites [F#] or [C#.#]; rules answer without
-  a key) and logs both messages in reviewer_chat and the chat table. GET /evaluation/summary
+  a key) and logs both messages in reviewer_chat and the chat table. GET /cases/{id}/packet.pdf
+  (P-35): save_packet renders packet.pdf (agents/packet_pdf.py, reportlab: letter with claims as
+  footnotes, readiness checklist, source index, approval record, disclaimer drawn on every page,
+  all case text escaped) and stores it with the other packet files; a render failure is logged
+  and never blocks approval. The route (service/packet.py) serves the stored copy, or renders
+  one in memory for a packet without it, never writing; 404 until approved. GET /evaluation/summary
   (P-36): service/evaluation.py grades the proposal metrics (METRICS: target, met / near = within
   5 points / not_met / not_measured) from reports/*.json summary blocks and risk.json model scores,
   plus rules vs rules + Gemini intake and e2e route misses; never gold.json or per-case rows.
-  Optional LANGSMITH_COMPARE_URL (http(s) only) is passed through for the page's link. /packet.pdf 501 until
-  P-35. GET .../documents/{doc_id}/text?page=N (evidence viewer): the numbered lines intake
+  Optional LANGSMITH_COMPARE_URL (http(s) only) is passed through for the page's link. GET .../documents/{doc_id}/text?page=N (evidence viewer): the numbered lines intake
   cites (intake.tool.read_numbered), read once per document and cached in the document_text
   table (service/documents.py); DOCX has no pages (omit page). Tests: tests/api/support.py make_api (rules only, memory saver, case_001 oracle
   facts), httpx.AsyncClient driven by asyncio.run.

@@ -132,6 +132,7 @@ def test_service_saves_through_a_given_storage(make, tmp_path):
         "runs/case_001/approval.json",
         "runs/case_001/letter.txt",
         "runs/case_001/packet.json",
+        "runs/case_001/packet.pdf",
         "runs/case_001/readiness.json",
     ]
     assert not (tmp_path / "runs").exists()

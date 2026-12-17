@@ -113,6 +113,7 @@ def test_real_intake_approval_saves_and_rejection_does_not(tmp_path):
         "packet.json",
         "readiness.json",
         "approval.json",
+        "packet.pdf",
     }
 
 

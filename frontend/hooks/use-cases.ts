@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 
 import {
   api,
+  API_BASE,
   ApiError,
   toApiError,
   unwrap,
@@ -25,6 +26,7 @@ export const caseKeys = {
   // Not under detail(): refetching a case must not refetch the document text it cites.
   documentPage: (caseId: string, docId: number, page: number | null) =>
     [...caseKeys.all, "document-page", caseId, docId, page] as const,
+  packet: (caseId: string) => [...caseKeys.all, "packet", caseId] as const,
 }
 
 /** GET /cases (filter by status, search q, page). */
@@ -67,6 +69,23 @@ export function useDocumentPage(caseId: string, docId: number | undefined, page:
   })
 }
 
+/** GET /cases/{id}/packet: the approved packet (letter, claims, readiness). A case without
+ * one answers 404 packet_not_found (an ApiError, not retried). */
+export function usePacket(caseId: string) {
+  return useQuery({
+    queryKey: caseKeys.packet(caseId),
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/cases/{case_id}/packet", { params: { path: { case_id: caseId } }, signal })
+      ),
+  })
+}
+
+/** The approved packet's PDF, through the /api proxy (served as a download). */
+export function packetPdfUrl(caseId: string): string {
+  return `${API_BASE}/cases/${encodeURIComponent(caseId)}/packet.pdf`
+}
+
 /** POST /cases: a new case from uploaded Blob files or from a sample case (not both).
  * Resolves with {case_id}; the case list is refetched. */
 export function useCreateCase() {
@@ -80,7 +99,7 @@ export function useCreateCase() {
 }
 
 /** POST /cases/{id}/approval. The reviewer is added by the server proxy from the login.
- * The returned case replaces the cached one; the list is refetched. */
+ * The returned case replaces the cached one; the list and the packet are refetched. */
 export function useApprove(caseId: string) {
   const queryClient = useQueryClient()
   return useMutation({
@@ -94,6 +113,7 @@ export function useApprove(caseId: string) {
     onSuccess: (detail: CaseDetail) => {
       queryClient.setQueryData(caseKeys.detail(caseId), detail)
       void queryClient.invalidateQueries({ queryKey: caseKeys.lists() })
+      void queryClient.invalidateQueries({ queryKey: caseKeys.packet(caseId) })
     },
   })
 }

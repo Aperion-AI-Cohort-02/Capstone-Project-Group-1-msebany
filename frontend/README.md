@@ -51,7 +51,8 @@ The browser never calls the backend. Everything goes through the Next.js server:
 - `app/api/uploads/route.ts`: Vercel Blob client-upload tokens for signed-in users (PDF, DOCX,
   PNG, JPEG; 10 MB; limits in `lib/uploads.ts`). The backend checks every file again.
 - `hooks/use-cases.ts`: TanStack Query hooks `useCases`, `useCase`, `useCreateCase`,
-  `useApprove`, and `useStartRun` (reads the run's SSE events). `QueryProvider` wraps the
+  `useApprove`, `usePacket` (GET /cases/{id}/packet; `packetPdfUrl` for the PDF download), and
+  `useStartRun` (reads the run's SSE events). `QueryProvider` wraps the
   signed-in pages.
 
 Bundle secret check, as CI runs it (throwaway values, never real ones):
@@ -75,6 +76,15 @@ npm run build && npm run test:bundle
 - `/cases/{id}` is a placeholder until wireframes 3 and 4 (P-33): it starts the run once when
   opened with `?start=1` and lists the finished steps.
 
+## Packet
+
+`/cases/{id}/packet` (wireframe 5, `components/features/PacketPreview.tsx`): the approved letter
+as a page, each cited claim followed by a footnote marker that links to its citation (placement
+rule in `lib/packet-footnotes.ts`, the same as the PDF's), the disclaimer, and **Download PDF**
+(`/api/cases/{id}/packet.pdf`, which also holds the readiness checklist, source index and approval
+record). Before approval the backend answers 404 and the page says to review and approve the case
+first. The case review links here once `packet_saved` is true.
+
 ## Evaluation
 
 `/evaluation` (P-36, `components/features/EvaluationView.tsx`) shows `GET /evaluation/summary`:
@@ -90,7 +100,9 @@ sample" is clicked. `e2e/evaluation.spec.ts` checks every card against
 End-to-end tests and screenshots (`e2e/new-case.spec.ts`, `e2e/case-review.spec.ts`, which also
 runs axe in light and dark mode at 1280 and 768 px, and `e2e/evidence-viewer.spec.ts`, which clicks
 every case_001 citation and checks its line is highlighted and in view; its data,
-`e2e/fixtures/case_001.json`, comes from the real intake via `scripts/make_e2e_case001_fixture.py`) mock the network in the browser and
+`e2e/fixtures/case_001.json`, comes from the real intake via `scripts/make_e2e_case001_fixture.py`,
+and `e2e/packet.spec.ts`, whose letter in `e2e/fixtures/packet_case_001.json` comes from the real
+drafter via `scripts/make_e2e_packet_fixture.py`) mock the network in the browser and
 sign in with a throwaway reviewer (never a real account):
 
 ```bash
@@ -98,5 +110,5 @@ PW=$(node -e "console.log(require('crypto').randomBytes(12).toString('hex'))")
 export E2E_USER=e2e-reviewer E2E_PASSWORD="$PW" AUTH_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))") \
   DEMO_USERS="e2e-reviewer:$(node -e "console.log(require('bcryptjs').hashSync(process.argv[1], 10))" "$PW")" \
   BACKEND_URL=http://backend.invalid BACKEND_API_KEY=e2e-throwaway
-npm run build && npx playwright test e2e/new-case.spec.ts e2e/case-review.spec.ts e2e/evidence-viewer.spec.ts e2e/evaluation.spec.ts   # SCREENSHOT_DIR=... keeps the PNGs
+npm run build && npx playwright test e2e/new-case.spec.ts e2e/case-review.spec.ts e2e/evidence-viewer.spec.ts e2e/packet.spec.ts e2e/evaluation.spec.ts   # SCREENSHOT_DIR=... keeps the PNGs
 ```

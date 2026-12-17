@@ -19,7 +19,7 @@ from priorauth.run import is_waiting_for_approval, resume, start
 from priorauth.schemas import Approval, ApprovalDecision, CaseState
 from priorauth.storage import Storage
 
-FILES = {"letter.txt", "packet.json", "readiness.json", "approval.json"}
+FILES = {"letter.txt", "packet.json", "readiness.json", "approval.json", "packet.pdf"}
 
 
 class RecordingStorage:
@@ -104,6 +104,29 @@ def test_approval_writes_once_through_storage(store, tmp_path):
     assert files["letter.txt"].decode("utf-8") == s.packet.letter_text
     assert json.loads(files["approval.json"])["decision"] == "approved"
     assert not (tmp_path / "runs").exists()  # the given storage, not output_dir
+
+
+def test_approval_stores_a_packet_pdf(store, tmp_path):
+    pytest.importorskip("reportlab")
+    g = graph(store, tmp_path)
+    config, _ = start(g, CASE_001, AS_OF)
+    resume(g, config, ApprovalDecision.APPROVED, "reviewer-1")
+    pdf = store.calls[0][2]["packet.pdf"]
+    assert pdf.startswith(b"%PDF") and b"%%EOF" in pdf[-1024:]
+
+
+def test_pdf_failure_does_not_block_the_approved_packet(store, tmp_path, monkeypatch):
+    """GET /packet.pdf renders one later; the approval itself must still be saved."""
+    from priorauth.agents import graph as graph_mod
+
+    def boom(*a, **kw):
+        raise RuntimeError("no fonts")
+
+    monkeypatch.setattr(graph_mod, "render_packet_pdf", boom)
+    g = graph(store, tmp_path)
+    config, _ = start(g, CASE_001, AS_OF)
+    resume(g, config, ApprovalDecision.APPROVED, "reviewer-1")
+    assert set(store.calls[0][2]) == FILES - {"packet.pdf"}
 
 
 def test_default_storage_is_output_dir(tmp_path):

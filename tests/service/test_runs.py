@@ -18,7 +18,7 @@ from priorauth.schemas import ApprovalDecision
 from priorauth.service import runs
 
 CASE_ID = CASE_001.name
-SAVED_FILES = {"letter.txt", "packet.json", "readiness.json", "approval.json"}
+SAVED_FILES = {"letter.txt", "packet.json", "readiness.json", "approval.json", "packet.pdf"}
 
 
 @pytest.fixture

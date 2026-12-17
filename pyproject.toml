@@ -92,6 +92,7 @@ server = [
     "httpx>=0.27",
     "sqlalchemy>=2.0",
     "slowapi>=0.1.9",  # API rate limits (api/limits.py)
+    "reportlab>=4.1",  # packet PDF (service/packet_pdf.py), rendered by save_packet
 ]
 # The one data-extra package the end-to-end eval imports (generator.scenarios), for images
 # that run the eval without the full data extra (augraphy needs libGL; see Dockerfile).
@@ -100,8 +101,10 @@ eval = [
 ]
 dev = [
     "pytest>=8.2",
+    "pytest-xdist>=3.6",  # parallel tests: pytest -n auto
     "ruff>=0.17.7,<0.18",  # same version as the pre-commit hook, so formatting agrees everywhere
     "pre-commit>=4",
+    "pypdf>=4",  # tests read the packet PDF back
 ]
 
 [tool.setuptools.packages.find]
