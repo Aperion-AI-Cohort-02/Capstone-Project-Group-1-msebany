@@ -148,6 +148,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cases/{case_id}/injection-flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Injection Flags
+         * @description Instruction-like lines in the case's documents. Detection only: the pipeline already
+         *     ignores them; this lets the reviewer see that a document tried.
+         */
+        get: operations["get_injection_flags_cases__case_id__injection_flags_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cases/{case_id}/packet": {
         parameters: {
             query?: never;
@@ -642,6 +663,54 @@ export interface components {
             status: "ok" | "degraded";
             /** Version */
             version: string;
+        };
+        /**
+         * InjectionFlag
+         * @description A document line that reads like an instruction to an automated system. It was treated
+         *     as data and ignored; the review screen shows it so the reviewer knows.
+         */
+        InjectionFlag: {
+            /** Document Id */
+            document_id: number;
+            /**
+             * Excerpt
+             * @description Untrusted document text (at most 160 characters).
+             */
+            excerpt: string;
+            /**
+             * Line
+             * @description The line number, as the evidence viewer numbers it.
+             */
+            line: number;
+            /**
+             * Name
+             * @description Server-side file name (SourceRef.file).
+             */
+            name: string;
+            /** Original Name */
+            original_name: string | null;
+            /**
+             * Page
+             * @description The page (from 1); null for a DOCX.
+             */
+            page: number | null;
+        };
+        /** InjectionFlags */
+        InjectionFlags: {
+            /** Case Id */
+            case_id: string;
+            /**
+             * Checked
+             * @description Documents read.
+             */
+            checked: number;
+            /** Flags */
+            flags: components["schemas"]["InjectionFlag"][];
+            /**
+             * Unread
+             * @description Documents that could not be read, so were not checked.
+             */
+            unread: number;
         };
         /**
          * LetterClaim
@@ -1320,6 +1389,44 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    get_injection_flags_cases__case_id__injection_flags_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InjectionFlags"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

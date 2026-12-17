@@ -12,6 +12,7 @@ import {
   type ApprovalRequest,
   type CaseDetail,
   type CreateCaseRequest,
+  type InjectionFlags,
 } from "@/lib/api/client"
 import type { operations } from "@/lib/api/schema"
 import { readSse } from "@/lib/api/sse"
@@ -30,6 +31,7 @@ export const caseKeys = {
   documentPage: (caseId: string, docId: number, page: number | null) =>
     [...caseKeys.all, "document-page", caseId, docId, page] as const,
   packet: (caseId: string) => [...caseKeys.all, "packet", caseId] as const,
+  injection: (caseId: string) => [...caseKeys.all, "injection", caseId] as const,
 }
 
 /** GET /cases (filter by status, search q, page). */
@@ -126,25 +128,81 @@ export function useCreateCase() {
   })
 }
 
-/** POST /cases/{id}/approval. The reviewer is added by the server proxy from the login.
- * The returned case replaces the cached one; the list and the packet are refetched. */
-export function useApprove(caseId: string) {
+/** GET /cases/{id}/injection-flags: document lines that read like instructions to an
+ * automated system (they were ignored; the review screen warns the reviewer). Stored
+ * documents never change, so it is not refetched while cached. */
+export function useInjectionFlags(caseId: string) {
+  return useQuery<InjectionFlags, ApiError>({
+    queryKey: caseKeys.injection(caseId),
+    staleTime: Infinity,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/cases/{case_id}/injection-flags", {
+          params: { path: { case_id: caseId } },
+          signal,
+        })
+      ),
+  })
+}
+
+/** The database status a decision leads to (service/cases.py run_status_name). */
+const DECIDED_STATUS: Record<ApprovalRequest["decision"], string> = {
+  approved: "saved",
+  rejected: "rejected",
+  changes_requested: "changes_requested",
+}
+
+/** The case as it will look once the decision is saved: shown at once (optimistic UI). */
+export function decidedCase(detail: CaseDetail, body: ApprovalRequest): CaseDetail {
+  return {
+    ...detail,
+    status: DECIDED_STATUS[body.decision],
+    waiting_for_approval: false,
+    approval: {
+      ...detail.approval,
+      decision: body.decision,
+      note: body.note ?? null,
+      decided_at: new Date().toISOString(),
+    },
+  }
+}
+
+/**
+ * POST /cases/{id}/approval (approved, rejected or changes_requested, with an optional note).
+ * The reviewer is added by the server proxy from the login. Optimistic: the cached case shows
+ * the decision at once and is put back if the request fails; on success the returned case
+ * replaces it and the list and the packet are refetched.
+ */
+export function useDecision(caseId: string) {
   const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: async (body: ApprovalRequest) =>
+  const key = caseKeys.detail(caseId)
+  return useMutation<CaseDetail, ApiError, ApprovalRequest, { previous?: CaseDetail }>({
+    mutationFn: async (body) =>
       unwrap(
         await api.POST("/cases/{case_id}/approval", {
           params: { path: { case_id: caseId } },
           body,
         })
       ),
-    onSuccess: (detail: CaseDetail) => {
-      queryClient.setQueryData(caseKeys.detail(caseId), detail)
+    onMutate: async (body) => {
+      await queryClient.cancelQueries({ queryKey: key })
+      const previous = queryClient.getQueryData<CaseDetail>(key)
+      if (previous) queryClient.setQueryData(key, decidedCase(previous, body))
+      return { previous }
+    },
+    onError: (_error, _body, context) => {
+      if (context?.previous) queryClient.setQueryData(key, context.previous)
+    },
+    onSuccess: (detail) => {
+      queryClient.setQueryData(key, detail)
       void queryClient.invalidateQueries({ queryKey: caseKeys.lists() })
       void queryClient.invalidateQueries({ queryKey: caseKeys.packet(caseId) })
     },
   })
 }
+
+/** The approval call under its first name (same hook). */
+export const useApprove = useDecision
 
 // ---------------------------------------------------------------------------
 // Runs (Server-Sent Events from POST /cases/{id}/runs; see api/routes/runs.py)

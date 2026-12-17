@@ -122,6 +122,25 @@ class DocumentPage(BaseModel):
     lines: list[NumberedLine]
 
 
+class InjectionFlag(BaseModel):
+    """A document line that reads like an instruction to an automated system. It was treated
+    as data and ignored; the review screen shows it so the reviewer knows."""
+
+    document_id: int
+    name: str = Field(description="Server-side file name (SourceRef.file).")
+    original_name: str | None
+    page: int | None = Field(description="The page (from 1); null for a DOCX.")
+    line: int = Field(description="The line number, as the evidence viewer numbers it.")
+    excerpt: str = Field(description="Untrusted document text (at most 160 characters).")
+
+
+class InjectionFlags(BaseModel):
+    case_id: str
+    checked: int = Field(description="Documents read.")
+    unread: int = Field(description="Documents that could not be read, so were not checked.")
+    flags: list[InjectionFlag]
+
+
 class StepInfo(BaseModel):
     seq: int
     step: str

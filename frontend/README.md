@@ -51,7 +51,8 @@ The browser never calls the backend. Everything goes through the Next.js server:
 - `app/api/uploads/route.ts`: Vercel Blob client-upload tokens for signed-in users (PDF, DOCX,
   PNG, JPEG; 10 MB; limits in `lib/uploads.ts`). The backend checks every file again.
 - `hooks/use-cases.ts`: TanStack Query hooks `useCases`, `useCase`, `useCreateCase`,
-  `useApprove`, `usePacket` (GET /cases/{id}/packet; `packetPdfUrl` for the PDF download), and
+  `useDecision` (alias `useApprove`; optimistic, rolled back on error), `useInjectionFlags`,
+  `usePacket` (GET /cases/{id}/packet; `packetPdfUrl` for the PDF download), and
   `useStartRun` (reads the run's SSE events). `QueryProvider` wraps the
   signed-in pages.
 
@@ -134,7 +135,8 @@ sample" is clicked. `e2e/evaluation.spec.ts` checks every card against
 
 End-to-end tests and screenshots (`e2e/dashboard.spec.ts` and `e2e/processing.spec.ts`, which
 cover the list, the empty and loading states, mid-run progress and both kinds of reconnect;
-`e2e/new-case.spec.ts`, `e2e/case-review.spec.ts`, which also
+`e2e/new-case.spec.ts`, `e2e/approval.spec.ts` (decision dialogs, rollback, injection warning,
+axe with a dialog open), `e2e/case-review.spec.ts`, which also
 runs axe in light and dark mode at 1280 and 768 px, and `e2e/evidence-viewer.spec.ts`, which clicks
 every case_001 citation and checks its line is highlighted and in view; its data,
 `e2e/fixtures/case_001.json`, comes from the real intake via `scripts/make_e2e_case001_fixture.py`,
@@ -147,5 +149,24 @@ PW=$(node -e "console.log(require('crypto').randomBytes(12).toString('hex'))")
 export E2E_USER=e2e-reviewer E2E_PASSWORD="$PW" AUTH_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))") \
   DEMO_USERS="e2e-reviewer:$(node -e "console.log(require('bcryptjs').hashSync(process.argv[1], 10))" "$PW")" \
   BACKEND_URL=http://backend.invalid BACKEND_API_KEY=e2e-throwaway
-npm run build && npx playwright test e2e/dashboard.spec.ts e2e/processing.spec.ts e2e/new-case.spec.ts e2e/case-review.spec.ts e2e/evidence-viewer.spec.ts e2e/packet.spec.ts e2e/evaluation.spec.ts   # SCREENSHOT_DIR=... keeps the PNGs
+npm run build && npx playwright test e2e/dashboard.spec.ts e2e/processing.spec.ts e2e/new-case.spec.ts e2e/case-review.spec.ts e2e/evidence-viewer.spec.ts e2e/packet.spec.ts e2e/evaluation.spec.ts e2e/approval.spec.ts   # SCREENSHOT_DIR=... keeps the PNGs
+```
+
+### Full-stack E2E (approval flow, nothing mocked)
+
+`e2e/approval-flow.spec.ts` drives a real backend: sample case_001 → run → Approve → the packet
+PDF downloads; sample case_026 → injection warning → Reject → `GET /api/cases/{id}/packet.pdf`
+is 404. It is skipped unless `E2E_FULL_STACK=1`. Run the API offline from a throwaway folder
+(storage paths are relative to the working directory, so give it its own
+`data/cases/case_001/documents` and `data/cases/case_026/documents` copies) with throwaway
+values only:
+
+```bash
+# in the throwaway folder (no .env there):
+PYTHONPATH=<repo>/src PRIORAUTH_OFFLINE=1 LANGSMITH_TRACING=false PRIORAUTH_STORAGE=local \
+  PRIORAUTH_CHECKPOINTER=sqlite PRIORAUTH_CACHE_DIR=$PWD/cache DATABASE_URL=sqlite:///$PWD/e2e.db \
+  BACKEND_API_KEY=e2e-throwaway python -m uvicorn priorauth.api.main:app --port 8080
+# in frontend/, with the login variables above and BACKEND_URL=http://127.0.0.1:8080:
+npm run build && npm run start   # then, in another shell with the same variables:
+E2E_FULL_STACK=1 npx playwright test e2e/approval-flow.spec.ts
 ```

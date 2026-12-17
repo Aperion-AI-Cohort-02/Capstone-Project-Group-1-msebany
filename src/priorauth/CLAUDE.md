@@ -87,7 +87,11 @@
   missing_documents (route request_documents), high_risk and approved over every case.
   GET .../documents/{doc_id}/text?page=N (evidence viewer): the numbered lines intake
   cites (intake.tool.read_numbered), read once per document and cached in the document_text
-  table (service/documents.py); DOCX has no pages (omit page). Tests: tests/api/support.py make_api (rules only, memory saver, case_001 oracle
+  table (service/documents.py); DOCX has no pages (omit page). GET /cases/{id}/injection-flags
+  (P-38): lines of every stored document that read like instructions to an automated system
+  (safety/injection.py: deterministic patterns, never an LLM; service/injection.py reads the same
+  cached lines via documents.document_pages; an unreadable file counts as `unread`, never fails
+  the request). Detection only, for the review screen's warning: the defenses stay as they are. Tests: tests/api/support.py make_api (rules only, memory saver, case_001 oracle
   facts), httpx.AsyncClient driven by asyncio.run.
 - Uploads (service/uploads.py, POST /cases): type by magic bytes only (PDF, DOCX, PNG, JPEG),
   <= 10 MB, 1-10 files, fetched only from *.blob.vercel-storage.com, all checked before any is
