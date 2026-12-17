@@ -90,6 +90,24 @@
   (limits.client_ip_key); bcrypt rehashed to Argon2id on success. Audit
   auth.login_failed {reason} names the target only when the account exists, never a typed
   unknown username; nothing logs passwords or usernames. Tests patch internal_auth._now.
+- Audit log (ACC-07; guide ch. 9). What is recorded, always through accounts/audit.record
+  (allow-listed detail keys per action):
+  - access.denied {permission, method, path}: every 403 (api/deps.require).
+  - auth.login_succeeded, auth.login_failed {reason}, auth.locked {minutes}: sign-in (ACC-05).
+  - user.imported / user.invited / user.created {role}, auth.password_reset_requested,
+    user.unlocked: the accounts CLI (actor "system:cli", ACC-03).
+  - Case events (api/routes/_audit.record_case_event; actor = the caller, target = the case):
+    case.created {source: sample|upload, documents: count for uploads} (POST /cases),
+    case.run_started (POST runs, after the run lock is taken), case.decided {decision}
+    (approval), case.chat_asked (POST chat), case.packet_downloaded (GET packet.pdf). Written
+    only after the call succeeded; a write failure is logged by exception type and never
+    changes the response.
+  Never recorded: passwords, tokens or hashes, the API key, cookies, approval notes, chat
+  questions or answers, document text, patient names (tests/api/test_audit.py scans every
+  column for markers). GET /admin/audit (audit:read, admins only): from (inclusive) / to
+  (exclusive; a time without a zone is UTC), actor (id or username), action, target (id or
+  label), offset, limit (default 50, max 200); newest first; AuditEventList. No route
+  changes or deletes a row.
 - The filesystem is read-only in production except /tmp. Caches go to Settings.cache_dir.
 - Checkpoints: agents.graph.make_checkpointer() picks the saver from Settings.checkpointer
   (PRIORAUTH_CHECKPOINTER): auto = sync PostgresSaver (psycopg pool) when DATABASE_URL is

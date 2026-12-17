@@ -105,6 +105,7 @@ def test_docs_and_openapi_list_every_endpoint(api):
         ("get", "/cases/{case_id}/packet.pdf"),
         ("post", "/cases/{case_id}/feedback"),
         ("get", "/evaluation/summary"),
+        ("get", "/admin/audit"),
         ("post", "/internal/auth/login"),
         ("post", "/internal/auth/session"),
     }

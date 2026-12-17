@@ -257,6 +257,33 @@ class PacketResponse(BaseModel):
     saved_at: datetime
 
 
+class AuditEvent(BaseModel):
+    """One audit row (Reviewer Accounts Guide ch. 9). details holds only the small,
+    allow-listed facts of its action (accounts/audit.DETAIL_KEYS)."""
+
+    id: int
+    at: datetime
+    actor_id: str | None
+    actor_username: str | None
+    action: str
+    target_type: Literal["user", "case", "system"] | None
+    target_id: str | None
+    target_label: str | None
+    outcome: Literal["success", "failure", "denied"]
+    ip: str | None
+    user_agent: str | None
+    details: dict[str, Any]
+
+
+class AuditEventList(BaseModel):
+    """One page of the audit log, newest first; total counts every matching row."""
+
+    items: list[AuditEvent]
+    total: int
+    offset: int
+    limit: int
+
+
 def document_infos(rows: list[dict], documents: list[CaseDocument]) -> list[DocumentInfo]:
     """DB rows joined with intake's view of each file (type, pages), never its text."""
     by_file = {d.file: d for d in documents}

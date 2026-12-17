@@ -51,6 +51,7 @@ ROUTE_PERMISSIONS = {
     ("GET", "/cases/{case_id}/packet"): "packet:read",
     ("GET", "/cases/{case_id}/packet.pdf"): "packet:read",
     ("GET", "/evaluation/summary"): "evaluation:read",
+    ("GET", "/admin/audit"): "audit:read",
 }
 PUBLIC = {("GET", "/health")}  # plus /internal/auth/* (sign-in, ACC-05): no require()
 
