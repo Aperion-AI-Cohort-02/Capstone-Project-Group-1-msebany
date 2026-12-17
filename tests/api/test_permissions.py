@@ -52,12 +52,25 @@ ROUTE_PERMISSIONS = {
     ("GET", "/cases/{case_id}/packet.pdf"): "packet:read",
     ("GET", "/evaluation/summary"): "evaluation:read",
     ("GET", "/admin/audit"): "audit:read",
+    ("GET", "/admin/users"): "users:read",
+    ("GET", "/admin/users/{user_id}"): "users:read",
+    ("POST", "/admin/users"): "users:manage",
+    ("POST", "/admin/users/{user_id}/invite"): "users:manage",
+    ("POST", "/admin/users/{user_id}/role"): "users:manage",
+    ("POST", "/admin/users/{user_id}/disable"): "users:manage",
+    ("POST", "/admin/users/{user_id}/enable"): "users:manage",
+    ("POST", "/admin/users/{user_id}/unlock"): "users:manage",
+    ("POST", "/admin/users/{user_id}/password-reset"): "users:manage",
+    ("POST", "/admin/users/{user_id}/sign-out"): "users:manage",
+    ("POST", "/admin/users/{user_id}/delete"): "users:manage",
 }
 PUBLIC = {("GET", "/health")}  # plus /internal/auth/* (sign-in, ACC-05): no require()
 
 
 def _concrete(path: str) -> str:
-    return path.replace("{case_id}", "case_x").replace("{doc_id}", "1")
+    return (
+        path.replace("{case_id}", "case_x").replace("{doc_id}", "1").replace("{user_id}", "usr_x")
+    )
 
 
 def _route_permissions(dependant) -> list[str]:
