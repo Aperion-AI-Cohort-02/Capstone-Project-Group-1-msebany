@@ -104,6 +104,11 @@ uv run python -m priorauth.accounts reset-link --username <name>   # reset link,
 uv run python -m priorauth.accounts unlock --username <name>       # clear the sign-in lock
 ```
 
+Sign-in goes through `POST /internal/auth/login` (server to server: the Next.js server calls
+it with `X-API-Key`; the browser proxy never forwards `/internal/*`). After `LOCKOUT_THRESHOLD`
+(default 10) wrong passwords in a row an account is locked for `LOCKOUT_MINUTES` (default 15);
+`unlock` above clears it sooner.
+
 Against a hosted database, put its `DATABASE_URL` in a temporary shell variable for the one
 command, never in a file in the repo.
 

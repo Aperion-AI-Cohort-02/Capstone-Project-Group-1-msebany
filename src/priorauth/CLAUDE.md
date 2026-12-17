@@ -79,6 +79,17 @@
   passwords, tokens, notes, chat or document text); an audit failure is logged by type and
   never changes the response. Identity headers are read from the request, not declared, so
   the OpenAPI document does not change.
+- Sign-in endpoints (ACC-05, api/routes/internal_auth.py): POST /internal/auth/login and
+  /internal/auth/session, X-API-Key only (no current_user, no require(); the inventory test
+  exempts /internal/*), called by the Next.js server, never forwarded by the browser proxy
+  ("internal" is a refused first segment in frontend/lib/server/backend.ts). Login: ONE
+  byte-identical 401 invalid_credentials for unknown, wrong password, invited, disabled,
+  deleted and locked; exactly one password verify per attempt (dummy hash when none), in
+  asyncio.to_thread; LOCKOUT_THRESHOLD (10) wrong in a row lock for LOCKOUT_MINUTES (15),
+  a fresh count after a lock runs out; rate limit 10/minute keyed by X-Client-IP
+  (limits.client_ip_key); bcrypt rehashed to Argon2id on success. Audit
+  auth.login_failed {reason} names the target only when the account exists, never a typed
+  unknown username; nothing logs passwords or usernames. Tests patch internal_auth._now.
 - The filesystem is read-only in production except /tmp. Caches go to Settings.cache_dir.
 - Checkpoints: agents.graph.make_checkpointer() picks the saver from Settings.checkpointer
   (PRIORAUTH_CHECKPOINTER): auto = sync PostgresSaver (psycopg pool) when DATABASE_URL is

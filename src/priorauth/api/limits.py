@@ -23,11 +23,20 @@ RUN = "10/minute"
 APPROVAL = "30/minute"
 CHAT = "20/minute"
 FEEDBACK = "30/minute"
+LOGIN = "10/minute"  # per address (Reviewer Accounts guide ch. 7); lockout is per account
 
 
 def client_key(request: Request) -> str:
     reviewer = (request.headers.get("x-reviewer") or "").strip()
     return f"reviewer:{reviewer}" if reviewer else f"ip:{get_remote_address(request)}"
+
+
+def client_ip_key(request: Request) -> str:
+    """The browser's address for the sign-in routes: X-Client-IP, which only the Next.js
+    server sets (from Vercel's x-forwarded-for; the API key proves the caller), else the
+    connection's address. Nobody is signed in yet, so there is no reviewer to key on."""
+    ip = (request.headers.get("x-client-ip") or "").strip()[:45]
+    return f"ip:{ip or get_remote_address(request)}"
 
 
 # config_filename: never let slowapi read ./.env (see limits.env).

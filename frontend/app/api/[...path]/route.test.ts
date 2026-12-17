@@ -80,14 +80,19 @@ describe("/api proxy", () => {
     expect(await new Response(init.body).json()).toEqual({ decision: "approved" })
   })
 
-  it.each([[[".."]], [["cases", "..", "health"]], [["auth", "session"]], [["uploads"]], [[]]])(
-    "refuses the path %j",
-    async (path) => {
-      const res = await GET(req("/api/x"), ctx(path))
-      expect(res.status).toBe(404)
-      expect(fetchMock).not.toHaveBeenCalled()
-    }
-  )
+  it.each([
+    [[".."]],
+    [["cases", "..", "health"]],
+    [["auth", "session"]],
+    [["uploads"]],
+    [["internal", "auth", "login"]],
+    [["internal", "auth", "session"]],
+    [[]],
+  ])("refuses the path %j", async (path) => {
+    const res = await GET(req("/api/x"), ctx(path))
+    expect(res.status).toBe(404)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
 
   it("encodes each segment, so a segment cannot add path parts", async () => {
     await GET(req("/api/cases/a%2Fb"), ctx(["cases", "a/b?x=1"]))
