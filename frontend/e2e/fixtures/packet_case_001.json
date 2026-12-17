@@ -21,9 +21,7 @@
             "quote": "Requested study: MRI lumbar spine without contrast (CPT 72148)"
           }
         ],
-        "policy_clauses": [
-          "C2.1"
-        ]
+        "policy_clauses": ["C2.1"]
       },
       {
         "text": "Member: Dana Whitfield, ID CRH448120937, date of birth 04/18/1971",
@@ -107,10 +105,7 @@
             "quote": "Requested date of service: 12/08/2026"
           }
         ],
-        "policy_clauses": [
-          "C1.1",
-          "C1.2"
-        ]
+        "policy_clauses": ["C1.1", "C1.2"]
       },
       {
         "text": "Elena Marsh, MD (NPI 1634829075) ordered the study on 11/24/2026, and the order is signed.",
@@ -164,12 +159,7 @@
             "quote": "Date of order: 11/24/2026"
           }
         ],
-        "policy_clauses": [
-          "C2.1",
-          "C2.2",
-          "C2.3",
-          "C2.4"
-        ]
+        "policy_clauses": ["C2.1", "C2.2", "C2.3", "C2.4"]
       },
       {
         "text": "The clinical note dated 11/24/2026 documents diagnosis code M54.16.",
@@ -193,10 +183,7 @@
             "quote": "Date of visit: 11/24/2026"
           }
         ],
-        "policy_clauses": [
-          "C3.1",
-          "C3.3"
-        ]
+        "policy_clauses": ["C3.1", "C3.3"]
       },
       {
         "text": "The member completed physical therapy from 09/15/2026 to 11/07/2026 (53 days), and symptoms persist despite this treatment.",
@@ -262,12 +249,7 @@
             "quote": "Patient attended 12 of 12 scheduled visits. Modest improvement in mobility; radicular pain"
           }
         ],
-        "policy_clauses": [
-          "C4.1",
-          "C4.2",
-          "C4.3",
-          "C4.5"
-        ]
+        "policy_clauses": ["C4.1", "C4.2", "C4.3", "C4.5"]
       },
       {
         "text": "The member has had no lumbar spine MRI in the past 12 months.",
@@ -291,17 +273,12 @@
             "quote": "Surgery: not planned at this time."
           }
         ],
-        "policy_clauses": [
-          "C6.1"
-        ]
+        "policy_clauses": ["C6.1"]
       },
       {
         "text": "The following documents are enclosed:\n- clinical_note.docx\n- insurance_card.png\n- referral_order.pdf\n- therapy_record.pdf",
         "fact_sources": [],
-        "policy_clauses": [
-          "C7.1",
-          "C7.2"
-        ]
+        "policy_clauses": ["C7.1", "C7.2"]
       }
     ],
     "attachments": [
@@ -354,10 +331,7 @@
             "quote": "Coverage through: 12/31/2026"
           }
         ],
-        "policy_clauses": [
-          "C1.1",
-          "C1.2"
-        ],
+        "policy_clauses": ["C1.1", "C1.2"],
         "conflicts": []
       },
       {
@@ -414,12 +388,7 @@
             "quote": "Date of order: 11/24/2026"
           }
         ],
-        "policy_clauses": [
-          "C2.1",
-          "C2.2",
-          "C2.3",
-          "C2.4"
-        ],
+        "policy_clauses": ["C2.1", "C2.2", "C2.3", "C2.4"],
         "conflicts": []
       },
       {
@@ -446,10 +415,7 @@
             "quote": "Date of visit: 11/24/2026"
           }
         ],
-        "policy_clauses": [
-          "C3.1",
-          "C3.3"
-        ],
+        "policy_clauses": ["C3.1", "C3.3"],
         "conflicts": []
       },
       {
@@ -518,12 +484,7 @@
             "quote": "Patient attended 12 of 12 scheduled visits. Modest improvement in mobility; radicular pain"
           }
         ],
-        "policy_clauses": [
-          "C4.1",
-          "C4.2",
-          "C4.3",
-          "C4.5"
-        ],
+        "policy_clauses": ["C4.1", "C4.2", "C4.3", "C4.5"],
         "conflicts": []
       },
       {
@@ -538,9 +499,7 @@
             "quote": "Red flags: none identified."
           }
         ],
-        "policy_clauses": [
-          "C5.1"
-        ],
+        "policy_clauses": ["C5.1"],
         "conflicts": []
       },
       {
@@ -567,9 +526,7 @@
             "quote": "Surgery: not planned at this time."
           }
         ],
-        "policy_clauses": [
-          "C6.1"
-        ],
+        "policy_clauses": ["C6.1"],
         "conflicts": []
       },
       {
@@ -577,10 +534,7 @@
         "status": "met",
         "rationale": "All required documents are present.",
         "evidence": [],
-        "policy_clauses": [
-          "C7.1",
-          "C7.2"
-        ],
+        "policy_clauses": ["C7.1", "C7.2"],
         "conflicts": []
       }
     ],

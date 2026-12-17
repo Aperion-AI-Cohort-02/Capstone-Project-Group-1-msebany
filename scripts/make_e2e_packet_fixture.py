@@ -8,6 +8,7 @@ gold.json), stopped at the approval gate. Nothing is approved or saved by this s
 
 Run after a letter, intake or rules change (offline, no key needed; the PNG needs Tesseract):
     python -m uv run --no-sync python scripts/make_e2e_packet_fixture.py
+    cd frontend && npx prettier --write e2e/fixtures/packet_case_001.json   # CI runs format:check
 Synthetic data only.
 """
 
