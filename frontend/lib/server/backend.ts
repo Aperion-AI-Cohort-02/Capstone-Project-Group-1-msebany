@@ -6,7 +6,8 @@ import "server-only"
  */
 
 /** Request headers the browser may pass on. Everything else (cookies, X-API-Key, X-Reviewer,
- * forwarded-for...) is dropped: the proxy sets the backend's headers itself. */
+ * X-User-Id, X-Session-Version, X-Client-IP, X-Role, forwarded-for...) is dropped: the proxy
+ * sets the backend's headers itself. */
 const FORWARD_REQUEST_HEADERS = ["accept", "content-type"] as const
 
 /** Response headers passed back. Content-Length / Content-Encoding are dropped: fetch has
@@ -49,10 +50,28 @@ export function backendPath(segments: readonly string[]): string | null {
   return "/" + segments.map(encodeURIComponent).join("/")
 }
 
+/** Who is calling, from the session (never from a browser header). userId and
+ * sessionVersion exist only with AUTH_SOURCE=backend; FastAPI then loads the role itself. */
+export type Identity = {
+  reviewer: string
+  userId?: string
+  sessionVersion?: number
+  clientIp: string
+}
+
+const LOOPBACK = "127.0.0.1"
+const MAX_IP_LENGTH = 64
+
+/** The browser's address: the first x-forwarded-for value (Vercel sets it), else loopback. */
+export function clientIp(headers: Headers | null | undefined): string {
+  const first = (headers?.get("x-forwarded-for") ?? "").split(",")[0]?.trim() ?? ""
+  return first && first.length <= MAX_IP_LENGTH ? first : LOOPBACK
+}
+
 export function upstreamHeaders(
   incoming: Headers,
   config: BackendConfig,
-  reviewer: string
+  identity: Identity
 ): Headers {
   const headers = new Headers()
   for (const name of FORWARD_REQUEST_HEADERS) {
@@ -60,7 +79,13 @@ export function upstreamHeaders(
     if (value) headers.set(name, value)
   }
   headers.set("X-API-Key", config.apiKey)
-  headers.set("X-Reviewer", reviewer)
+  headers.set("X-Reviewer", identity.reviewer)
+  // Both or neither: a demo session has no version (and its id is just the username).
+  if (identity.userId && identity.sessionVersion !== undefined) {
+    headers.set("X-User-Id", identity.userId)
+    headers.set("X-Session-Version", String(identity.sessionVersion))
+  }
+  headers.set("X-Client-IP", identity.clientIp)
   return headers
 }
 

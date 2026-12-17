@@ -1,6 +1,6 @@
 import { put } from "@vercel/blob/client"
 
-import { ApiError, API_BASE, toApiError } from "@/lib/api/client"
+import { ApiError, API_BASE, apiFetch, toApiError } from "@/lib/api/client"
 
 /**
  * Uploads one file straight from the browser to Vercel Blob (client upload, private store).
@@ -20,7 +20,7 @@ export function blobPathname(name: string): string {
 }
 
 async function clientToken(pathname: string, signal?: AbortSignal): Promise<string> {
-  const response = await fetch(`${API_BASE}/uploads`, {
+  const response = await apiFetch(`${API_BASE}/uploads`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
