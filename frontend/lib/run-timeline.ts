@@ -60,13 +60,17 @@ type Input = {
 
 export function buildTimeline({ detail, live, liveBase, active, atGate }: Input): TimelineStep[] {
   const saved = detail?.steps ?? []
-  const all: { node: string; durationMs: number | null }[] = saved.map((s, i) => {
+  const all: { node: string; durationMs: number | null; saved: boolean }[] = saved.map((s, i) => {
     const prev = saved[i - 1]
     const ms = prev ? Date.parse(s.at) - Date.parse(prev.at) : null
-    return { node: s.step, durationMs: ms != null && Number.isFinite(ms) && ms >= 0 ? ms : null }
+    return {
+      node: s.step,
+      durationMs: ms != null && Number.isFinite(ms) && ms >= 0 ? ms : null,
+      saved: true,
+    }
   })
   const fromThisRun = Math.max(0, saved.length - liveBase)
-  all.push(...live.slice(fromThisRun))
+  all.push(...live.slice(fromThisRun).map((s) => ({ ...s, saved: false })))
 
   const done: TimelineStep[] = all
     .map((s, i) => ({ ...s, i }))
@@ -77,7 +81,9 @@ export function buildTimeline({ detail, live, liveBase, active, atGate }: Input)
       label: STEP_LABELS[s.node] ?? s.node,
       state: "done",
       durationMs: s.durationMs,
-      summary: stepSummary(s.node, detail),
+      // A step only the stream has reported: the case on hand predates it, so its counts
+      // would be stale ("0 facts found"). Its summary shows once the refetch lists the step.
+      summary: s.saved ? stepSummary(s.node, detail) : null,
     }))
 
   const seen = new Set(done.map((s) => s.node))

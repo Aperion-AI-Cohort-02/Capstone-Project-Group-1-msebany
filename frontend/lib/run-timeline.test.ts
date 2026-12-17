@@ -63,6 +63,29 @@ describe("buildTimeline", () => {
     ])
   })
 
+  it("waits for the refetched case before summing up a step only the stream reported", () => {
+    const input = {
+      live: [
+        { node: "coordinator", durationMs: 900 },
+        { node: "intake_documents", durationMs: 6100 },
+      ],
+      liveBase: 0,
+      active: true,
+      atGate: false,
+    }
+    const before = buildTimeline({ ...input, detail: detail([["coordinator", 1]]) })
+    expect(before[0]).toMatchObject({ node: "intake_documents", state: "done", summary: null })
+
+    const after = buildTimeline({
+      ...input,
+      detail: detail([
+        ["coordinator", 1],
+        ["intake_documents", 7],
+      ]),
+    })
+    expect(after[0]!.summary).toMatch(/files?, \d+ facts? found/)
+  })
+
   it("counts live steps from the saved steps a continued run started with", () => {
     const steps = buildTimeline({
       detail: detail([
