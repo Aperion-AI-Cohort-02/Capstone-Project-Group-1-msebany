@@ -83,6 +83,30 @@ docker run --rm -v "$PWD/tests:/app/tests:ro" -v "$PWD/data/cases:/app/data/case
   PYTHONPATH=/tmp/pt python -m pytest -q -p no:cacheprovider tests/test_intake_ocr.py"
 ```
 
+## Accounts
+
+Reviewer accounts live in the database (`users`, `auth_tokens`, `audit_events`; created on
+the backend's next start). The command line needs `DATABASE_URL` and writes an audit row for
+every change (actor `system:cli`). It never prints a password or hash; the one-time link it
+prints is a secret, so send it only to that person.
+
+```bash
+# Once: copy the demo logins into the users table (active reviewers, same passwords).
+# Set DEMO_USERS in this shell (the command does not read frontend/.env.local); safe to rerun.
+uv run python -m priorauth.accounts import-demo-users
+
+# The first admin: prints a set-password link (valid INVITE_TTL_HOURS, 72 h; base APP_BASE_URL)
+uv run python -m priorauth.accounts create-admin --username <name> --display-name "<name>" [--email <address>]
+#   or type the password instead (hidden, twice; never as an argument):  ... --password-prompt
+
+# Break-glass, when no admin can sign in
+uv run python -m priorauth.accounts reset-link --username <name>   # reset link, 30 min
+uv run python -m priorauth.accounts unlock --username <name>       # clear the sign-in lock
+```
+
+Against a hosted database, put its `DATABASE_URL` in a temporary shell variable for the one
+command, never in a file in the repo.
+
 ## Layout
 
 | Path | Contents | Owner |
