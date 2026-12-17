@@ -30,6 +30,9 @@ NAMES = [
     "PRIORAUTH_OFFLINE",
     "LANGSMITH_API_KEY",
     "VERCEL",
+    "EMAIL_MODE",
+    "RESEND_API_KEY",
+    "EMAIL_FROM",
 ]
 
 
@@ -261,4 +264,28 @@ def test_unknown_checkpointer_is_rejected(monkeypatch):
 
     monkeypatch.setenv("PRIORAUTH_CHECKPOINTER", "redis")
     with pytest.raises(ValidationError):
+        Settings(_env_file=None)
+
+
+@pytest.mark.parametrize(
+    ("env", "mode"), [("local", "console"), ("production", "off"), ("ci", "off")]
+)
+def test_email_mode_default_depends_on_env(env, mode):
+    assert Settings(_env_file=None, env=env).email_mode == mode
+
+
+def test_email_mode_explicit_value_wins(monkeypatch):
+    monkeypatch.setenv("PRIORAUTH_ENV", "production")
+    monkeypatch.setenv("EMAIL_MODE", "resend")
+    monkeypatch.setenv("RESEND_API_KEY", "re_secret_key")
+    monkeypatch.setenv("EMAIL_FROM", "PriorAuth <no-reply@example.org>")
+    s = Settings(_env_file=None)
+    assert s.email_mode == "resend"
+    assert s.email_from == "PriorAuth <no-reply@example.org>"
+    assert "re_secret_key" not in repr(s)
+
+
+def test_unknown_email_mode_is_rejected(monkeypatch):
+    monkeypatch.setenv("EMAIL_MODE", "smtp")
+    with pytest.raises(ValueError):
         Settings(_env_file=None)
