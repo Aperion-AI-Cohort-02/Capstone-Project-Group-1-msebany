@@ -60,6 +60,29 @@ macOS: `brew install tesseract`; Debian/Ubuntu and Docker: `apt-get install tess
 If it lives elsewhere, set `TESSERACT_CMD` in `.env`. Without it, OCR tests are skipped and
 scanned files and insurance cards yield no facts.
 
+## Docker
+
+`Dockerfile.vercel` (repo root) is the production API image: FastAPI + Tesseract, only the
+`server` extra from `uv.lock`, a non-root user, port from `PORT` (default 8080). Vercel's
+Container Runtime builds it; Cloud Run can run the same image. It holds the sample cases'
+documents and the committed `reports/*.json`, never `.env`, tests or the cases' `clean/` text.
+
+```bash
+docker build -f Dockerfile.vercel -t priorauth-api .
+docker run -p 8080:8080 -e BACKEND_API_KEY=local-dev-only-key priorauth-api   # /docs, /health
+
+# Full stack: api + Postgres 16 + Next.js dev server (frontend/.env.local for the login)
+docker compose -f infra/docker-compose.yml up --build    # http://localhost:3000
+```
+
+OCR tests inside the image (tests and the full cases are mounted, pytest goes to `/tmp`):
+
+```bash
+docker run --rm -v "$PWD/tests:/app/tests:ro" -v "$PWD/data/cases:/app/data/cases:ro" \
+  priorauth-api sh -c "pip install -q --target /tmp/pt pytest && \
+  PYTHONPATH=/tmp/pt python -m pytest -q -p no:cacheprovider tests/test_intake_ocr.py"
+```
+
 ## Layout
 
 | Path | Contents | Owner |

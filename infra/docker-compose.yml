@@ -1,0 +1,78 @@
+# Local full stack, same shape as production (guide chapter 12, appendix C.3):
+#   api      Dockerfile.vercel (FastAPI + Tesseract)        http://localhost:8080/docs
+#   db       Postgres 16 (run metadata + graph checkpoints)  localhost:5432
+#   web      Next.js dev server (frontend/)                  http://localhost:3000
+#
+#   docker compose -f infra/docker-compose.yml up --build
+#   docker compose -f infra/docker-compose.yml down       (add -v to drop data and volumes)
+#
+# Secrets: the api reads ../.env if present (GEMINI_API_KEY, LANGSMITH_*). The web app reads
+# frontend/.env.local itself (AUTH_SECRET, DEMO_USERS: Next.js loads it from the mounted
+# folder; compose must not, because bcrypt hashes contain "$"). BACKEND_URL and
+# BACKEND_API_KEY below override both files so the two containers always agree.
+# BACKEND_API_KEY: set it in your shell or infra/.env, else a local-only default is used.
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: dev
+      POSTGRES_DB: priorauth
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d priorauth"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ..
+      dockerfile: Dockerfile.vercel
+    image: priorauth-api:local
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://postgres:dev@db:5432/priorauth
+      # Local folders (volumes below), even if .env holds a Vercel Blob token.
+      PRIORAUTH_STORAGE: local
+      ALLOWED_ORIGINS: http://localhost:3000
+      BACKEND_API_KEY: ${BACKEND_API_KEY:-local-dev-only-key}
+    ports: ["8080:8080"]
+    volumes:
+      # Uploaded cases and approved packets survive restarts. A new volume starts with the
+      # image's sample cases; after the samples change, `down -v` to refresh it.
+      - cases:/app/data/cases
+      - runs:/app/runs
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    image: node:22
+    working_dir: /app
+    command: sh -c "npm ci && npm run dev -- -H 0.0.0.0"
+    environment:
+      BACKEND_URL: http://api:8080
+      BACKEND_API_KEY: ${BACKEND_API_KEY:-local-dev-only-key}
+      # The dev server binds 0.0.0.0 inside the container; without this Auth.js builds its
+      # redirects (callbackUrl, after sign-in) on http://0.0.0.0:3000, which browsers block.
+      AUTH_URL: http://localhost:3000
+    ports: ["3000:3000"]
+    volumes:
+      - ../frontend:/app
+      # Linux node_modules and build cache stay in volumes: never written over the host's.
+      - web_node_modules:/app/node_modules
+      - web_next:/app/.next
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata: {}
+  cases: {}
+  runs: {}
+  web_node_modules: {}
+  web_next: {}

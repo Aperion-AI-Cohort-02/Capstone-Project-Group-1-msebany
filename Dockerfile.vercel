@@ -1,0 +1,79 @@
+# PriorAuth Intelligence API: the production backend image (guide chapter 12).
+# Vercel's Container Runtime builds this file from the repo root; Cloud Run and
+# infra/docker-compose.yml use the same image. FastAPI + Tesseract, runtime packages only.
+# No secrets are baked in: GEMINI_API_KEY, DATABASE_URL etc. come from the environment.
+#
+#   docker build -f Dockerfile.vercel -t priorauth-api .
+#   docker run -p 8080:8080 -e BACKEND_API_KEY=... priorauth-api
+#
+# CI passes the same official image from the AWS ECR Public mirror
+# (public.ecr.aws/docker/library/python:3.12-slim): Docker Hub rate-limits shared runners.
+# Python 3.12 to match .python-version and requires-python in pyproject.toml.
+ARG PYTHON_IMAGE=python:3.12-slim
+
+# ---- build: a venv with exact versions from uv.lock, the project installed non-editable ----
+FROM ${PYTHON_IMAGE} AS build
+
+# uv: use the image's Python (never download one), compile .pyc at install for a faster
+# cold start, copy files instead of linking, keep no download cache.
+ENV UV_PYTHON_DOWNLOADS=never \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_NO_CACHE=1
+
+# Same uv version as CI (.github/workflows/ci.yml).
+COPY --from=ghcr.io/astral-sh/uv:0.13.15 /uv /bin/uv
+
+WORKDIR /app
+
+# Only the server extra: no generator, training, UI or test packages.
+# Dependencies first (cached layer), then the project itself.
+COPY pyproject.toml uv.lock README.md ./
+RUN uv sync --locked --extra server --no-install-project
+
+# --no-editable: the package (with its trained models and policy embeddings as package
+# data) is copied into the venv, so the runtime image needs no src/ folder.
+COPY src ./src
+RUN uv sync --locked --extra server --no-editable
+
+# ---- runtime ----
+FROM ${PYTHON_IMAGE}
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/app/.venv/bin:$PATH" \
+    PRIORAUTH_CACHE_DIR=/tmp/priorauth-cache \
+    PORT=8080
+
+# tesseract-ocr: OCR of scanned faxes and photographed insurance cards.
+# libgomp1: OpenMP runtime xgboost's Linux wheel loads (the risk model).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tesseract-ocr libgomp1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 10001 app
+
+WORKDIR /app
+
+# Same path as in the build stage: the venv's scripts point at /app/.venv/bin/python.
+COPY --from=build /app/.venv /app/.venv
+
+# Read at run time relative to /app: the policy text (policy/loader.py), the sample cases
+# (documents, gold.json for as_of; no clean/ text, see .dockerignore) and the committed
+# evaluation reports (Evaluation page). Local storage writes uploads under data/cases and
+# packets under runs/, so both belong to the app user. On Vercel the filesystem is
+# read-only and storage is Vercel Blob.
+COPY data/policy ./data/policy
+COPY --chown=app:app data/cases ./data/cases
+COPY reports ./reports
+RUN mkdir -p /app/runs && chown app:app /app/runs
+
+USER app
+
+EXPOSE 8080
+
+# /health never needs the API key; it answers 200 also when the database is down ("degraded").
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD python -c "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:%s/health' % os.environ.get('PORT', '8080'), timeout=4)" || exit 1
+
+# PORT comes from the platform (Vercel, Cloud Run); exec so uvicorn gets SIGTERM directly.
+CMD ["sh", "-c", "exec uvicorn priorauth.api.main:app --host 0.0.0.0 --port ${PORT}"]
