@@ -67,6 +67,18 @@
   user.invited, user.created, auth.password_reset_requested, user.unlocked) in one
   transaction. Links: APP_BASE_URL + /invite#t= or /reset-password#t= (token in the fragment).
   Exit 0 done, 1 refused, 2 not configured.
+- Identity and permissions (ACC-04): every protected route has
+  `dependencies=[Depends(require("<permission>"))]` (api/deps.py); a test walks every route
+  (tests/api/test_permissions.py, via fastapi.routing.iter_route_contexts) and the guide's
+  matrix. ROLE_PERMISSIONS in api/permissions.py (admin = reviewer + users/audit; viewer
+  read-only). Routes ask for permissions, never roles. current_user: AUTH_SOURCE=demo
+  (default until the switch) = X-Reviewer as a reviewer; AUTH_SOURCE=backend = X-User-Id +
+  X-Session-Version must match an active user (else 401 session_revoked), X-Reviewer must be
+  its username (else 422); the role always from the database, never a header. 403 forbidden
+  writes access.denied via accounts/audit.record (allow-listed detail keys per action; never
+  passwords, tokens, notes, chat or document text); an audit failure is logged by type and
+  never changes the response. Identity headers are read from the request, not declared, so
+  the OpenAPI document does not change.
 - The filesystem is read-only in production except /tmp. Caches go to Settings.cache_dir.
 - Checkpoints: agents.graph.make_checkpointer() picks the saver from Settings.checkpointer
   (PRIORAUTH_CHECKPOINTER): auto = sync PostgresSaver (psycopg pool) when DATABASE_URL is

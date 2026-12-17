@@ -23,7 +23,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 
 from priorauth.api import limits
-from priorauth.api.deps import Runtime, case_row_dep, runtime_dep
+from priorauth.api.deps import Runtime, case_row_dep, require, runtime_dep
 from priorauth.api.errors import ApiError
 from priorauth.api.limits import limiter
 from priorauth.api.models import RunStatusResponse
@@ -69,6 +69,7 @@ async def stream_run(runtime: Runtime, case_id: str) -> AsyncIterator[str]:
 
 @router.post(
     "/cases/{case_id}/runs",
+    dependencies=[Depends(require("runs:start"))],
     response_class=StreamingResponse,
     responses={
         200: {"content": {"text/event-stream": {}}, "description": "Server-Sent Events"},
@@ -94,7 +95,12 @@ async def post_run(
     )
 
 
-@router.get("/cases/{case_id}/status", response_model=RunStatusResponse, responses={404: {}})
+@router.get(
+    "/cases/{case_id}/status",
+    dependencies=[Depends(require("cases:read"))],
+    response_model=RunStatusResponse,
+    responses={404: {}},
+)
 def get_status(
     case_id: str,
     runtime: Annotated[Runtime, Depends(runtime_dep)],

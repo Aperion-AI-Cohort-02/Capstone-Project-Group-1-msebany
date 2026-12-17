@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query, Request, status
 
 from priorauth.api import limits
-from priorauth.api.deps import Runtime, case_row_dep, fetcher_dep, runtime_dep, storage_dep
+from priorauth.api.deps import Runtime, case_row_dep, fetcher_dep, require, runtime_dep, storage_dep
 from priorauth.api.errors import ApiError
 from priorauth.api.limits import limiter
 from priorauth.api.models import (
@@ -52,6 +52,7 @@ def database_dep() -> Database:
 
 @router.post(
     "/cases",
+    dependencies=[Depends(require("cases:create"))],
     status_code=status.HTTP_201_CREATED,
     response_model=CreateCaseResponse,
     responses={413: {}, 415: {}, 422: {}, 429: {}, 503: {}},
@@ -72,7 +73,7 @@ def post_case(
     return CreateCaseResponse(case_id=case_id)
 
 
-@router.get("/cases", response_model=CaseList)
+@router.get("/cases", dependencies=[Depends(require("cases:read"))], response_model=CaseList)
 def list_cases(
     runtime: Annotated[Runtime, Depends(runtime_dep)],
     status: Annotated[str | None, Query(max_length=32)] = None,
@@ -113,7 +114,7 @@ def list_cases(
     return CaseList(items=items, total=total, page=page, page_size=PAGE_SIZE)
 
 
-@router.get("/cases/kpis", response_model=CaseKpis)
+@router.get("/cases/kpis", dependencies=[Depends(require("cases:read"))], response_model=CaseKpis)
 def get_case_kpis(runtime: Annotated[Runtime, Depends(runtime_dep)]) -> CaseKpis:
     """Counts for the dashboard's cards, over every case."""
     k = case_kpis(runtime.graph, runtime.db)
@@ -157,7 +158,12 @@ def load_case_detail(runtime: Runtime, case_id: str) -> CaseDetail:
     return case_detail(rec)
 
 
-@router.get("/cases/{case_id}", response_model=CaseDetail, responses={404: {}})
+@router.get(
+    "/cases/{case_id}",
+    dependencies=[Depends(require("cases:read"))],
+    response_model=CaseDetail,
+    responses={404: {}},
+)
 def get_case(
     case_id: str,
     runtime: Annotated[Runtime, Depends(runtime_dep)],

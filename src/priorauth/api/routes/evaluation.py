@@ -12,7 +12,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from priorauth.api.deps import settings_dep
+from priorauth.api.deps import require, settings_dep
 from priorauth.api.models import EvaluationSummary
 from priorauth.config import Settings
 from priorauth.service.evaluation import evaluation_summary
@@ -22,7 +22,11 @@ router = APIRouter(tags=["evaluation"])
 REPORTS_DIR = Path("reports")
 
 
-@router.get("/evaluation/summary", response_model=EvaluationSummary)
+@router.get(
+    "/evaluation/summary",
+    dependencies=[Depends(require("evaluation:read"))],
+    response_model=EvaluationSummary,
+)
 def get_evaluation_summary(
     settings: Annotated[Settings, Depends(settings_dep)],
 ) -> EvaluationSummary:

@@ -1,6 +1,7 @@
 """The FastAPI app (guide ch. 9 endpoints, ch. 13 controls).
 
-- Every route except /health needs X-API-Key = BACKEND_API_KEY (api/deps.py). The browser
+- Every route except /health needs X-API-Key = BACKEND_API_KEY and a permission
+  (require(...), api/deps.py and api/permissions.py). The browser
   never calls this API directly: the Next.js server routes add the key.
 - CORS allows only ALLOWED_ORIGINS, and only the methods and headers the frontend uses.
 - POST routes are rate limited (api/limits.py).
@@ -19,7 +20,14 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from priorauth.api.deps import REVIEWER_HEADER, Runtime, require_api_key
+from priorauth.api.deps import (
+    CLIENT_IP_HEADER,
+    REVIEWER_HEADER,
+    SESSION_VERSION_HEADER,
+    USER_ID_HEADER,
+    Runtime,
+    require_api_key,
+)
 from priorauth.api.errors import install_error_handlers
 from priorauth.api.limits import limiter
 from priorauth.api.routes import (
@@ -75,7 +83,14 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
         allow_origins=app.state.settings.allowed_origins,
         allow_credentials=False,
         allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type", "X-API-Key", REVIEWER_HEADER],
+        allow_headers=[
+            "Content-Type",
+            "X-API-Key",
+            REVIEWER_HEADER,
+            USER_ID_HEADER,
+            SESSION_VERSION_HEADER,
+            CLIENT_IP_HEADER,
+        ],
     )
     return app
 
