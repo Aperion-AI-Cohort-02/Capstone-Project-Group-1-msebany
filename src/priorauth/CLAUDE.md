@@ -118,6 +118,28 @@
   (exclusive; a time without a zone is UTC), actor (id or username), action, target (id or
   label), offset, limit (default 50, max 200); newest first; AuditEventList. No route
   changes or deletes a row.
+- Admin users API (ACC-09; guide ch. 4-5): api/routes/admin_users.py is HTTP only, the rules
+  are in service/admin_users.py (AdminError(status, code, message) -> ApiError). GET
+  /admin/users (q, role, status repeatable, sort, order, offset, limit default 25 max 100;
+  deleted only when status asks) and GET /admin/users/{id} need users:read; POST /admin/users
+  (invite), /{id}/invite (resend: older invite tokens deleted), /role, /disable, /enable,
+  /unlock, /password-reset (active only, older reset tokens deleted), /sign-out, /delete
+  {confirm_username, exact, else 422 confirm_mismatch} need users:manage, limits.ADMIN
+  (30/minute per admin). GET and POST only. Each change + its audit row in ONE transaction;
+  email (get_email_sender) only after the commit, never raises: email_sent false and the
+  admin copies the one-time invite_url / reset_url (Cache-Control: private, no-store).
+  Checks in order: 404 user_not_found, 409 cannot_change_self (role, disable, delete,
+  sign-out), 409 invalid_state (invited->active only by invite; active<->disabled; any->
+  deleted, final), 409 last_admin (demote/disable/delete of the last active admin). Locking:
+  role/disable/delete first lock all active admin rows (FOR UPDATE, id order), then the target;
+  tests/api/test_admin_users.py races two demotions on Postgres. Role change, disable, delete
+  and sign-out add 1 to session_version. Soft delete: status deleted, deleted_at/by, password
+  hash and email emptied, every token deleted, username reserved for ever, approvals untouched;
+  audit user.deleted {approvals: count by username}. AdminUser never carries a hash, token or
+  session_version (a test scans every response). Audit actions: user.invited {role,
+  ttl_hours}, user.invite_resent {ttl_hours}, user.role_changed {from, to}, user.disabled,
+  user.enabled, user.unlocked, auth.password_reset_requested {ttl_minutes},
+  auth.session_revoked {reason: "admin"}, user.deleted {approvals}.
 - The filesystem is read-only in production except /tmp. Caches go to Settings.cache_dir.
 - Checkpoints: agents.graph.make_checkpointer() picks the saver from Settings.checkpointer
   (PRIORAUTH_CHECKPOINTER): auto = sync PostgresSaver (psycopg pool) when DATABASE_URL is
