@@ -22,6 +22,9 @@ export const caseKeys = {
   all: ["cases"] as const,
   lists: () => [...caseKeys.all, "list"] as const,
   list: (params: CaseListParams) => [...caseKeys.lists(), params] as const,
+  // Under lists(): whatever refreshes the list (a new case, a decision) refreshes the cards.
+  kpis: () => [...caseKeys.lists(), "kpis"] as const,
+  status: (caseId: string) => [...caseKeys.all, "status", caseId] as const,
   detail: (caseId: string) => [...caseKeys.all, "detail", caseId] as const,
   // Not under detail(): refetching a case must not refetch the document text it cites.
   documentPage: (caseId: string, docId: number, page: number | null) =>
@@ -38,13 +41,38 @@ export function useCases(params: CaseListParams = {}) {
   })
 }
 
-/** GET /cases/{id}. Disabled until there is an id. */
-export function useCase(caseId: string | undefined) {
+/** GET /cases/kpis: the dashboard's cards, counted over every case. */
+export function useCaseKpis() {
+  return useQuery({
+    queryKey: caseKeys.kpis(),
+    queryFn: async ({ signal }) => unwrap(await api.GET("/cases/kpis", { signal })),
+  })
+}
+
+/** GET /cases/{id}. Disabled until there is an id. pollMs refetches it on a timer (used
+ * while following a run another request is driving). */
+export function useCase(caseId: string | undefined, { pollMs }: { pollMs?: number } = {}) {
   return useQuery({
     queryKey: caseKeys.detail(caseId ?? ""),
     enabled: !!caseId,
+    refetchInterval: pollMs ?? false,
     queryFn: async ({ signal }) =>
       unwrap(await api.GET("/cases/{case_id}", { params: { path: { case_id: caseId! } }, signal })),
+  })
+}
+
+/** GET /cases/{id}/status: where the case's run is (run_status) and the database status
+ * ("running" while a request holds the run). Always read fresh: it decides whether a reloaded
+ * page continues, follows or shows the review. */
+export function useRunStatus(caseId: string, { pollMs }: { pollMs?: number } = {}) {
+  return useQuery({
+    queryKey: caseKeys.status(caseId),
+    staleTime: 0,
+    refetchInterval: pollMs ?? false,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/cases/{case_id}/status", { params: { path: { case_id: caseId } }, signal })
+      ),
   })
 }
 
@@ -134,11 +162,22 @@ export type RunStatus = "idle" | "running" | "awaiting_approval" | "finished" | 
 export type RunState = {
   status: RunStatus
   events: RunEvent[]
+  /** When each event arrived (Date.now(), same index as events): live step durations. */
+  receivedAt: number[]
+  /** When start() was called (Date.now()), or null before. */
+  startedAt: number | null
   traceUrl: string | null
   error: ApiError | null
 }
 
-const IDLE: RunState = { status: "idle", events: [], traceUrl: null, error: null }
+const IDLE: RunState = {
+  status: "idle",
+  events: [],
+  receivedAt: [],
+  startedAt: null,
+  traceUrl: null,
+  error: null,
+}
 const RUN_TYPES = new Set([
   "run_started",
   "step_finished",
@@ -176,7 +215,7 @@ export function useStartRun(caseId: string) {
     abortRef.current?.abort()
     const controller = new AbortController()
     abortRef.current = controller
-    setState({ ...IDLE, status: "running" })
+    setState({ ...IDLE, status: "running", startedAt: Date.now() })
 
     const fail = (error: ApiError) => setState((s) => ({ ...s, status: "error", error }))
 
@@ -195,7 +234,11 @@ export function useStartRun(caseId: string) {
         const event = toRunEvent(message.event, message.data)
         if (!event) continue
         setState((s) => {
-          const next: RunState = { ...s, events: [...s.events, event] }
+          const next: RunState = {
+            ...s,
+            events: [...s.events, event],
+            receivedAt: [...s.receivedAt, Date.now()],
+          }
           if (event.type === "run_started") next.traceUrl = event.trace_url ?? null
           if (event.type === "awaiting_approval" || event.type === "finished") {
             next.status = event.type
@@ -230,4 +273,156 @@ export function useStartRun(caseId: string) {
   }, [caseId, queryClient])
 
   return { ...state, isRunning: state.status === "running", start, cancel }
+}
+
+// ---------------------------------------------------------------------------
+// A case's run as the processing screen shows it: stream, follow or continue
+// ---------------------------------------------------------------------------
+
+/** How this window takes part in the case's run. */
+export type RunMode =
+  | "checking" // reading GET /status before deciding
+  | "idle" // nothing to do until the reviewer starts it
+  | "streaming" // this window's POST /runs stream is open
+  | "following" // another request holds the run: poll until it lets go
+  | "stopped" // the stream failed; the reviewer can start again
+  | "done" // at the approval gate or finished
+
+const FOLLOW_POLL_MS = 2000
+const MAX_AUTO_CONTINUES = 2
+const REFETCH_THROTTLE_MS = 1000
+
+/**
+ * Starts, follows or continues a case's run, so a reload never loses it:
+ * - autoStart (the New case screen's ?start=1) starts the stream at once (the caller calls
+ *   start(); see CaseRunProgress);
+ * - otherwise GET /cases/{id}/status decides: a run with steps left that no request holds
+ *   (it was interrupted) is continued from its checkpoint, once, by itself; a run another
+ *   request holds (the stream from before a reload, which the server finishes) is followed
+ *   by polling the case and its status every 2 s; a 409 from start() is followed the same way.
+ * Each finished step refetches the case (throttled), for its saved steps, facts and tokens.
+ */
+export function useCaseRun(caseId: string, { autoStart }: { autoStart: boolean }) {
+  const queryClient = useQueryClient()
+  const run = useStartRun(caseId)
+  const { start } = run
+  const [following, setFollowing] = useState(false)
+  // When following began: only a status read after it may end the follow.
+  const [followSince, setFollowSince] = useState(0)
+  const [reconnected, setReconnected] = useState(false)
+  const continues = useRef(0) // automatic continues on this page (bounded: no retry loop)
+  const [handledConflict, setHandledConflict] = useState<number | null>(null)
+  const pollMs = following ? FOLLOW_POLL_MS : undefined
+  const status = useRunStatus(caseId, { pollMs })
+  const detail = useCase(caseId, { pollMs })
+
+  // Saved steps when this window's stream started: later saved steps are the live ones.
+  const [liveBase, setLiveBase] = useState(0)
+  const begin = useCallback(async () => {
+    setFollowing(false)
+    setLiveBase(queryClient.getQueryData<CaseDetail>(caseKeys.detail(caseId))?.steps?.length ?? 0)
+    await start()
+  }, [queryClient, caseId, start])
+
+  const conflict = run.status === "error" && run.error?.code === "run_in_progress"
+  const s = status.isFetchedAfterMount ? status.data : undefined
+  const fresh = !!s && (!following || status.dataUpdatedAt > followSince)
+
+  useEffect(() => {
+    if (run.isRunning) return
+    let act: (() => void) | null = null
+    if (conflict && handledConflict !== run.startedAt) {
+      // Another request holds the run: follow it, deciding again from fresh reads.
+      act = () => {
+        setHandledConflict(run.startedAt)
+        setFollowSince(Date.now())
+        setFollowing(true)
+      }
+    } else if (fresh && (following || (run.status === "idle" && !autoStart))) {
+      if (s.run_status === "running" && s.status === "running") {
+        if (!following) {
+          act = () => {
+            setFollowSince(Date.now())
+            setFollowing(true)
+          }
+        }
+      } else if (s.run_status === "running" && continues.current < MAX_AUTO_CONTINUES) {
+        // Steps are left and no request holds the run: it was interrupted. Continue it.
+        act = () => {
+          continues.current += 1
+          setReconnected(true)
+          void begin()
+        }
+      } else if (following) {
+        act = () => {
+          setFollowing(false)
+          void queryClient.invalidateQueries({ queryKey: caseKeys.detail(caseId) })
+          void queryClient.invalidateQueries({ queryKey: caseKeys.lists() })
+        }
+      }
+    }
+    if (!act) return
+    const timer = setTimeout(act, 0) // React's development double effect acts once
+    return () => clearTimeout(timer)
+  }, [
+    run.isRunning,
+    run.status,
+    run.startedAt,
+    autoStart,
+    conflict,
+    handledConflict,
+    following,
+    fresh,
+    s,
+    begin,
+    queryClient,
+    caseId,
+  ])
+
+  // Refetch the case as steps finish (at most once a second, and once more at the end).
+  const stepCount = run.events.filter((e) => e.type === "step_finished").length
+  const lastRefetch = useRef(0)
+  useEffect(() => {
+    if (stepCount === 0) return
+    const wait = Math.max(0, lastRefetch.current + REFETCH_THROTTLE_MS - Date.now())
+    const timer = setTimeout(() => {
+      lastRefetch.current = Date.now()
+      void queryClient.invalidateQueries({ queryKey: caseKeys.detail(caseId) })
+    }, wait)
+    return () => clearTimeout(timer)
+  }, [stepCount, queryClient, caseId])
+
+  const live = run.events.flatMap((e, i) => {
+    if (e.type !== "step_finished") return []
+    const prev = i > 0 ? run.receivedAt[i - 1] : run.startedAt
+    const at = run.receivedAt[i]
+    return [{ node: e.node, durationMs: prev != null && at != null ? at - prev : null }]
+  })
+
+  const atGate =
+    run.status === "awaiting_approval" ||
+    (!run.isRunning && s?.run_status === "awaiting_approval") ||
+    !!detail.data?.waiting_for_approval
+  const finished = run.status === "finished" || (!run.isRunning && s?.run_status === "finished")
+
+  let mode: RunMode
+  if (run.isRunning) mode = "streaming"
+  else if (following || (conflict && handledConflict !== run.startedAt)) mode = "following"
+  else if (atGate || finished) mode = "done"
+  else if (run.status === "error") mode = "stopped"
+  else if (run.status === "idle" && (autoStart || (!s && !status.isError))) mode = "checking"
+  else mode = "idle"
+
+  return {
+    mode,
+    run,
+    status: s,
+    detail: detail.data,
+    live,
+    liveBase,
+    atGate,
+    reconnected,
+    traceUrl: run.traceUrl ?? detail.data?.trace_url ?? null,
+    start: begin,
+  }
 }

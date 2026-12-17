@@ -3,7 +3,7 @@ HTTP only; the upload checks live in service/uploads.py, the reading in service/
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, status
 
@@ -13,6 +13,7 @@ from priorauth.api.errors import ApiError
 from priorauth.api.limits import limiter
 from priorauth.api.models import (
     CaseDetail,
+    CaseKpis,
     CaseList,
     CaseSummary,
     CreateCaseRequest,
@@ -21,7 +22,7 @@ from priorauth.api.models import (
     document_infos,
 )
 from priorauth.schemas import Approval
-from priorauth.service.cases import CaseRecord, case_record, case_summaries
+from priorauth.service.cases import CaseRecord, case_kpis, case_record, case_summaries
 from priorauth.service.uploads import (
     Fetcher,
     Upload,
@@ -37,6 +38,9 @@ router = APIRouter(tags=["cases"])
 __all__ = ["case_detail", "database_dep", "fetcher_dep", "router", "storage_dep"]
 
 PAGE_SIZE = 20
+RouteFilter = Literal["standard", "expedited", "request_documents", "not_eligible"]
+RiskFilter = Literal["low", "medium", "high"]
+SortKey = Literal["updated", "case", "status", "route", "risk"]
 
 
 def database_dep() -> Database:
@@ -73,13 +77,23 @@ def list_cases(
     runtime: Annotated[Runtime, Depends(runtime_dep)],
     status: Annotated[str | None, Query(max_length=32)] = None,
     q: Annotated[str | None, Query(max_length=64, description="Part of a case id")] = None,
+    route: RouteFilter | None = None,
+    risk: RiskFilter | None = None,
+    sort: SortKey = "updated",
+    order: Literal["asc", "desc"] = "desc",
     page: Annotated[int, Query(ge=1, le=10_000)] = 1,
 ) -> CaseList:
+    """One page of cases. route and risk filter on the rules engine's readiness; sort by
+    updated, case, status, route (most urgent first when desc) or risk (score)."""
     records, total = case_summaries(
         runtime.graph,
         runtime.db,
         status=status,
         q=q,
+        route=route,
+        risk=risk,
+        sort=sort,
+        order=order,
         offset=(page - 1) * PAGE_SIZE,
         limit=PAGE_SIZE,
     )
@@ -90,11 +104,26 @@ def list_cases(
             as_of=r.row["as_of"],
             route=r.route,
             risk=r.risk,
+            risk_score=r.risk_score,
+            member=r.member,
             updated_at=r.row["updated_at"],
         )
         for r in records
     ]
     return CaseList(items=items, total=total, page=page, page_size=PAGE_SIZE)
+
+
+@router.get("/cases/kpis", response_model=CaseKpis)
+def get_case_kpis(runtime: Annotated[Runtime, Depends(runtime_dep)]) -> CaseKpis:
+    """Counts for the dashboard's cards, over every case."""
+    k = case_kpis(runtime.graph, runtime.db)
+    return CaseKpis(
+        awaiting_review=k.awaiting_review,
+        missing_documents=k.missing_documents,
+        high_risk=k.high_risk,
+        approved=k.approved,
+        total=k.total,
+    )
 
 
 def case_detail(rec: CaseRecord) -> CaseDetail:

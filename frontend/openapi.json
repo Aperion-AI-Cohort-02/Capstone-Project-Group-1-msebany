@@ -248,6 +248,44 @@
         "title": "CaseDetail",
         "type": "object"
       },
+      "CaseKpis": {
+        "description": "The dashboard's cards, counted over every case.",
+        "properties": {
+          "approved": {
+            "description": "Cases with an approved, saved packet.",
+            "title": "Approved",
+            "type": "integer"
+          },
+          "awaiting_review": {
+            "description": "Cases waiting at the approval gate.",
+            "title": "Awaiting Review",
+            "type": "integer"
+          },
+          "high_risk": {
+            "description": "Cases with a high return-risk label.",
+            "title": "High Risk",
+            "type": "integer"
+          },
+          "missing_documents": {
+            "description": "Cases routed to request documents.",
+            "title": "Missing Documents",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "awaiting_review",
+          "missing_documents",
+          "high_risk",
+          "approved",
+          "total"
+        ],
+        "title": "CaseKpis",
+        "type": "object"
+      },
       "CaseList": {
         "properties": {
           "items": {
@@ -297,6 +335,18 @@
             "title": "Case Id",
             "type": "string"
           },
+          "member": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Member name masked on the server, e.g. 'J. D•••'; never the full name.",
+            "title": "Member"
+          },
           "risk": {
             "anyOf": [
               {
@@ -308,6 +358,18 @@
             ],
             "description": "Return-risk label: low | medium | high.",
             "title": "Risk"
+          },
+          "risk_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Return-risk probability (0-1), with the label.",
+            "title": "Risk Score"
           },
           "route": {
             "anyOf": [
@@ -1568,6 +1630,7 @@
   "paths": {
     "/cases": {
       "get": {
+        "description": "One page of cases. route and risk filter on the rules engine's readiness; sort by\nupdated, case, status, route (most urgent first when desc) or risk (score).",
         "operationId": "list_cases_cases_get",
         "parameters": [
           {
@@ -1604,6 +1667,80 @@
               ],
               "description": "Part of a case id",
               "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "route",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "standard",
+                    "expedited",
+                    "request_documents",
+                    "not_eligible"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Route"
+            }
+          },
+          {
+            "in": "query",
+            "name": "risk",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Risk"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "updated",
+              "enum": [
+                "updated",
+                "case",
+                "status",
+                "route",
+                "risk"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "title": "Order",
+              "type": "string"
             }
           },
           {
@@ -1696,6 +1833,33 @@
           }
         ],
         "summary": "Post Case",
+        "tags": [
+          "cases"
+        ]
+      }
+    },
+    "/cases/kpis": {
+      "get": {
+        "description": "Counts for the dashboard's cards, over every case.",
+        "operationId": "get_case_kpis_cases_kpis_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseKpis"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Get Case Kpis",
         "tags": [
           "cases"
         ]

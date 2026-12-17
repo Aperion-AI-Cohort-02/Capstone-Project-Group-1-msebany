@@ -123,6 +123,17 @@ describe("CaseReview", () => {
     expect(screen.getByText("Run progress for case_026")).toBeInTheDocument()
   })
 
+  it.each(["running", "error"])(
+    "shows run progress after a reload while the run is %s, even with criteria checked",
+    (status) => {
+      // Reloaded after "Check criteria" but before the gate: the progress screen follows or
+      // continues the run (P-37) instead of showing a half-made review.
+      query = ready({ ...REVIEW_CASE, status })
+      render(<CaseReview caseId="case_026" />)
+      expect(screen.getByText("Run progress for case_026")).toBeInTheDocument()
+    }
+  )
+
   it("keeps a run started here on screen, even before the case loads or while it runs", () => {
     search = new URLSearchParams("start=1")
     query = { isPending: true, isError: false, refetch: vi.fn() }

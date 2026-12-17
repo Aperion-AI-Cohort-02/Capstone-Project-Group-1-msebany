@@ -38,7 +38,7 @@ export function CaseReview({ caseId }: { caseId: string }) {
   // Remembered for the page's life: CaseRunProgress drops ?start=1 from the URL at once.
   const wantStart = useSearchParams().get("start") === "1"
   const [startedHere] = useState(wantStart)
-  const reviewable = !!query.data?.readiness && query.data.status !== "running"
+  const reviewable = isReviewable(query.data)
 
   // A run this page started stays on screen until the case is ready: switching away would
   // unmount its stream mid-run (a refetch can see readiness before the run ends).
@@ -69,9 +69,19 @@ export function CaseReview({ caseId }: { caseId: string }) {
     )
   }
 
-  if (!query.data.readiness) return <RunProgress caseId={caseId} />
+  // Not reviewable yet (no criteria, or the run is still going or stopped part way): the
+  // progress screen follows or continues the run.
+  if (!reviewable) return <RunProgress caseId={caseId} />
 
   return <Review detail={query.data} />
+}
+
+/** Statuses whose run has not reached the gate or an end (service/cases.py run_status_name). */
+const IN_RUN = new Set(["new", "running", "error"])
+
+/** The review shows once the criteria are checked and the run has stopped at the gate or ended. */
+export function isReviewable(detail: CaseDetail | undefined): boolean {
+  return !!detail?.readiness && !IN_RUN.has(detail.status)
 }
 
 function Review({ detail }: { detail: CaseDetail }) {
