@@ -7,7 +7,8 @@ import { Skeleton } from "@/components/ui/skeleton"
 export const metadata: Metadata = { title: "Case" }
 
 // Case page: run progress until the criteria are checked (?start=1 from the New case screen
-// starts the run), then the review (wireframe 4). Approval actions arrive with their own task.
+// starts the run), then the review (wireframe 4) with its decision: approve (then the packet
+// page), request changes or reject.
 export default function CasePage({ params }: PageProps<"/cases/[caseId]">) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col">

@@ -13,9 +13,11 @@ import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { useState } from "react"
 
+import { ApprovalActions } from "@/components/features/ApprovalActions"
 import { CaseRunProgress } from "@/components/features/CaseRunProgress"
 import { CriteriaChecklist } from "@/components/features/CriteriaChecklist"
 import { EvidenceViewer } from "@/components/features/EvidenceViewer"
+import { InjectionWarning } from "@/components/features/InjectionWarning"
 import { MissingDocuments } from "@/components/features/MissingDocuments"
 import { PageHeader } from "@/components/features/PageHeader"
 import { RiskCard } from "@/components/features/RiskCard"
@@ -29,7 +31,8 @@ export const DISCLAIMER =
   "Administrative support only. This tool prepares a packet for your review; it does not make a medical decision and sends nothing to a payer."
 
 /**
- * Case review (wireframe 4): criteria, missing documents and return risk from GET /cases/{id}.
+ * Case review (wireframe 4): criteria, missing documents and return risk from GET /cases/{id},
+ * the prompt-injection warning, and the decision (approve, request changes, reject).
  * Before the criteria are checked it shows the run's progress instead (and starts the run
  * when opened with ?start=1); the run's end refetches the case, which switches to the review.
  */
@@ -123,6 +126,8 @@ function Review({ detail }: { detail: CaseDetail }) {
         {DISCLAIMER}
       </p>
 
+      <InjectionWarning caseId={detail.case_id} onCite={setCite} />
+
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-4">
           <CriteriaChecklist
@@ -138,6 +143,8 @@ function Review({ detail }: { detail: CaseDetail }) {
           <RiskCard risk={readiness.risk} />
         </div>
       </div>
+
+      <ApprovalActions detail={detail} disclaimer={DISCLAIMER} />
     </>
   )
 }

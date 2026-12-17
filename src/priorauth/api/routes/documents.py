@@ -1,6 +1,8 @@
-"""GET /cases/{id}/documents/{doc_id}: one uploaded file, for the evidence viewer, and
+"""GET /cases/{id}/documents/{doc_id}: one uploaded file, for the evidence viewer,
 GET /cases/{id}/documents/{doc_id}/text?page=N: one page of it as the numbered lines intake
-read (service/documents.py: read once, then cached in the database).
+read (service/documents.py: read once, then cached in the database), and
+GET /cases/{id}/injection-flags: the lines of all its documents that read like instructions
+to an automated system (service/injection.py), for the review screen's warning.
 
 The file's type was checked by its bytes at upload (PDF, DOCX, PNG, JPEG only) and it has a
 random server-side name. It is sent with nosniff, so a browser never guesses another type,
@@ -17,8 +19,9 @@ from fastapi.responses import JSONResponse, Response
 
 from priorauth.api.deps import Runtime, case_row_dep, runtime_dep
 from priorauth.api.errors import ApiError
-from priorauth.api.models import DocumentPage, NumberedLine
+from priorauth.api.models import DocumentPage, InjectionFlag, InjectionFlags, NumberedLine
 from priorauth.service.documents import DocumentTextError, document_page
+from priorauth.service.injection import injection_flags
 from priorauth.tracing import flush_traces
 
 router = APIRouter(tags=["documents"])
@@ -88,6 +91,41 @@ async def get_document_text(
         page=found.page,
         page_count=found.page_count,
         lines=[NumberedLine.model_validate(ln) for ln in found.lines],
+    )
+    return JSONResponse(
+        body.model_dump(mode="json"), headers={"Cache-Control": "private, no-store"}
+    )
+
+
+@router.get("/cases/{case_id}/injection-flags", response_model=InjectionFlags, responses={404: {}})
+async def get_injection_flags(
+    case_id: str,
+    runtime: Annotated[Runtime, Depends(runtime_dep)],
+    _row: Annotated[dict, Depends(case_row_dep)],
+) -> JSONResponse:
+    """Instruction-like lines in the case's documents. Detection only: the pipeline already
+    ignores them; this lets the reviewer see that a document tried."""
+    try:
+        scan = await asyncio.to_thread(
+            injection_flags, runtime.storage, runtime.db, runtime.work_dir, case_id
+        )
+    finally:
+        await asyncio.to_thread(flush_traces)
+    body = InjectionFlags(
+        case_id=case_id,
+        checked=scan.checked,
+        unread=scan.unread,
+        flags=[
+            InjectionFlag(
+                document_id=h.document_id,
+                name=h.name,
+                original_name=h.original_name,
+                page=h.page,
+                line=h.line,
+                excerpt=h.excerpt,
+            )
+            for h in scan.hits
+        ],
     )
     return JSONResponse(
         body.model_dump(mode="json"), headers={"Cache-Control": "private, no-store"}

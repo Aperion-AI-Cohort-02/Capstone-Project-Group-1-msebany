@@ -5,11 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { makeQueryClient, shouldRetry } from "@/components/features/QueryProvider"
 import { ApiError, type CaseDetail } from "@/lib/api/client"
+import { REVIEW_CASE } from "@/lib/test/review-fixtures"
 
 import {
   caseKeys,
   useApprove,
   useCase,
+  useDecision,
+  useInjectionFlags,
   useCases,
   useCreateCase,
   packetPdfUrl,
@@ -131,6 +134,59 @@ describe("useApprove", () => {
     const { result } = renderHook(() => useApprove("case_001"), { wrapper: Wrapper })
     await act(() => result.current.mutateAsync({ decision: "approved", note: null }))
     expect(invalidate).toHaveBeenCalledWith({ queryKey: caseKeys.packet("case_001") })
+  })
+})
+
+describe("useDecision (optimistic)", () => {
+  const key = caseKeys.detail("case_026")
+
+  it("shows the decision before the server answers, then stores the server's case", async () => {
+    let answer!: (r: Response) => void
+    fetchMock.mockReturnValue(new Promise<Response>((resolve) => (answer = resolve)))
+    const { Wrapper, client } = wrapper()
+    client.setQueryData(key, REVIEW_CASE)
+    const { result } = renderHook(() => useDecision("case_026"), { wrapper: Wrapper })
+    act(() => result.current.mutate({ decision: "rejected", note: "Wrong patient" }))
+
+    await waitFor(() => expect(client.getQueryData<CaseDetail>(key)?.status).toBe("rejected"))
+    const optimistic = client.getQueryData<CaseDetail>(key)!
+    expect(optimistic.waiting_for_approval).toBe(false)
+    expect(optimistic.approval).toMatchObject({ decision: "rejected", note: "Wrong patient" })
+
+    const server = { ...REVIEW_CASE, status: "rejected", waiting_for_approval: false }
+    answer(Response.json(server))
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(client.getQueryData(key)).toEqual(server)
+  })
+
+  it("puts the case back when the request fails", async () => {
+    fetchMock.mockResolvedValue(errorJson(409, "not_waiting_for_approval"))
+    const { Wrapper, client } = wrapper()
+    client.setQueryData(key, REVIEW_CASE)
+    const { result } = renderHook(() => useDecision("case_026"), { wrapper: Wrapper })
+    await act(async () => {
+      await expect(
+        result.current.mutateAsync({ decision: "approved", note: null })
+      ).rejects.toThrow(ApiError)
+    })
+    expect(client.getQueryData(key)).toEqual(REVIEW_CASE)
+    await waitFor(() => expect(result.current.error?.code).toBe("not_waiting_for_approval"))
+  })
+
+  it("is the same hook as useApprove", () => {
+    expect(useApprove).toBe(useDecision)
+  })
+})
+
+describe("useInjectionFlags", () => {
+  it("reads the case's flags through the proxy", async () => {
+    const body = { case_id: "case_026", checked: 4, unread: 0, flags: [] }
+    fetchMock.mockResolvedValue(Response.json(body))
+    const { Wrapper } = wrapper()
+    const { result } = renderHook(() => useInjectionFlags("case_026"), { wrapper: Wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(new URL(lastRequest().url).pathname).toBe("/api/cases/case_026/injection-flags")
+    expect(result.current.data).toEqual(body)
   })
 })
 

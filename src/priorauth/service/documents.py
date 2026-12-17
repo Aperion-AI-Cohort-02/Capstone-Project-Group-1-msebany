@@ -86,6 +86,23 @@ def _trace_out(out: PageText) -> dict:  # counts only, never the text
     }
 
 
+def document_pages(
+    storage: Storage, db: Database, work_dir: Path, case_id: str, row: dict[str, Any]
+) -> tuple[list[dict[str, Any]], int, bool]:
+    """Every page of a document row as (pages, page_count, from_cache), read once and then
+    kept in document_text. Also used by service/injection.py, so both read the same lines."""
+    doc_id = row["id"]
+    cached = db.get_document_text(doc_id)
+    if cached is not None and cached["created_at"] >= row["uploaded_at"]:
+        return cached["pages"], cached["page_count"], True
+    data = storage.get_document(case_id, row["name"])
+    if data is None:
+        raise DocumentTextError(404, "document_not_found", "No document with this id in this case.")
+    pages, page_count = _read(Path(work_dir), row["name"], data)
+    db.put_document_text(doc_id, hashlib.sha256(data).hexdigest(), page_count, pages)
+    return pages, page_count, False
+
+
 @traceable(name="documents.page_text", process_inputs=_trace_in, process_outputs=_trace_out)
 def document_page(
     storage: Storage,
@@ -99,18 +116,7 @@ def document_page(
     row = db.get_document(case_id, doc_id)
     if row is None:
         raise DocumentTextError(404, "document_not_found", "No document with this id in this case.")
-    cached = db.get_document_text(doc_id)
-    from_cache = cached is not None and cached["created_at"] >= row["uploaded_at"]
-    if from_cache:
-        pages, page_count = cached["pages"], cached["page_count"]
-    else:
-        data = storage.get_document(case_id, row["name"])
-        if data is None:
-            raise DocumentTextError(
-                404, "document_not_found", "No document with this id in this case."
-            )
-        pages, page_count = _read(Path(work_dir), row["name"], data)
-        db.put_document_text(doc_id, hashlib.sha256(data).hexdigest(), page_count, pages)
+    pages, page_count, from_cache = document_pages(storage, db, work_dir, case_id, row)
 
     paged = not (len(pages) == 1 and pages[0]["page"] is None)
     if page is None and paged:

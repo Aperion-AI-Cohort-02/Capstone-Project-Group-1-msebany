@@ -1012,6 +1012,96 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "InjectionFlag": {
+        "description": "A document line that reads like an instruction to an automated system. It was treated\nas data and ignored; the review screen shows it so the reviewer knows.",
+        "properties": {
+          "document_id": {
+            "title": "Document Id",
+            "type": "integer"
+          },
+          "excerpt": {
+            "description": "Untrusted document text (at most 160 characters).",
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "line": {
+            "description": "The line number, as the evidence viewer numbers it.",
+            "title": "Line",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Server-side file name (SourceRef.file).",
+            "title": "Name",
+            "type": "string"
+          },
+          "original_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Name"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The page (from 1); null for a DOCX.",
+            "title": "Page"
+          }
+        },
+        "required": [
+          "document_id",
+          "name",
+          "original_name",
+          "page",
+          "line",
+          "excerpt"
+        ],
+        "title": "InjectionFlag",
+        "type": "object"
+      },
+      "InjectionFlags": {
+        "properties": {
+          "case_id": {
+            "title": "Case Id",
+            "type": "string"
+          },
+          "checked": {
+            "description": "Documents read.",
+            "title": "Checked",
+            "type": "integer"
+          },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/InjectionFlag"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "unread": {
+            "description": "Documents that could not be read, so were not checked.",
+            "title": "Unread",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "case_id",
+          "checked",
+          "unread",
+          "flags"
+        ],
+        "title": "InjectionFlags",
+        "type": "object"
+      },
       "LetterClaim": {
         "additionalProperties": false,
         "description": "One factual sentence in the letter and what supports it.\n\nQA rejects a claim whose fact sources are missing from the case facts or whose\npolicy clauses do not exist in CRHP-RAD-014.",
@@ -2208,6 +2298,57 @@
         "summary": "Post Feedback",
         "tags": [
           "feedback"
+        ]
+      }
+    },
+    "/cases/{case_id}/injection-flags": {
+      "get": {
+        "description": "Instruction-like lines in the case's documents. Detection only: the pipeline already\nignores them; this lets the reviewer see that a document tried.",
+        "operationId": "get_injection_flags_cases__case_id__injection_flags_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InjectionFlags"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Get Injection Flags",
+        "tags": [
+          "documents"
         ]
       }
     },
