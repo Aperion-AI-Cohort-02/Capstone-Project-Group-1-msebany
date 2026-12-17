@@ -67,6 +67,12 @@ class CaseSummary(BaseModel):
     as_of: date | None
     route: str | None = Field(description="From the rules engine, once readiness is assessed.")
     risk: str | None = Field(description="Return-risk label: low | medium | high.")
+    risk_score: float | None = Field(
+        None, description="Return-risk probability (0-1), with the label."
+    )
+    member: str | None = Field(
+        None, description="Member name masked on the server, e.g. 'J. D•••'; never the full name."
+    )
     updated_at: datetime
 
 
@@ -75,6 +81,16 @@ class CaseList(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+class CaseKpis(BaseModel):
+    """The dashboard's cards, counted over every case."""
+
+    awaiting_review: int = Field(description="Cases waiting at the approval gate.")
+    missing_documents: int = Field(description="Cases routed to request documents.")
+    high_risk: int = Field(description="Cases with a high return-risk label.")
+    approved: int = Field(description="Cases with an approved, saved packet.")
+    total: int
 
 
 class DocumentInfo(BaseModel):

@@ -1,40 +1,32 @@
-import { FilePlus2Icon, InboxIcon, SearchXIcon } from "lucide-react"
-import Link from "next/link"
+import { Suspense } from "react"
 
-import { EmptyState } from "@/components/features/EmptyState"
+import { CasesDashboard, NewCaseButton } from "@/components/features/CasesDashboard"
 import { PageHeader } from "@/components/features/PageHeader"
-import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 
-export default async function CasesPage({ searchParams }: PageProps<"/">) {
-  const raw = (await searchParams).q
-  const query = (Array.isArray(raw) ? raw[0] : raw)?.trim()
-
-  const newCase = (
-    <Button asChild>
-      <Link href="/cases/new">
-        <FilePlus2Icon aria-hidden />
-        New case
-      </Link>
-    </Button>
-  )
-
+// The dashboard (wireframe 1). Filters, sort and the top bar's search live in the URL, which
+// the client component reads, so it renders inside <Suspense> (Cache Components).
+export default function CasesPage() {
   return (
     <>
       <PageHeader
         title="Cases"
-        description="Prior-authorization requests for lumbar spine MRI (CPT 72148), newest first."
-        actions={newCase}
+        description="Prior-authorization requests for lumbar spine MRI (CPT 72148)."
+        actions={<NewCaseButton />}
       />
-      {/* The case list arrives with the API client (P-31); until then the list is empty. */}
-      {query ? (
-        <EmptyState icon={SearchXIcon} title={`No cases match “${query}”`}>
-          Check the case ID (for example case_001) or search by the member&apos;s last name.
-        </EmptyState>
-      ) : (
-        <EmptyState icon={InboxIcon} title="No cases yet" action={newCase}>
-          Upload a clinic&apos;s documents, or start from one of the synthetic sample cases.
-        </EmptyState>
-      )}
+      <Suspense fallback={<DashboardFallback />}>
+        <CasesDashboard />
+      </Suspense>
     </>
+  )
+}
+
+function DashboardFallback() {
+  return (
+    <div className="flex flex-col gap-6" aria-busy="true" aria-label="Loading cases">
+      <Skeleton className="h-28 w-full" />
+      <Skeleton className="h-8 w-80" />
+      <Skeleton className="h-64 w-full" />
+    </div>
   )
 }

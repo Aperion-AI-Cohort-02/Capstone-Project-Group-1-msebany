@@ -79,7 +79,13 @@
   (P-36): service/evaluation.py grades the proposal metrics (METRICS: target, met / near = within
   5 points / not_met / not_measured) from reports/*.json summary blocks and risk.json model scores,
   plus rules vs rules + Gemini intake and e2e route misses; never gold.json or per-case rows.
-  Optional LANGSMITH_COMPARE_URL (http(s) only) is passed through for the page's link. GET .../documents/{doc_id}/text?page=N (evidence viewer): the numbered lines intake
+  Optional LANGSMITH_COMPARE_URL (http(s) only) is passed through for the page's link.
+  Dashboard (P-37): GET /cases takes route, risk, sort (updated|case|status|route|risk) and
+  order. Route and risk live in checkpoints, so filtering or sorting on them reads every matching
+  case and pages in Python. CaseSummary.member is masked by service/cases.mask_member_name
+  ("J. D•••"); never send the full name in a list. GET /cases/kpis counts awaiting_review,
+  missing_documents (route request_documents), high_risk and approved over every case.
+  GET .../documents/{doc_id}/text?page=N (evidence viewer): the numbered lines intake
   cites (intake.tool.read_numbered), read once per document and cached in the document_text
   table (service/documents.py); DOCX has no pages (omit page). Tests: tests/api/support.py make_api (rules only, memory saver, case_001 oracle
   facts), httpx.AsyncClient driven by asyncio.run.

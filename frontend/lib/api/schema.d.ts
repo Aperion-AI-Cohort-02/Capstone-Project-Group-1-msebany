@@ -11,11 +11,35 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Cases */
+        /**
+         * List Cases
+         * @description One page of cases. route and risk filter on the rules engine's readiness; sort by
+         *     updated, case, status, route (most urgent first when desc) or risk (score).
+         */
         get: operations["list_cases_cases_get"];
         put?: never;
         /** Post Case */
         post: operations["post_case_cases_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cases/kpis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Case Kpis
+         * @description Counts for the dashboard's cards, over every case.
+         */
+        get: operations["get_case_kpis_cases_kpis_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -300,6 +324,34 @@ export interface components {
             /** Waiting For Approval */
             waiting_for_approval: boolean;
         };
+        /**
+         * CaseKpis
+         * @description The dashboard's cards, counted over every case.
+         */
+        CaseKpis: {
+            /**
+             * Approved
+             * @description Cases with an approved, saved packet.
+             */
+            approved: number;
+            /**
+             * Awaiting Review
+             * @description Cases waiting at the approval gate.
+             */
+            awaiting_review: number;
+            /**
+             * High Risk
+             * @description Cases with a high return-risk label.
+             */
+            high_risk: number;
+            /**
+             * Missing Documents
+             * @description Cases routed to request documents.
+             */
+            missing_documents: number;
+            /** Total */
+            total: number;
+        };
         /** CaseList */
         CaseList: {
             /** Items */
@@ -318,10 +370,20 @@ export interface components {
             /** Case Id */
             case_id: string;
             /**
+             * Member
+             * @description Member name masked on the server, e.g. 'J. D•••'; never the full name.
+             */
+            member?: string | null;
+            /**
              * Risk
              * @description Return-risk label: low | medium | high.
              */
             risk: string | null;
+            /**
+             * Risk Score
+             * @description Return-risk probability (0-1), with the label.
+             */
+            risk_score?: number | null;
             /**
              * Route
              * @description From the rules engine, once readiness is assessed.
@@ -873,6 +935,10 @@ export interface operations {
                 status?: string | null;
                 /** @description Part of a case id */
                 q?: string | null;
+                route?: ("standard" | "expedited" | "request_documents" | "not_eligible") | null;
+                risk?: ("low" | "medium" | "high") | null;
+                sort?: "updated" | "case" | "status" | "route" | "risk";
+                order?: "asc" | "desc";
                 page?: number;
             };
             header?: never;
@@ -957,6 +1023,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    get_case_kpis_cases_kpis_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseKpis"];
+                };
             };
         };
     };

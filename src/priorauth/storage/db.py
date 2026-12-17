@@ -138,6 +138,13 @@ document_text = Table(  # a document's numbered lines as intake read them (evide
     Column("created_at", DateTime, nullable=False, default=datetime.now),
 )
 
+# Dashboard sort keys stored in the cases table (route and risk live in checkpoints).
+PAGE_SORT_COLUMNS = {
+    "updated": cases.c.updated_at,
+    "case": cases.c.case_id,
+    "status": cases.c.status,
+}
+
 
 def engine_url(url: str) -> str:
     """Hosted Postgres gives postgres:// or postgresql://; SQLAlchemy needs the driver."""
@@ -336,24 +343,29 @@ class Database:
         status: str | None = None,
         q: str | None = None,
         offset: int = 0,
-        limit: int = 20,
+        limit: int | None = 20,
+        sort: str = "updated",
+        descending: bool = True,
     ) -> tuple[list[dict[str, Any]], int]:
-        """Cases for the dashboard, most recently changed first, and the total matching.
+        """Cases for the dashboard and the total matching; by default most recently changed
+        first. sort: updated | case | status (case id breaks ties); limit None = every row.
         q matches part of the case id (cases hold no names to search)."""
         where = []
         if status:
             where.append(cases.c.status == status)
         if q:
             where.append(cases.c.case_id.contains(q, autoescape=True))
+        column = PAGE_SORT_COLUMNS[sort]
         with self.engine.connect() as conn:
             total = conn.execute(select(func.count()).select_from(cases).where(*where)).scalar()
             q_rows = (
                 select(cases)
                 .where(*where)
-                .order_by(cases.c.updated_at.desc(), cases.c.case_id)
+                .order_by(column.desc() if descending else column.asc(), cases.c.case_id)
                 .offset(offset)
-                .limit(limit)
             )
+            if limit is not None:
+                q_rows = q_rows.limit(limit)
             return _rows(conn, q_rows), int(total or 0)
 
     def get_document(self, case_id: str, doc_id: int) -> dict[str, Any] | None:

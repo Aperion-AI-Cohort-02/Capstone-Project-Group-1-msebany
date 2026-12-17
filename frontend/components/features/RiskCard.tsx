@@ -14,12 +14,15 @@ import { cn } from "@/lib/utils"
 
 export type RiskScore = components["schemas"]["RiskScore"]
 export type RiskFactor = components["schemas"]["RiskFactor"]
-type Level = "low" | "medium" | "high"
+export type Level = "low" | "medium" | "high"
 
 /** The model's label thresholds (src/priorauth/risk/model.py risk_label). */
 const THRESHOLDS = [0.33, 0.66] as const
 
-const LEVEL_LOOK: Record<Level, { label: string; icon: LucideIcon; tone: string; fill: string }> = {
+export const LEVEL_LOOK: Record<
+  Level,
+  { label: string; icon: LucideIcon; tone: string; fill: string }
+> = {
   low: { label: "Low", icon: CircleCheckIcon, tone: "text-success", fill: "bg-success" },
   medium: { label: "Medium", icon: CircleAlertIcon, tone: "text-warning", fill: "bg-warning" },
   high: {

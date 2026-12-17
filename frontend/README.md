@@ -73,8 +73,43 @@ npm run build && npm run test:bundle
   file can be retried alone. Then `POST /cases`, a toast, and `/cases/{id}?start=1`.
 - "Use a sample case" creates a case from `case_001`, `case_026` or `case_008` (no insurance
   card); the list is in `lib/samples.ts`.
-- `/cases/{id}` is a placeholder until wireframes 3 and 4 (P-33): it starts the run once when
-  opened with `?start=1` and lists the finished steps.
+- It lands on `/cases/{id}?start=1`, the processing screen (below), which starts the run once.
+
+## Dashboard
+
+`/` (wireframe 1, `components/features/CasesDashboard.tsx`) shows:
+
+- four queue counts from `GET /cases/kpis` (awaiting review, missing documents, high return risk,
+  approved), counted over every case; each count filters the list and shows as pressed while on;
+- status, route and risk filters;
+- the case list from `GET /cases`, 20 a page. Its headers sort it (`aria-sort`). Member names
+  arrive masked from the API (`J. D•••`); the full name never reaches the browser.
+
+Filters, sort, page and the top bar's search are kept in the URL (`lib/case-list.ts`), so a reload
+or a shared link shows the same view. While loading it shows skeleton rows. With no cases it says
+"No cases yet" and offers New case. When filters match nothing it says so and offers to clear
+them.
+
+## Processing
+
+`/cases/{id}` shows the processing screen (wireframe 3, `components/features/CaseRunProgress.tsx`)
+until the run reaches the approval gate, then the review. Each step appears as it finishes, from
+the Server-Sent Events of `POST /cases/{id}/runs`. A finished step shows:
+
+- its duration, from the saved step times, or the browser's clock until the case is refetched;
+- a one-line result, in counts only.
+
+The page also shows the tokens used against the budget and **View trace** (when tracing is on).
+Only the newest change is announced (`aria-live`).
+
+A reload never loses the run (`useCaseRun` in `hooks/use-cases.ts` reads `GET /cases/{id}/status`):
+
+- **Interrupted** (steps left, no request holds the case): the page continues the run from its
+  checkpoint by itself (at most twice per page) and says "Reconnected".
+- **Held by another request** (`status` is `running`): the page follows it, polling the case
+  every 2 s, without starting a second run. A `409 run_in_progress` is followed the same way.
+
+Locally, closing the stream stops the run part way, so a reload usually takes the first path.
 
 ## Packet
 
@@ -97,7 +132,9 @@ sample" is clicked. `e2e/evaluation.spec.ts` checks every card against
 `e2e/fixtures/evaluation_dev.json`, the API's real answer for the committed reports
 (`scripts/make_e2e_evaluation_fixture.py`; a backend test fails when it is out of date).
 
-End-to-end tests and screenshots (`e2e/new-case.spec.ts`, `e2e/case-review.spec.ts`, which also
+End-to-end tests and screenshots (`e2e/dashboard.spec.ts` and `e2e/processing.spec.ts`, which
+cover the list, the empty and loading states, mid-run progress and both kinds of reconnect;
+`e2e/new-case.spec.ts`, `e2e/case-review.spec.ts`, which also
 runs axe in light and dark mode at 1280 and 768 px, and `e2e/evidence-viewer.spec.ts`, which clicks
 every case_001 citation and checks its line is highlighted and in view; its data,
 `e2e/fixtures/case_001.json`, comes from the real intake via `scripts/make_e2e_case001_fixture.py`,
@@ -110,5 +147,5 @@ PW=$(node -e "console.log(require('crypto').randomBytes(12).toString('hex'))")
 export E2E_USER=e2e-reviewer E2E_PASSWORD="$PW" AUTH_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))") \
   DEMO_USERS="e2e-reviewer:$(node -e "console.log(require('bcryptjs').hashSync(process.argv[1], 10))" "$PW")" \
   BACKEND_URL=http://backend.invalid BACKEND_API_KEY=e2e-throwaway
-npm run build && npx playwright test e2e/new-case.spec.ts e2e/case-review.spec.ts e2e/evidence-viewer.spec.ts e2e/packet.spec.ts e2e/evaluation.spec.ts   # SCREENSHOT_DIR=... keeps the PNGs
+npm run build && npx playwright test e2e/dashboard.spec.ts e2e/processing.spec.ts e2e/new-case.spec.ts e2e/case-review.spec.ts e2e/evidence-viewer.spec.ts e2e/packet.spec.ts e2e/evaluation.spec.ts   # SCREENSHOT_DIR=... keeps the PNGs
 ```

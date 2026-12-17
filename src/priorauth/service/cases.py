@@ -151,11 +151,62 @@ def case_record(graph, db, case_id: str) -> CaseRecord | None:
     )
 
 
+# Dashboard sort keys (service level): updated | case | status come from the database;
+# route and risk from each case's checkpoint.
+SORT_KEYS = ("updated", "case", "status", "route", "risk")
+# Route order for sorting, most urgent first (schemas.Route values).
+ROUTE_ORDER = ("expedited", "standard", "request_documents", "not_eligible")
+MASK = "\u2022\u2022\u2022"
+
+
+def mask_member_name(name: object) -> str | None:
+    """A member name as the dashboard may show it: first initial and the last name's initial,
+    e.g. "Jane Q. Doe" -> "J. D•••"; one word -> "J•••". "Doe, Jane" is read as last, first.
+    The full name never leaves the API in a list."""
+    if not isinstance(name, str):
+        return None
+    text = " ".join(name.split())
+    if "," in text:
+        last, _, first = text.partition(",")
+        text = f"{first.strip()} {last.strip()}".strip()
+    parts = [p for p in text.split(" ") if p]
+    if not parts:
+        return None
+    if len(parts) == 1:
+        return f"{parts[0][0].upper()}{MASK}"
+    return f"{parts[0][0].upper()}. {parts[-1][0].upper()}{MASK}"
+
+
 @dataclass
 class CaseSummaryRecord:
     row: dict[str, Any]
     route: str | None
     risk: str | None
+    risk_score: float | None = None
+    member: str | None = None  # masked (mask_member_name)
+
+
+def _summary(graph, row: dict[str, Any]) -> CaseSummaryRecord:
+    """Route and risk from the readiness the rules engine decided (so they show as soon as
+    assess_readiness has run); the member from the intake fact, masked."""
+    state = _state(graph, row["case_id"])
+    readiness = state.readiness if state else None
+    risk = readiness.risk if readiness else None
+    name = next((f.value for f in state.facts if f.name == "member_name"), None) if state else None
+    return CaseSummaryRecord(
+        row=row,
+        route=readiness.route.value if readiness else None,
+        risk=risk.label if risk else None,
+        risk_score=risk.probability if risk else None,
+        member=mask_member_name(name),
+    )
+
+
+def _sorted_by(records: list[CaseSummaryRecord], key, descending: bool):
+    """Sort on a key that may be None; cases without one come last in both orders."""
+    present = [r for r in records if key(r) is not None]
+    missing = [r for r in records if key(r) is None]
+    return sorted(present, key=key, reverse=descending) + missing
 
 
 def case_summaries(
@@ -164,21 +215,59 @@ def case_summaries(
     *,
     status: str | None = None,
     q: str | None = None,
+    route: str | None = None,
+    risk: str | None = None,
+    sort: str = "updated",
+    order: str = "desc",
     offset: int = 0,
     limit: int = 20,
 ) -> tuple[list[CaseSummaryRecord], int]:
-    """One dashboard page: route and risk come from each case's checkpoint (the readiness
-    the rules engine decided), so they show as soon as assess_readiness has run."""
-    rows, total = db.page_cases(status=status, q=q, offset=offset, limit=limit)
-    out = []
-    for row in rows:
-        state = _state(graph, row["case_id"])
-        readiness = state.readiness if state else None
-        out.append(
-            CaseSummaryRecord(
-                row=row,
-                route=readiness.route.value if readiness else None,
-                risk=readiness.risk.label if readiness and readiness.risk else None,
-            )
+    """One dashboard page and the total matching. Filters and sorts on database columns page
+    in SQL; route and risk live in checkpoints, so filtering or sorting on them reads every
+    matching case (fine at the scale of a review queue)."""
+    descending = order == "desc"
+    if route is None and risk is None and sort not in ("route", "risk"):
+        rows, total = db.page_cases(
+            status=status, q=q, offset=offset, limit=limit, sort=sort, descending=descending
         )
-    return out, total
+        return [_summary(graph, row) for row in rows], total
+
+    rows, _ = db.page_cases(status=status, q=q, limit=None)  # most recently changed first
+    records = [_summary(graph, row) for row in rows]
+    if route is not None:
+        records = [r for r in records if r.route == route]
+    if risk is not None:
+        records = [r for r in records if r.risk == risk]
+    if sort == "route":
+        rank = {name: i for i, name in enumerate(ROUTE_ORDER)}
+        # Descending = most urgent first, the useful default for a queue.
+        records = _sorted_by(
+            records, lambda r: rank.get(r.route, len(rank)) if r.route else None, not descending
+        )
+    elif sort == "risk":
+        records = _sorted_by(records, lambda r: r.risk_score, descending)
+    elif sort in ("case", "status"):
+        field_name = "case_id" if sort == "case" else "status"
+        records = sorted(records, key=lambda r: r.row[field_name], reverse=descending)
+    return records[offset : offset + limit], len(records)
+
+
+@dataclass
+class CaseKpiCounts:
+    awaiting_review: int
+    missing_documents: int
+    high_risk: int
+    approved: int
+    total: int
+
+
+def case_kpis(graph, db) -> CaseKpiCounts:
+    """The dashboard's cards, over every case (not one page)."""
+    records = [_summary(graph, row) for row in db.list_cases()]
+    return CaseKpiCounts(
+        awaiting_review=sum(r.row["status"] == "awaiting_approval" for r in records),
+        missing_documents=sum(r.route == "request_documents" for r in records),
+        high_risk=sum(r.risk == "high" for r in records),
+        approved=sum(r.row["status"] == "saved" for r in records),
+        total=len(records),
+    )

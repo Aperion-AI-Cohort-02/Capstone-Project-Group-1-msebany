@@ -91,6 +91,7 @@ def test_docs_and_openapi_list_every_endpoint(api):
         ("get", "/health"),
         ("get", "/cases"),
         ("post", "/cases"),
+        ("get", "/cases/kpis"),
         ("get", "/cases/{case_id}"),
         ("post", "/cases/{case_id}/runs"),
         ("get", "/cases/{case_id}/status"),
