@@ -60,6 +60,13 @@
   5-char SHA-1 prefix, Add-Padding, 2 s; error -> "unknown" = accept; off with
   PRIORAUTH_OFFLINE or PWNED_PASSWORDS=off), tokens.py (token_urlsafe(32), SHA-256 stored).
   Settings read fresh per call unless passed. Hash in asyncio.to_thread from async code.
+  accounts/cli.py (ACC-03, `python -m priorauth.accounts`): import-demo-users (DEMO_USERS via
+  Settings, parseDemoUsers rules, malformed entries never printed, idempotent), create-admin
+  (invite link, or --password-prompt via getpass; never a password argument), reset-link,
+  unlock. Each change + audit row (actor_username "system:cli"; actions user.imported,
+  user.invited, user.created, auth.password_reset_requested, user.unlocked) in one
+  transaction. Links: APP_BASE_URL + /invite#t= or /reset-password#t= (token in the fragment).
+  Exit 0 done, 1 refused, 2 not configured.
 - The filesystem is read-only in production except /tmp. Caches go to Settings.cache_dir.
 - Checkpoints: agents.graph.make_checkpointer() picks the saver from Settings.checkpointer
   (PRIORAUTH_CHECKPOINTER): auto = sync PostgresSaver (psycopg pool) when DATABASE_URL is

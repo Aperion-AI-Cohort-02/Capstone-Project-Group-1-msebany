@@ -102,6 +102,14 @@ class Settings(BaseSettings):
     password_min_length: int = Field(15, ge=8, le=128, validation_alias="PASSWORD_MIN_LENGTH")
     # Have I Been Pwned range check (accounts/pwned.py); always off with PRIORAUTH_OFFLINE.
     pwned_passwords: Literal["on", "off"] = Field("on", validation_alias="PWNED_PASSWORDS")
+    # Start of invite and reset links. Never taken from a request header: a forged Host would
+    # send links to someone else's site. http(s) only, no trailing slash.
+    app_base_url: str = Field("http://localhost:3000", validation_alias="APP_BASE_URL")
+    invite_ttl_hours: int = Field(72, gt=0, validation_alias="INVITE_TTL_HOURS")
+    reset_ttl_minutes: int = Field(30, gt=0, validation_alias="RESET_TTL_MINUTES")
+    # The old demo logins (username:bcrypt-hash,...), read only by
+    # `python -m priorauth.accounts import-demo-users`. Removed with the demo path (ACC-17).
+    demo_users: SecretStr | None = Field(None, validation_alias="DEMO_USERS")
 
     @field_validator("gemini_api_key", mode="before")
     @classmethod
@@ -116,6 +124,15 @@ class Settings(BaseSettings):
         if isinstance(v, str):
             v = v.strip()
             return v if v.lower().startswith(("https://", "http://")) else None
+        return v
+
+    @field_validator("app_base_url", mode="before")
+    @classmethod
+    def _http_base_url(cls, v: object) -> object:
+        if isinstance(v, str):
+            v = v.strip().rstrip("/")
+            if not v.lower().startswith(("https://", "http://")):
+                raise ValueError("APP_BASE_URL must start with http:// or https://")
         return v
 
     @field_validator("offline", mode="before")
