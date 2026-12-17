@@ -1,7 +1,8 @@
 """The FastAPI app (guide ch. 9 endpoints, ch. 13 controls).
 
 - Every route except /health needs X-API-Key = BACKEND_API_KEY and a permission
-  (require(...), api/deps.py and api/permissions.py). The browser
+  (require(...), api/deps.py and api/permissions.py). /internal/auth/* (sign-in, Next.js
+  server only) needs the key but no permission: nobody is signed in yet. The browser
   never calls this API directly: the Next.js server routes add the key.
 - CORS allows only ALLOWED_ORIGINS, and only the methods and headers the frontend uses.
 - POST routes are rate limited (api/limits.py).
@@ -38,6 +39,7 @@ from priorauth.api.routes import (
     evaluation,
     feedback,
     health,
+    internal_auth,
     packet,
     runs,
 )
@@ -76,6 +78,7 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
     app.state.limiter = limiter
     install_error_handlers(app)
     app.include_router(health.router)
+    app.include_router(internal_auth.router, dependencies=[Depends(require_api_key)])
     for module in PROTECTED:
         app.include_router(module.router, dependencies=[Depends(require_api_key)])
     app.add_middleware(

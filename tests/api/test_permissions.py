@@ -52,7 +52,7 @@ ROUTE_PERMISSIONS = {
     ("GET", "/cases/{case_id}/packet.pdf"): "packet:read",
     ("GET", "/evaluation/summary"): "evaluation:read",
 }
-PUBLIC = {("GET", "/health")}  # and later /internal/auth/* (ACC-05)
+PUBLIC = {("GET", "/health")}  # plus /internal/auth/* (sign-in, ACC-05): no require()
 
 
 def _concrete(path: str) -> str:

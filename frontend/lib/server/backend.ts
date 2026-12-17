@@ -20,8 +20,10 @@ const FORWARD_RESPONSE_HEADERS = [
   "x-content-type-options", // nosniff on documents: the browser never guesses another type
 ] as const
 
-/** Path segments the proxy never forwards (their own route handlers, or path tricks). */
-const REFUSED_FIRST_SEGMENTS = new Set(["auth", "uploads"])
+/** Path segments the proxy never forwards: Next.js's own route handlers (auth, uploads) and
+ * FastAPI's server-to-server sign-in routes (/internal/auth/*), which a browser must never
+ * reach with the API key added. */
+const REFUSED_FIRST_SEGMENTS = new Set(["auth", "uploads", "internal"])
 
 export type BackendConfig = { url: string; apiKey: string }
 

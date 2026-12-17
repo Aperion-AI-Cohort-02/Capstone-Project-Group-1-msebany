@@ -107,6 +107,10 @@ class Settings(BaseSettings):
     app_base_url: str = Field("http://localhost:3000", validation_alias="APP_BASE_URL")
     invite_ttl_hours: int = Field(72, gt=0, validation_alias="INVITE_TTL_HOURS")
     reset_ttl_minutes: int = Field(30, gt=0, validation_alias="RESET_TTL_MINUTES")
+    # Account lockout (api/routes/internal_auth.py): after this many wrong passwords in a row
+    # the account is locked for lockout_minutes. Short locks limit deliberate lock-outs.
+    lockout_threshold: int = Field(10, gt=0, validation_alias="LOCKOUT_THRESHOLD")
+    lockout_minutes: int = Field(15, gt=0, validation_alias="LOCKOUT_MINUTES")
     # The old demo logins (username:bcrypt-hash,...), read only by
     # `python -m priorauth.accounts import-demo-users`. Removed with the demo path (ACC-17).
     demo_users: SecretStr | None = Field(None, validation_alias="DEMO_USERS")
