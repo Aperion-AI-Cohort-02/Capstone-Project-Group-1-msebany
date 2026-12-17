@@ -23,7 +23,7 @@ function post(body: unknown) {
 
 beforeEach(() => {
   vi.stubEnv("BLOB_READ_WRITE_TOKEN", "vercel_blob_rw_test_0123456789") // gitleaks:allow (fake)
-  authMock.mockResolvedValue({ user: { name: "reviewer1" } })
+  authMock.mockResolvedValue({ user: { name: "reviewer1", role: "reviewer" } })
   handleUploadMock.mockResolvedValue({ type: "blob.generate-client-token", clientToken: "tok" })
 })
 
@@ -39,6 +39,24 @@ describe("POST /api/uploads", () => {
     const res = await POST(post(TOKEN_BODY))
     expect(res.status).toBe(401)
     expect(handleUploadMock).not.toHaveBeenCalled()
+  })
+
+  it.each(["viewer", "unknown-role", undefined])(
+    "refuses role %s with 403 forbidden (no cases:create)",
+    async (role) => {
+      authMock.mockResolvedValue({ user: { name: "guest1", role } })
+      const res = await POST(post(TOKEN_BODY))
+      expect(res.status).toBe(403)
+      expect(await res.json()).toEqual({
+        error: { code: "forbidden", message: "Your role does not allow this." },
+      })
+      expect(handleUploadMock).not.toHaveBeenCalled()
+    }
+  )
+
+  it("serves an admin (admins may also create cases)", async () => {
+    authMock.mockResolvedValue({ user: { name: "admin", role: "admin" } })
+    expect((await POST(post(TOKEN_BODY))).status).toBe(200)
   })
 
   it("issues tokens limited to PDF, DOCX, PNG, JPEG and 10 MB", async () => {

@@ -13,13 +13,32 @@ npm run dev   # http://localhost:3000 (sign in with a DEMO_USERS account)
 Set these in `frontend/.env.local` (git-ignored). All are server-only: never prefix them with
 `NEXT_PUBLIC_`.
 
-| Variable                | Purpose                                                                                                                                                                      |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AUTH_SECRET`           | Auth.js cookie encryption key. Generate with `npx auth secret`.                                                                                                              |
-| `DEMO_USERS`            | Demo reviewers as `username:bcrypt-hash` pairs, comma separated. Hash a password with `node -e "console.log(require('bcryptjs').hashSync(process.argv[1], 12))" 'password'`. |
-| `BACKEND_URL`           | FastAPI backend, e.g. `http://localhost:8080` (used by the `/api` proxy).                                                                                                    |
-| `BACKEND_API_KEY`       | Sent to the backend as `X-API-Key` by the proxy.                                                                                                                             |
-| `BLOB_READ_WRITE_TOKEN` | Vercel Blob store token; `/api/uploads` uses it to issue short-lived client-upload tokens.                                                                                   |
+| Variable                       | Purpose                                                                                                                                                                                                         |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AUTH_SECRET`                  | Auth.js cookie encryption key. Generate with `npx auth secret`.                                                                                                                                                 |
+| `DEMO_USERS`                   | Demo reviewers as `username:bcrypt-hash` pairs, comma separated. Hash a password with `node -e "console.log(require('bcryptjs').hashSync(process.argv[1], 12))" 'password'`.                                    |
+| `BACKEND_URL`                  | FastAPI backend, e.g. `http://localhost:8080` (used by the `/api` proxy).                                                                                                                                       |
+| `BACKEND_API_KEY`              | Sent to the backend as `X-API-Key` by the proxy.                                                                                                                                                                |
+| `BLOB_READ_WRITE_TOKEN`        | Vercel Blob store token; `/api/uploads` uses it to issue short-lived client-upload tokens.                                                                                                                      |
+| `AUTH_SOURCE`                  | `demo` (default when unset): sign in with `DEMO_USERS`, everyone a reviewer. `backend`: sign in through FastAPI's `/internal/auth/login` (users table, roles, lockout); the backend's `AUTH_SOURCE` must match. |
+| `AUTH_SESSION_RECHECK_SECONDS` | With `AUTH_SOURCE=backend`: how often a request re-checks the account with the backend (default `300`). A disabled user or an old session version then ends the session.                                        |
+| `AUTH_MAX_SESSION_HOURS`       | With `AUTH_SOURCE=backend`: absolute session life, whatever the activity (default `12`).                                                                                                                        |
+
+### Sign in through the backend (`AUTH_SOURCE=backend`)
+
+1. Start the API with `AUTH_SOURCE=backend` and a `DATABASE_URL` (see the root `CLAUDE.md`).
+2. Create accounts: `uv run python -m priorauth.accounts import-demo-users` (every `DEMO_USERS`
+   entry becomes an active reviewer with the same password), or `create-admin`.
+3. Set `AUTH_SOURCE=backend` in `.env.local` and restart `npm run dev`. Sessions from the demo
+   sign-in end at once (they have no user id); sign in again.
+
+The session cookie then holds the user id, username, display name, role and session version
+(`lib/auth/session-token.ts`). Every `AUTH_SESSION_RECHECK_SECONDS` Auth.js asks
+`/internal/auth/session`; a 401 ends the session. When the backend cannot answer, the session is
+kept and checked again on the next request (FastAPI still checks the version on every API call).
+An API answer `401 session_revoked` or `not_signed_in` signs the browser out and opens
+`/login?reason=ended` ("Your session has ended."). `/admin/*` pages need role `admin` (others go
+to `/forbidden`); FastAPI checks every admin call again.
 
 ## Scripts
 
@@ -46,10 +65,15 @@ The browser never calls the backend. Everything goes through the Next.js server:
 
 - `lib/api/client.ts`: openapi-fetch client typed from `schema.d.ts`, base URL `/api`.
 - `app/api/[...path]/route.ts`: GET/POST proxy to `BACKEND_URL`. Needs a session (401 JSON
-  otherwise), adds `X-API-Key` and `X-Reviewer` (the login name), drops any such headers sent by
-  the browser, and streams the response back unbuffered (Server-Sent Events for runs).
-- `app/api/uploads/route.ts`: Vercel Blob client-upload tokens for signed-in users (PDF, DOCX,
-  PNG, JPEG; 10 MB; limits in `lib/uploads.ts`). The backend checks every file again.
+  otherwise), adds `X-API-Key`, `X-Reviewer` (the login name), `X-Client-IP` (first
+  `x-forwarded-for` value) and, with `AUTH_SOURCE=backend`, `X-User-Id` and `X-Session-Version`;
+  drops any such headers sent by the browser (the role is never sent: FastAPI reads it from the
+  database); refuses `auth`, `uploads` and `internal` paths; and streams the response back
+  unbuffered (Server-Sent Events for runs).
+- `app/api/uploads/route.ts`: Vercel Blob client-upload tokens for signed-in users whose role may
+  create cases (admin, reviewer; a viewer gets 403 `forbidden`, since this route never reaches
+  FastAPI) (PDF, DOCX, PNG, JPEG; 10 MB; limits in `lib/uploads.ts`). The backend checks every
+  file again.
 - `hooks/use-cases.ts`: TanStack Query hooks `useCases`, `useCase`, `useCreateCase`,
   `useDecision` (alias `useApprove`; optimistic, rolled back on error), `useInjectionFlags`,
   `usePacket` (GET /cases/{id}/packet; `packetPdfUrl` for the PDF download), and

@@ -65,6 +65,41 @@ describe("/api proxy", () => {
     expect(headers.get("accept")).toBe("application/json")
   })
 
+  it("adds the backend identity headers from the session and drops browser copies", async () => {
+    authMock.mockResolvedValue({
+      user: { name: "reviewer1", id: "u_123", sessionVersion: 4, role: "viewer" },
+    })
+    await GET(
+      req("/api/cases", {
+        headers: {
+          "X-User-Id": "u_admin",
+          "X-Session-Version": "99",
+          "X-Client-IP": "10.9.9.9",
+          "X-Role": "admin",
+          "x-forwarded-for": "203.0.113.7, 10.0.0.1",
+        },
+      }),
+      ctx(["cases"])
+    )
+    const headers = new Headers(fetchMock.mock.calls[0]![1].headers)
+    expect(headers.get("x-user-id")).toBe("u_123")
+    expect(headers.get("x-session-version")).toBe("4")
+    expect(headers.get("x-client-ip")).toBe("203.0.113.7")
+    expect(headers.get("x-reviewer")).toBe("reviewer1")
+    // The role is never sent: FastAPI reads it from the database.
+    expect(headers.get("x-role")).toBeNull()
+    expect(headers.get("x-forwarded-for")).toBeNull()
+  })
+
+  it("sends no user id or version for a demo session, and loopback without x-forwarded-for", async () => {
+    authMock.mockResolvedValue({ user: { name: "reviewer1", id: "reviewer1", role: "reviewer" } })
+    await GET(req("/api/cases", { headers: { "X-User-Id": "u_admin" } }), ctx(["cases"]))
+    const headers = new Headers(fetchMock.mock.calls[0]![1].headers)
+    expect(headers.get("x-user-id")).toBeNull()
+    expect(headers.get("x-session-version")).toBeNull()
+    expect(headers.get("x-client-ip")).toBe("127.0.0.1")
+  })
+
   it("forwards a POST body", async () => {
     await POST(
       req("/api/cases/case_001/approval", {
