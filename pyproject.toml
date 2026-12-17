@@ -9,7 +9,7 @@ description = "PriorAuth Intelligence: multi-agent prior-authorization packet pr
 readme = "README.md"
 # One interpreter everywhere (dev, CI, Docker): an application, not a library, so the
 # upper bound keeps uv.lock to a single Python. To move to 3.13, change this,
-# .python-version and the Dockerfile base image together, then `uv lock`.
+# .python-version and the Dockerfile.vercel base image together, then `uv lock`.
 requires-python = ">=3.12,<3.13"
 # Core: what every team member needs. Heavier stacks are optional extras below,
 # so each owner installs only what their area uses.
@@ -95,7 +95,7 @@ server = [
     "reportlab>=4.1",  # packet PDF (service/packet_pdf.py), rendered by save_packet
 ]
 # The one data-extra package the end-to-end eval imports (generator.scenarios), for images
-# that run the eval without the full data extra (augraphy needs libGL; see Dockerfile).
+# that run the eval without the full data extra (augraphy needs libGL in slim images).
 eval = [
     "faker>=25",
 ]
@@ -114,7 +114,14 @@ where = ["src"]
 # reads it first, so a read-only filesystem never needs to embed the clauses.
 [tool.setuptools.package-data]
 # api/limits.env: the empty config slowapi reads instead of ./.env (api/limits.py).
-priorauth = ["policy/embeddings.json", "api/limits.env"]
+# intake/models and risk/models: the trained classifier and risk model the API loads.
+priorauth = [
+    "policy/embeddings.json",
+    "api/limits.env",
+    "intake/models/*.joblib",
+    "risk/models/*.joblib",
+    "risk/models/*.ubj",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

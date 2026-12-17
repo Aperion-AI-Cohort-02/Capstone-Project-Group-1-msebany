@@ -1,4 +1,12 @@
-# Keep the build context small and secret-free.
+# Build context for Dockerfile.vercel: small and secret-free. The image copies only
+# pyproject.toml, uv.lock, README.md, src/, data/policy, data/cases and reports/*.json.
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local environments, caches, outputs
 .git
 .venv
 .cache
@@ -6,11 +14,27 @@
 .ruff_cache
 **/__pycache__
 *.egg-info
+**/node_modules
 runs
 augraphy_cache
-.env
-.env.*
-!.env.example
+ci-reports
+
+# Not part of the API image
+tests
+docs
+frontend
+infra
+scripts
+.github
 .claude
 .vscode
-ci-reports
+*.docx
+.dockerignore
+Dockerfile.vercel
+
+# Clean text of the scanned cases: evaluation and OCR-test input only (tests mount it).
+data/cases/*/clean
+
+# Only the committed reports the Evaluation page reads.
+reports/*
+!reports/*.json

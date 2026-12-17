@@ -23,8 +23,10 @@ decides medical necessity, never submits anything to a payer. All data is synthe
 - Backend tests: `uv run pytest -q`
 - Lint: `uv run ruff check src tests && uv run ruff format --check src tests`
 - One case (CLI): `uv run python -m priorauth.run data/cases/case_001 --as-of 2026-12-01`
-- Review screen: `uv run streamlit run src/priorauth/ui/app.py` (or `docker compose up ui`)
-- Dev-split evaluation: `docker compose run eval`
+- Review screen: `uv run streamlit run src/priorauth/ui/app.py`
+- Dev-split evaluation: `uv run python -m priorauth.evaluation.e2e_eval --split dev --intake rules --out reports`
+- API image (Vercel Container Runtime): `docker build -f Dockerfile.vercel -t priorauth-api .`
+- Full stack locally (api + Postgres + frontend): `docker compose -f infra/docker-compose.yml up --build`
 - LangSmith datasets (create or update priorauth-dev / priorauth-test from gold.json, no document
   text): `uv run python -m priorauth.evaluation.langsmith_datasets`
 - LangSmith experiment: `uv run python -m priorauth.evaluation.langsmith_eval --dataset

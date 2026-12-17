@@ -13,7 +13,17 @@ from pathlib import Path
 
 from priorauth.schemas import CriterionId, PolicyClause
 
-POLICY_PATH = Path(__file__).resolve().parents[3] / "data" / "policy" / "CRHP-RAD-014.md"
+POLICY_NAME = Path("data") / "policy" / "CRHP-RAD-014.md"
+# Source checkout (editable install): the repo's data/ folder. Installed package (the API
+# image, Dockerfile.vercel): data/policy next to the working directory (/app).
+_REPO_POLICY = Path(__file__).resolve().parents[3] / POLICY_NAME
+
+
+def _policy_path(repo_path: Path = _REPO_POLICY) -> Path:
+    return repo_path if repo_path.is_file() else POLICY_NAME.resolve()
+
+
+POLICY_PATH = _policy_path()
 
 _CLAUSE_START = re.compile(r"^- \*\*(C[1-7]\.\d+)\*\*\s*(.*)$")
 

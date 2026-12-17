@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      # uv (pinned, same as the Dockerfile) creates .venv with the Python in .python-version
+      # uv (pinned, same as Dockerfile.vercel) creates .venv with the Python in .python-version
       # and puts it on PATH for later steps.
       - uses: astral-sh/setup-uv@v7
         with:
@@ -158,17 +158,35 @@ jobs:
         run: df -h /
 
       - name: Build image
-        # Base image from the AWS ECR Public mirror (see the Dockerfile's PYTHON_IMAGE).
+        # Base image from the AWS ECR Public mirror (see Dockerfile.vercel's PYTHON_IMAGE).
         run: >-
-          docker build -t priorauth:ci
+          docker build -f Dockerfile.vercel -t priorauth-api:ci
           --build-arg PYTHON_IMAGE=public.ecr.aws/docker/library/python:3.12-slim .
 
-      - name: Disk space after build
-        run: df -h /
+      - name: Disk space after build and image size
+        run: |
+          df -h /
+          docker images priorauth-api:ci --format "{{.Repository}}:{{.Tag}} {{.Size}}"
 
-      # Adds the dev extra (pytest) from the same lock, keeping the image's extras.
+      - name: API imports, policy and models load
+        run: >-
+          docker run --rm priorauth-api:ci python -c
+          "import priorauth.api.main;
+          from priorauth.policy.loader import load_policy;
+          from priorauth.intake.classify import MODEL_PATH as c;
+          from priorauth.risk.model import MODEL_PATH as r;
+          assert load_policy() and c.is_file() and r.is_file()"
+
+      # tests/ and the cases' clean/ text are not in the image: mount them read-only.
+      # pytest goes to /tmp for this run only; the image itself has no test packages.
       - name: OCR tests inside the image
         run: >-
-          docker run --rm priorauth:ci
-          sh -c "uv sync --locked --extra server --extra agents --extra eval --extra dev
-          && pytest -q tests/test_intake_ocr.py"
+          docker run --rm
+          -v "$GITHUB_WORKSPACE/tests:/app/tests:ro"
+          -v "$GITHUB_WORKSPACE/data/cases:/app/data/cases:ro"
+          priorauth-api:ci
+          sh -c "pip install -q --disable-pip-version-check --target /tmp/pt pytest
+          && PYTHONPATH=/tmp/pt python -m pytest -q -p no:cacheprovider tests/test_intake_ocr.py"
+
+      - name: Compose file is valid
+        run: docker compose -f infra/docker-compose.yml config -q
