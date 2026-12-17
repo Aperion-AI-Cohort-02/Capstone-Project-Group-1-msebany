@@ -67,6 +67,16 @@
   user.invited, user.created, auth.password_reset_requested, user.unlocked) in one
   transaction. Links: APP_BASE_URL + /invite#t= or /reset-password#t= (token in the fragment).
   Exit 0 done, 1 refused, 2 not configured.
+  email/ (ACC-08; guide ch. 8): senders.py EmailSender.send(to, subject, text, html) -> bool,
+  never raises; get_email_sender(settings) by EMAIL_MODE (unset: console if env "local", else
+  off): off (False), console (stdout print, EmailConfigError unless env "local"), outbox
+  (<cache_dir>/outbox/<utc>-<hex>.json), resend (httpx POST api.resend.com/emails, Bearer
+  RESEND_API_KEY, explicit User-Agent (Resend 403s without one), Idempotency-Key, from
+  EMAIL_FROM; missing key/sender = EmailConfigError; PRIORAUTH_OFFLINE -> OffSender). Never
+  log an address, link or body: failures log exception type or HTTP status only (tested).
+  templates.py: invite_email / reset_email / password_changed_email -> Email(subject, text,
+  html); every value html.escape'd, times in UTC, disclaimer line, no case data or password.
+  tests/email/ has no __init__.py on purpose (it would shadow the stdlib email package).
 - Identity and permissions (ACC-04): every protected route has
   `dependencies=[Depends(require("<permission>"))]` (api/deps.py); a test walks every route
   (tests/api/test_permissions.py, via fastapi.routing.iter_route_contexts) and the guide's

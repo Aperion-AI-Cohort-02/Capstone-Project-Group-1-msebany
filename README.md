@@ -109,6 +109,16 @@ it with `X-API-Key`; the browser proxy never forwards `/internal/*`). After `LOC
 (default 10) wrong passwords in a row an account is locked for `LOCKOUT_MINUTES` (default 15);
 `unlock` above clears it sooner.
 
+Invite, reset and "password changed" emails are sent by the backend (`priorauth.email`) in
+one of four modes, set with `EMAIL_MODE`:
+
+| `EMAIL_MODE` | What happens | Default |
+|---|---|---|
+| `off` | Nothing is sent; the admin copies the link from the screen | when `PRIORAUTH_ENV` is not `local` |
+| `console` | The whole email, link included, is printed in the backend terminal; refused unless `PRIORAUTH_ENV=local` | when `PRIORAUTH_ENV=local` |
+| `outbox` | Each email is written as a JSON file under `<cache dir>/outbox/` (e2e tests, manual QA) | |
+| `resend` | Sent through the Resend REST API; needs `RESEND_API_KEY` and `EMAIL_FROM` (an address on a domain verified in Resend) | |
+
 Against a hosted database, put its `DATABASE_URL` in a temporary shell variable for the one
 command, never in a file in the repo.
 

@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from dotenv import dotenv_values
-from pydantic import AliasChoices, Field, SecretStr, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 DEFAULT_MODEL = "gemini-3.8-flash"
@@ -118,6 +118,17 @@ class Settings(BaseSettings):
     # before accounts (admin-only permissions refused); backend = the users table, checked on
     # every request. Switched together with the Next.js AUTH_SOURCE; "demo" goes in ACC-17.
     auth_source: Literal["demo", "backend"] = Field("demo", validation_alias="AUTH_SOURCE")
+    # How invite, reset and "password changed" emails go out (priorauth.email): off = nothing
+    # is sent (the admin copies the link), console = printed in the terminal (local only),
+    # outbox = JSON files under cache_dir/outbox (e2e tests), resend = the Resend REST API.
+    # Unset: console when env is "local", else off.
+    email_mode: Literal["off", "console", "outbox", "resend"] | None = Field(
+        None, validation_alias="EMAIL_MODE"
+    )
+    resend_api_key: SecretStr | None = Field(None, validation_alias="RESEND_API_KEY")
+    # Sender for resend mode, on a verified domain:
+    # "PriorAuth Intelligence <no-reply@example.org>".
+    email_from: str | None = Field(None, validation_alias="EMAIL_FROM")
 
     @field_validator("gemini_api_key", mode="before")
     @classmethod
@@ -158,6 +169,14 @@ class Settings(BaseSettings):
         if isinstance(v, str):
             return [o.strip() for o in v.split(",") if o.strip()]
         return v
+
+    @model_validator(mode="after")
+    def _default_email_mode(self) -> Settings:
+        # Printing links is fine on your own computer; anywhere else they would end up in
+        # shared logs, so the default there is to send nothing.
+        if self.email_mode is None:
+            self.email_mode = "console" if self.env == "local" else "off"
+        return self
 
 
 @lru_cache(maxsize=1)
