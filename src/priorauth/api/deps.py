@@ -7,6 +7,8 @@ Why here: every route needs the same few things, and tests swap them in one plac
   refuses every protected route (503): it never runs open by accident.
 - The reviewer comes from the X-Reviewer header, which the Next.js proxy fills from the
   login session; never from a request body (guide ch. 13).
+- Who the caller is and what they may do: current_user and require(permission) (Reviewer
+  Accounts guide ch. 3). Every protected route has a require(); a test walks app.routes.
 - Runtime holds the process's one compiled graph and its checkpointer, built on first use
   (make_checkpointer runs .setup() once), plus storage and the metadata database.
 """
@@ -14,7 +16,9 @@ Why here: every route needs the same few things, and tests swap them in one plac
 from __future__ import annotations
 
 import hmac
+import logging
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Any
@@ -22,16 +26,24 @@ from typing import Annotated, Any
 from fastapi import Depends, Request
 from fastapi.security import APIKeyHeader
 
+from priorauth.accounts.audit import record
 from priorauth.api.errors import ApiError
+from priorauth.api.permissions import ALL_PERMISSIONS, allows
 from priorauth.config import Settings, get_settings
 from priorauth.service.cases import work_dir
 from priorauth.service.uploads import BlobUrlFetcher, Fetcher
 from priorauth.storage import Storage, get_storage, open_database
+from priorauth.storage.accounts import get_user
 from priorauth.storage.db import Database
 
 API_KEY_HEADER = "X-API-Key"
 REVIEWER_HEADER = "X-Reviewer"
+USER_ID_HEADER = "X-User-Id"
+SESSION_VERSION_HEADER = "X-Session-Version"
+CLIENT_IP_HEADER = "X-Client-IP"
 MAX_REVIEWER_LEN = 255
+
+logger = logging.getLogger(__name__)
 
 _api_key = APIKeyHeader(name=API_KEY_HEADER, auto_error=False, description="BACKEND_API_KEY")
 
@@ -51,6 +63,113 @@ def require_api_key(
         raise ApiError(401, "missing_api_key", f"The {API_KEY_HEADER} header is required.")
     if not hmac.compare_digest(key.encode(), expected.encode()):
         raise ApiError(401, "invalid_api_key", f"The {API_KEY_HEADER} header is not valid.")
+
+
+@dataclass(frozen=True)
+class CurrentUser:
+    """Who is calling. id is None in demo mode (no users table yet)."""
+
+    id: str | None
+    username: str
+    display_name: str
+    role: str
+
+
+_accounts_db_lock = threading.Lock()
+
+
+def accounts_db(request: Request) -> Database | None:
+    """The database with the users table: the runtime's when it exists, else one opened once
+    per app (like /health), so a read-only route never builds the graph for a user lookup."""
+    state = request.app.state
+    if state.runtime is not None:
+        return state.runtime.db
+    if getattr(state, "accounts_db", None) is None:
+        with _accounts_db_lock:
+            if getattr(state, "accounts_db", None) is None:
+                state.accounts_db = open_database(state.settings)
+    return state.accounts_db
+
+
+def _session_ended() -> ApiError:
+    return ApiError(401, "session_revoked", "Your session has ended. Please sign in again.")
+
+
+def current_user(
+    request: Request, settings: Annotated[Settings, Depends(settings_dep)]
+) -> CurrentUser:
+    """The caller, from headers only the Next.js server sets (the API key proves that).
+
+    AUTH_SOURCE=demo: X-Reviewer as a reviewer, as before accounts.
+    AUTH_SOURCE=backend: X-User-Id and X-Session-Version must name an active user whose
+    session version is unchanged (else 401 session_revoked), and X-Reviewer must be that
+    user's username (else 422). The role comes from the database, never from a header."""
+    reviewer = (request.headers.get(REVIEWER_HEADER) or "").strip()
+    if settings.auth_source == "demo":
+        return CurrentUser(id=None, username=reviewer, display_name=reviewer, role="reviewer")
+    user_id = (request.headers.get(USER_ID_HEADER) or "").strip()
+    version = (request.headers.get(SESSION_VERSION_HEADER) or "").strip()
+    if not user_id or not version.isdigit():
+        raise _session_ended()
+    db = accounts_db(request)
+    if db is None:
+        raise ApiError(503, "database_not_configured", "DATABASE_URL is not set.")
+    with db.engine.connect() as conn:
+        row = get_user(conn, user_id)
+    if row is None or row["status"] != "active" or row["session_version"] != int(version):
+        raise _session_ended()
+    if reviewer != row["username"]:
+        raise ApiError(
+            422,
+            "reviewer_required",
+            f"The {REVIEWER_HEADER} header must be the signed-in user's username.",
+        )
+    return CurrentUser(
+        id=row["id"], username=row["username"], display_name=row["display_name"], role=row["role"]
+    )
+
+
+def _record_denied(request: Request, user: CurrentUser, permission: str) -> None:
+    """Write access.denied; a failure is logged by type and never changes the response."""
+    try:
+        db = accounts_db(request)
+        if db is None:
+            return
+        actor = user if user.id else (user.username or None)
+        record(
+            db,
+            actor,
+            "access.denied",
+            None,
+            None,
+            None,
+            "denied",
+            request,
+            permission=permission,
+            method=request.method,
+            path=request.url.path,
+        )
+    except Exception as exc:  # noqa: BLE001  the audit never breaks a request
+        logger.warning("audit write failed: %s", type(exc).__name__)
+
+
+def require(permission: str) -> Callable[..., CurrentUser]:
+    """A dependency that returns the caller when their role has the permission, else 403
+    forbidden (and an access.denied audit row). Put it on every protected route."""
+    if permission not in ALL_PERMISSIONS:
+        raise ValueError(f"unknown permission: {permission}")
+
+    def dependency(
+        request: Request, user: Annotated[CurrentUser, Depends(current_user)]
+    ) -> CurrentUser:
+        if allows(user.role, permission):
+            return user
+        _record_denied(request, user, permission)
+        raise ApiError(403, "forbidden", "Your role does not allow this.")
+
+    dependency.permission = permission  # type: ignore[attr-defined]  (route inventory test)
+    dependency.__name__ = "require_" + permission.replace(":", "_")
+    return dependency
 
 
 def reviewer_dep(request: Request) -> str:

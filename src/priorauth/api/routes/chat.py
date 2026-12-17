@@ -14,7 +14,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 
 from priorauth.api import limits
-from priorauth.api.deps import Runtime, case_row_dep, runtime_dep
+from priorauth.api.deps import Runtime, case_row_dep, require, runtime_dep
 from priorauth.api.errors import ApiError
 from priorauth.api.limits import limiter
 from priorauth.api.models import ChatRequest
@@ -27,6 +27,7 @@ router = APIRouter(tags=["chat"])
 
 @router.post(
     "/cases/{case_id}/chat",
+    dependencies=[Depends(require("chat:ask"))],
     response_model=ReviewerMessage,
     responses={404: {}, 409: {}, 422: {}, 429: {}},
 )

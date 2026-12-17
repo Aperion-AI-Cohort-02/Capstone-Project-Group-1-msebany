@@ -11,7 +11,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, Response, status
 
 from priorauth.api import limits
-from priorauth.api.deps import Runtime, case_row_dep, runtime_dep
+from priorauth.api.deps import Runtime, case_row_dep, require, runtime_dep
 from priorauth.api.errors import ApiError
 from priorauth.api.limits import limiter
 from priorauth.api.models import FeedbackRequest
@@ -26,6 +26,7 @@ CORRECTION_KEY = "correction"
 
 @router.post(
     "/cases/{case_id}/feedback",
+    dependencies=[Depends(require("feedback:send"))],
     status_code=status.HTTP_204_NO_CONTENT,
     response_class=Response,
     responses={404: {}, 409: {}, 422: {}, 429: {}},

@@ -110,6 +110,10 @@ class Settings(BaseSettings):
     # The old demo logins (username:bcrypt-hash,...), read only by
     # `python -m priorauth.accounts import-demo-users`. Removed with the demo path (ACC-17).
     demo_users: SecretStr | None = Field(None, validation_alias="DEMO_USERS")
+    # Who the API caller is (api/deps.current_user). demo = trust X-Reviewer as a reviewer, as
+    # before accounts (admin-only permissions refused); backend = the users table, checked on
+    # every request. Switched together with the Next.js AUTH_SOURCE; "demo" goes in ACC-17.
+    auth_source: Literal["demo", "backend"] = Field("demo", validation_alias="AUTH_SOURCE")
 
     @field_validator("gemini_api_key", mode="before")
     @classmethod

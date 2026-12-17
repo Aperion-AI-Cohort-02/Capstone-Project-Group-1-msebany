@@ -18,7 +18,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 
 from priorauth.api import limits
-from priorauth.api.deps import Runtime, case_row_dep, reviewer_dep, runtime_dep
+from priorauth.api.deps import Runtime, case_row_dep, require, reviewer_dep, runtime_dep
 from priorauth.api.errors import ApiError
 from priorauth.api.limits import limiter
 from priorauth.api.models import ApprovalRequest, CaseDetail
@@ -36,6 +36,7 @@ DECISION_KEY = "reviewer_decision"
 
 @router.post(
     "/cases/{case_id}/approval",
+    dependencies=[Depends(require("cases:decide"))],
     response_model=CaseDetail,
     responses={404: {}, 409: {}, 422: {}, 429: {}},
 )

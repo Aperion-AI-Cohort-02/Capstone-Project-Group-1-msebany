@@ -15,7 +15,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from fastapi.responses import Response
 
-from priorauth.api.deps import Runtime, case_row_dep, runtime_dep
+from priorauth.api.deps import Runtime, case_row_dep, require, runtime_dep
 from priorauth.api.errors import ApiError
 from priorauth.api.models import PacketResponse
 from priorauth.schemas import Packet, Readiness
@@ -32,7 +32,12 @@ def _approved_packet(runtime: Runtime, case_id: str) -> dict:
     return row
 
 
-@router.get("/cases/{case_id}/packet", response_model=PacketResponse, responses={404: {}})
+@router.get(
+    "/cases/{case_id}/packet",
+    dependencies=[Depends(require("packet:read"))],
+    response_model=PacketResponse,
+    responses={404: {}},
+)
 def get_packet(
     case_id: str,
     runtime: Annotated[Runtime, Depends(runtime_dep)],
@@ -50,6 +55,7 @@ def get_packet(
 
 @router.get(
     "/cases/{case_id}/packet.pdf",
+    dependencies=[Depends(require("packet:read"))],
     response_class=Response,
     responses={200: {"content": {"application/pdf": {}}}, 404: {}},
 )
