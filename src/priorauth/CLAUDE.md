@@ -45,6 +45,13 @@
   Run metadata (cases, documents, steps, packets, approvals, chat) is in storage/db.py,
   SQLAlchemy Core: Postgres in production, sqlite:// in tests. Only save_packet writes
   packet files and packet/approval rows, after an approved decision.
+  Account tables (users, auth_tokens, audit_events; Reviewer Accounts ACC-01) are in
+  storage/accounts.py on the same metadata, registered by db.py, so create_all() makes them
+  (no Alembic until an existing table changes, decision D5). Its functions take the caller's
+  Connection, so a change and its audit row share one transaction. Times: UTCDateTime only
+  (aware UTC; naive refused). username never changes or is reused; username/email unique in
+  any case. Tokens stored as SHA-256 only. audit_events is append-only: add and list, never
+  update or delete. Never log password or token hashes.
 - The filesystem is read-only in production except /tmp. Caches go to Settings.cache_dir.
 - Checkpoints: agents.graph.make_checkpointer() picks the saver from Settings.checkpointer
   (PRIORAUTH_CHECKPOINTER): auto = sync PostgresSaver (psycopg pool) when DATABASE_URL is

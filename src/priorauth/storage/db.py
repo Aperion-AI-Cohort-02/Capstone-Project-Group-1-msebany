@@ -13,6 +13,9 @@ so a crashed run frees its case after RUN_LEASE.
 Only an approved packet gets a packets row, and only the graph's save_packet node writes
 it, right after Storage.save_packet_files. Free text (letters, chat) is stored here as it is
 in Storage; none of it is ever logged.
+
+The account tables (users, auth_tokens, audit_events) are in storage/accounts.py on this same
+metadata; the import at the end of this file registers them, so create_all() always makes them.
 """
 
 from __future__ import annotations
@@ -419,3 +422,7 @@ def get_database(settings: Settings | None = None) -> Database | None:
     db = Database(s.database_url)
     db.create_all()  # idempotent; the schema is small enough to need no migrations yet
     return db
+
+
+# Register the account tables on `metadata` (they import it from here, so this comes last).
+from priorauth.storage import accounts as _accounts  # noqa: E402, F401
