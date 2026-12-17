@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Audit */
+        get: operations["get_audit_admin_audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cases": {
         parameters: {
             query?: never;
@@ -340,6 +357,59 @@ export interface components {
             decision: "approved" | "rejected" | "changes_requested";
             /** Note */
             note?: string | null;
+        };
+        /**
+         * AuditEvent
+         * @description One audit row (Reviewer Accounts Guide ch. 9). details holds only the small,
+         *     allow-listed facts of its action (accounts/audit.DETAIL_KEYS).
+         */
+        AuditEvent: {
+            /** Action */
+            action: string;
+            /** Actor Id */
+            actor_id: string | null;
+            /** Actor Username */
+            actor_username: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+            /** Id */
+            id: number;
+            /** Ip */
+            ip: string | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "success" | "failure" | "denied";
+            /** Target Id */
+            target_id: string | null;
+            /** Target Label */
+            target_label: string | null;
+            /** Target Type */
+            target_type: ("user" | "case" | "system") | null;
+            /** User Agent */
+            user_agent: string | null;
+        };
+        /**
+         * AuditEventList
+         * @description One page of the audit log, newest first; total counts every matching row.
+         */
+        AuditEventList: {
+            /** Items */
+            items: components["schemas"]["AuditEvent"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
         };
         /** CaseDetail */
         CaseDetail: {
@@ -1068,6 +1138,54 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_audit_admin_audit_get: {
+        parameters: {
+            query?: {
+                /** @description Inclusive */
+                from?: string | null;
+                /** @description Exclusive */
+                to?: string | null;
+                /** @description User id or username */
+                actor?: string | null;
+                action?: string | null;
+                /** @description Id or label */
+                target?: string | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditEventList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_cases_cases_get: {
         parameters: {
             query?: {

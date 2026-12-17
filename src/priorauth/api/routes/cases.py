@@ -8,7 +8,15 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query, Request, status
 
 from priorauth.api import limits
-from priorauth.api.deps import Runtime, case_row_dep, fetcher_dep, require, runtime_dep, storage_dep
+from priorauth.api.deps import (
+    CurrentUser,
+    Runtime,
+    case_row_dep,
+    fetcher_dep,
+    require,
+    runtime_dep,
+    storage_dep,
+)
 from priorauth.api.errors import ApiError
 from priorauth.api.limits import limiter
 from priorauth.api.models import (
@@ -21,6 +29,7 @@ from priorauth.api.models import (
     StepInfo,
     document_infos,
 )
+from priorauth.api.routes._audit import record_case_event
 from priorauth.schemas import Approval
 from priorauth.service.cases import CaseRecord, case_kpis, case_record, case_summaries
 from priorauth.service.uploads import (
@@ -52,7 +61,6 @@ def database_dep() -> Database:
 
 @router.post(
     "/cases",
-    dependencies=[Depends(require("cases:create"))],
     status_code=status.HTTP_201_CREATED,
     response_model=CreateCaseResponse,
     responses={413: {}, 415: {}, 422: {}, 429: {}, 503: {}},
@@ -61,15 +69,20 @@ def database_dep() -> Database:
 def post_case(
     request: Request,
     body: CreateCaseRequest,
+    user: Annotated[CurrentUser, Depends(require("cases:create"))],
     storage: Annotated[Storage, Depends(storage_dep)],
     db: Annotated[Database, Depends(database_dep)],
     fetcher: Annotated[Fetcher, Depends(fetcher_dep)],
 ) -> CreateCaseResponse:
     if body.sample_case is not None:
         case_id = create_sample_case(body.sample_case, as_of=body.as_of, storage=storage, db=db)
+        source, documents = "sample", None
     else:
         uploads = [Upload(f.url, f.name) for f in body.files or []]
         case_id = create_case(uploads, as_of=body.as_of, storage=storage, db=db, fetcher=fetcher)
+        source, documents = "upload", len(uploads)
+    counts = {} if documents is None else {"documents": documents}
+    record_case_event(request, user, "case.created", case_id, source=source, **counts)
     return CreateCaseResponse(case_id=case_id)
 
 

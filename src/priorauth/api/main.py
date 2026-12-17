@@ -33,6 +33,7 @@ from priorauth.api.errors import install_error_handlers
 from priorauth.api.limits import limiter
 from priorauth.api.routes import (
     approval,
+    audit,
     cases,
     chat,
     documents,
@@ -46,7 +47,7 @@ from priorauth.api.routes import (
 from priorauth.config import Settings, export_langsmith_env, get_settings
 from priorauth.tracing import app_version
 
-PROTECTED = (cases, runs, approval, chat, documents, packet, feedback, evaluation)
+PROTECTED = (cases, runs, approval, chat, documents, packet, feedback, evaluation, audit)
 
 
 @asynccontextmanager
