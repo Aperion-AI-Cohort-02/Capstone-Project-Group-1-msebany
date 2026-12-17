@@ -1,0 +1,564 @@
+{
+  "case_id": "case_001",
+  "route": "standard",
+  "packet": {
+    "route": "standard",
+    "letter_text": "To: Cedar Ridge Health Plan, Utilization Management\nDate: 12/01/2026\n\nRe: Prior authorization request for MRI of the lumbar spine without contrast (CPT 72148) under policy CRHP-RAD-014\nMember: Dana Whitfield, ID CRH448120937, date of birth 04/18/1971\n\nDear Utilization Management Reviewer,\n\nWe are requesting prior authorization for the study referenced above. Below is a summary of how the enclosed documentation addresses each requirement of the policy.\n\nCoverage: The member is enrolled in CRHP Choice PPO, and coverage is active on the planned service date of 12/08/2026.\n\nOrder: Elena Marsh, MD (NPI 1634829075) ordered the study on 11/24/2026, and the order is signed.\n\nDiagnosis: The clinical note dated 11/24/2026 documents diagnosis code M54.16.\n\nConservative care: The member completed physical therapy from 09/15/2026 to 11/07/2026 (53 days), and symptoms persist despite this treatment.\n\nPrior imaging: The member has had no lumbar spine MRI in the past 12 months.\n\nThe following documents are enclosed:\n- clinical_note.docx\n- insurance_card.png\n- referral_order.pdf\n- therapy_record.pdf\n\nThank you for your review. Please contact our office if you need anything further.\n\nSincerely,\nPrior Authorization Staff, on behalf of the ordering provider\n\nPrepared for staff review. Not submitted.\n",
+    "claims": [
+      {
+        "text": "Re: Prior authorization request for MRI of the lumbar spine without contrast (CPT 72148) under policy CRHP-RAD-014",
+        "fact_sources": [
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 21,
+            "quote": "Plan: MRI lumbar spine without contrast (CPT 72148)."
+          },
+          {
+            "file": "referral_order.pdf",
+            "page": 1,
+            "line": 10,
+            "quote": "Requested study: MRI lumbar spine without contrast (CPT 72148)"
+          }
+        ],
+        "policy_clauses": ["C2.1"]
+      },
+      {
+        "text": "Member: Dana Whitfield, ID CRH448120937, date of birth 04/18/1971",
+        "fact_sources": [
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 3,
+            "quote": "Patient: Dana Whitfield   DOB: 04/18/1971"
+          },
+          {
+            "file": "insurance_card.png",
+            "page": 1,
+            "line": 3,
+            "quote": "Member: Dana Whitfield"
+          },
+          {
+            "file": "referral_order.pdf",
+            "page": 1,
+            "line": 6,
+            "quote": "Patient: Dana Whitfield"
+          },
+          {
+            "file": "insurance_card.png",
+            "page": 1,
+            "line": 4,
+            "quote": "Member ID: CRH448120937"
+          },
+          {
+            "file": "referral_order.pdf",
+            "page": 1,
+            "line": 8,
+            "quote": "Insurance: CRHP Choice PPO Member ID: CRH448120937"
+          },
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 3,
+            "quote": "Patient: Dana Whitfield   DOB: 04/18/1971"
+          },
+          {
+            "file": "referral_order.pdf",
+            "page": 1,
+            "line": 7,
+            "quote": "Date of birth: 04/18/1971 Sex: F"
+          }
+        ],
+        "policy_clauses": []
+      },
+      {
+        "text": "The member is enrolled in CRHP Choice PPO, and coverage is active on the planned service date of 12/08/2026.",
+        "fact_sources": [
+          {
+            "file": "insurance_card.png",
+            "page": 1,
+            "line": 2,
+            "quote": "CRHP Choice PPO"
+          },
+          {
+            "file": "referral_order.pdf",
+            "page": 1,
+            "line": 8,
+            "quote": "Insurance: CRHP Choice PPO Member ID: CRH448120937"
+          },
+          {
+            "file": "insurance_card.png",
+            "page": 1,
+            "line": 7,
+            "quote": "Effective: 01/01/2026"
+          },
+          {
+            "file": "insurance_card.png",
+            "page": 1,
+            "line": 8,
+            "quote": "Coverage through: 12/31/2026"
+          },
+          {
+            "file": "referral_order.pdf",
+            "page": 1,
+            "line": 12,
+            "quote": "Requested date of service: 12/08/2026"
+          }
+        ],
+        "policy_clauses": ["C1.1", "C1.2"]
+      },
+      {
+        "text": "Elena Marsh, MD (NPI 1634829075) ordered the study on 11/24/2026, and the order is signed.",
+        "fact_sources": [
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 21,
+            "quote": "Plan: MRI lumbar spine without contrast (CPT 72148)."
+          },
+          {
+            "file": "referral_order.pdf",
+            "page": 1,
+            "line": 10,
+            "quote": "Requested study: MRI lumbar spine without contrast (CPT 72148)"
+          },
+          {
+            "file": "referral_order.pdf",
+            "page": 1,
+            "line": 15,
+            "quote": "Ordering provider: Elena Marsh, MD NPI: 1634829075"
+          },
+          {
+            "file": "referral_order.pdf",
+            "page": 1,
+            "line": 15,
+            "quote": "Ordering provider: Elena Marsh, MD NPI: 1634829075"
+          },
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 19,
+            "quote": "Assessment: M54.16 Radiculopathy, lumbar region."
+          },
+          {
+            "file": "referral_order.pdf",
+            "page": 1,
+            "line": 11,
+            "quote": "Diagnosis: M54.16 Radiculopathy, lumbar region"
+          },
+          {
+            "file": "referral_order.pdf",
+            "page": 1,
+            "line": 16,
+            "quote": "Signature: /s/ Elena Marsh, MD Signed 11/24/2026"
+          },
+          {
+            "file": "referral_order.pdf",
+            "page": 1,
+            "line": 5,
+            "quote": "Date of order: 11/24/2026"
+          }
+        ],
+        "policy_clauses": ["C2.1", "C2.2", "C2.3", "C2.4"]
+      },
+      {
+        "text": "The clinical note dated 11/24/2026 documents diagnosis code M54.16.",
+        "fact_sources": [
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 19,
+            "quote": "Assessment: M54.16 Radiculopathy, lumbar region."
+          },
+          {
+            "file": "referral_order.pdf",
+            "page": 1,
+            "line": 11,
+            "quote": "Diagnosis: M54.16 Radiculopathy, lumbar region"
+          },
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 4,
+            "quote": "Date of visit: 11/24/2026"
+          }
+        ],
+        "policy_clauses": ["C3.1", "C3.3"]
+      },
+      {
+        "text": "The member completed physical therapy from 09/15/2026 to 11/07/2026 (53 days), and symptoms persist despite this treatment.",
+        "fact_sources": [
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 8,
+            "quote": "Conservative care: completed physical therapy at Riverbend Physical Therapy from 09/15/2026 to 11/07/2026 (12 visits)."
+          },
+          {
+            "file": "therapy_record.pdf",
+            "page": 1,
+            "line": 6,
+            "quote": "Plan of care: physical therapy, 09/15/2026 to 11/07/2026"
+          },
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 8,
+            "quote": "Conservative care: completed physical therapy at Riverbend Physical Therapy from 09/15/2026 to 11/07/2026 (12 visits)."
+          },
+          {
+            "file": "therapy_record.pdf",
+            "page": 1,
+            "line": 6,
+            "quote": "Plan of care: physical therapy, 09/15/2026 to 11/07/2026"
+          },
+          {
+            "file": "therapy_record.pdf",
+            "page": 1,
+            "line": 8,
+            "quote": "Visit 1 09/15/2026 Initial evaluation"
+          },
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 8,
+            "quote": "Conservative care: completed physical therapy at Riverbend Physical Therapy from 09/15/2026 to 11/07/2026 (12 visits)."
+          },
+          {
+            "file": "therapy_record.pdf",
+            "page": 1,
+            "line": 6,
+            "quote": "Plan of care: physical therapy, 09/15/2026 to 11/07/2026"
+          },
+          {
+            "file": "therapy_record.pdf",
+            "page": 1,
+            "line": 19,
+            "quote": "Visit 12 11/07/2026 Discharge visit"
+          },
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 9,
+            "quote": "Symptoms persist despite conservative care; radicular pain unchanged."
+          },
+          {
+            "file": "therapy_record.pdf",
+            "page": 1,
+            "line": 22,
+            "quote": "Patient attended 12 of 12 scheduled visits. Modest improvement in mobility; radicular pain"
+          }
+        ],
+        "policy_clauses": ["C4.1", "C4.2", "C4.3", "C4.5"]
+      },
+      {
+        "text": "The member has had no lumbar spine MRI in the past 12 months.",
+        "fact_sources": [
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 10,
+            "quote": "Prior imaging: no prior MRI of the lumbar spine."
+          },
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 17,
+            "quote": "New neurologic findings since prior evaluation: none."
+          },
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 22,
+            "quote": "Surgery: not planned at this time."
+          }
+        ],
+        "policy_clauses": ["C6.1"]
+      },
+      {
+        "text": "The following documents are enclosed:\n- clinical_note.docx\n- insurance_card.png\n- referral_order.pdf\n- therapy_record.pdf",
+        "fact_sources": [],
+        "policy_clauses": ["C7.1", "C7.2"]
+      }
+    ],
+    "attachments": [
+      "clinical_note.docx",
+      "insurance_card.png",
+      "referral_order.pdf",
+      "therapy_record.pdf"
+    ],
+    "qa": {
+      "passed": true,
+      "issues": [],
+      "attempt": 1
+    }
+  },
+  "readiness": {
+    "criteria": [
+      {
+        "criterion": "C1",
+        "status": "met",
+        "rationale": "Coverage is active on the service date 2026-12-08.",
+        "evidence": [
+          {
+            "file": "insurance_card.png",
+            "page": 1,
+            "line": 4,
+            "quote": "Member ID: CRH448120937"
+          },
+          {
+            "file": "referral_order.pdf",
+            "page": 1,
+            "line": 8,
+            "quote": "Insurance: CRHP Choice PPO Member ID: CRH448120937"
+          },
+          {
+            "file": "insurance_card.png",
+            "page": 1,
+            "line": 6,
+            "quote": "Plan type: Commercial"
+          },
+          {
+            "file": "insurance_card.png",
+            "page": 1,
+            "line": 7,
+            "quote": "Effective: 01/01/2026"
+          },
+          {
+            "file": "insurance_card.png",
+            "page": 1,
+            "line": 8,
+            "quote": "Coverage through: 12/31/2026"
+          }
+        ],
+        "policy_clauses": ["C1.1", "C1.2"],
+        "conflicts": []
+      },
+      {
+        "criterion": "C2",
+        "status": "met",
+        "rationale": "Order names CPT 72148, a provider with a valid NPI, a diagnosis, and is signed and dated within 30 days.",
+        "evidence": [
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 21,
+            "quote": "Plan: MRI lumbar spine without contrast (CPT 72148)."
+          },
+          {
+            "file": "referral_order.pdf",
+            "page": 1,
+            "line": 10,
+            "quote": "Requested study: MRI lumbar spine without contrast (CPT 72148)"
+          },
+          {
+            "file": "referral_order.pdf",
+            "page": 1,
+            "line": 15,
+            "quote": "Ordering provider: Elena Marsh, MD NPI: 1634829075"
+          },
+          {
+            "file": "referral_order.pdf",
+            "page": 1,
+            "line": 15,
+            "quote": "Ordering provider: Elena Marsh, MD NPI: 1634829075"
+          },
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 19,
+            "quote": "Assessment: M54.16 Radiculopathy, lumbar region."
+          },
+          {
+            "file": "referral_order.pdf",
+            "page": 1,
+            "line": 11,
+            "quote": "Diagnosis: M54.16 Radiculopathy, lumbar region"
+          },
+          {
+            "file": "referral_order.pdf",
+            "page": 1,
+            "line": 16,
+            "quote": "Signature: /s/ Elena Marsh, MD Signed 11/24/2026"
+          },
+          {
+            "file": "referral_order.pdf",
+            "page": 1,
+            "line": 5,
+            "quote": "Date of order: 11/24/2026"
+          }
+        ],
+        "policy_clauses": ["C2.1", "C2.2", "C2.3", "C2.4"],
+        "conflicts": []
+      },
+      {
+        "criterion": "C3",
+        "status": "met",
+        "rationale": "Qualifying diagnosis M54.16, supported by the clinical note of 2026-11-24.",
+        "evidence": [
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 19,
+            "quote": "Assessment: M54.16 Radiculopathy, lumbar region."
+          },
+          {
+            "file": "referral_order.pdf",
+            "page": 1,
+            "line": 11,
+            "quote": "Diagnosis: M54.16 Radiculopathy, lumbar region"
+          },
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 4,
+            "quote": "Date of visit: 11/24/2026"
+          }
+        ],
+        "policy_clauses": ["C3.1", "C3.3"],
+        "conflicts": []
+      },
+      {
+        "criterion": "C4",
+        "status": "met",
+        "rationale": "53 days of physical therapy (2026-09-15 to 2026-11-07) with persistent symptoms.",
+        "evidence": [
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 8,
+            "quote": "Conservative care: completed physical therapy at Riverbend Physical Therapy from 09/15/2026 to 11/07/2026 (12 visits)."
+          },
+          {
+            "file": "therapy_record.pdf",
+            "page": 1,
+            "line": 6,
+            "quote": "Plan of care: physical therapy, 09/15/2026 to 11/07/2026"
+          },
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 8,
+            "quote": "Conservative care: completed physical therapy at Riverbend Physical Therapy from 09/15/2026 to 11/07/2026 (12 visits)."
+          },
+          {
+            "file": "therapy_record.pdf",
+            "page": 1,
+            "line": 6,
+            "quote": "Plan of care: physical therapy, 09/15/2026 to 11/07/2026"
+          },
+          {
+            "file": "therapy_record.pdf",
+            "page": 1,
+            "line": 8,
+            "quote": "Visit 1 09/15/2026 Initial evaluation"
+          },
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 8,
+            "quote": "Conservative care: completed physical therapy at Riverbend Physical Therapy from 09/15/2026 to 11/07/2026 (12 visits)."
+          },
+          {
+            "file": "therapy_record.pdf",
+            "page": 1,
+            "line": 6,
+            "quote": "Plan of care: physical therapy, 09/15/2026 to 11/07/2026"
+          },
+          {
+            "file": "therapy_record.pdf",
+            "page": 1,
+            "line": 19,
+            "quote": "Visit 12 11/07/2026 Discharge visit"
+          },
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 9,
+            "quote": "Symptoms persist despite conservative care; radicular pain unchanged."
+          },
+          {
+            "file": "therapy_record.pdf",
+            "page": 1,
+            "line": 22,
+            "quote": "Patient attended 12 of 12 scheduled visits. Modest improvement in mobility; radicular pain"
+          }
+        ],
+        "policy_clauses": ["C4.1", "C4.2", "C4.3", "C4.5"],
+        "conflicts": []
+      },
+      {
+        "criterion": "C5",
+        "status": "not_applicable",
+        "rationale": "No red flags documented in the clinical note.",
+        "evidence": [
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 16,
+            "quote": "Red flags: none identified."
+          }
+        ],
+        "policy_clauses": ["C5.1"],
+        "conflicts": []
+      },
+      {
+        "criterion": "C6",
+        "status": "met",
+        "rationale": "No prior lumbar MRI.",
+        "evidence": [
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 10,
+            "quote": "Prior imaging: no prior MRI of the lumbar spine."
+          },
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 17,
+            "quote": "New neurologic findings since prior evaluation: none."
+          },
+          {
+            "file": "clinical_note.docx",
+            "page": null,
+            "line": 22,
+            "quote": "Surgery: not planned at this time."
+          }
+        ],
+        "policy_clauses": ["C6.1"],
+        "conflicts": []
+      },
+      {
+        "criterion": "C7",
+        "status": "met",
+        "rationale": "All required documents are present.",
+        "evidence": [],
+        "policy_clauses": ["C7.1", "C7.2"],
+        "conflicts": []
+      }
+    ],
+    "missing_documents": [],
+    "route": "standard",
+    "risk": {
+      "probability": 0.15459714829921722,
+      "label": "low",
+      "model_name": "xgboost",
+      "top_factors": [
+        {
+          "feature": "c7_not_met",
+          "contribution": -0.4419
+        },
+        {
+          "feature": "therapy_days",
+          "contribution": 0.3639
+        },
+        {
+          "feature": "n_conflicts",
+          "contribution": -0.3492
+        }
+      ]
+    }
+  },
+  "saved_at": "2026-12-15T14:02:00"
+}

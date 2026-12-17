@@ -12,7 +12,9 @@ import {
   useCase,
   useCases,
   useCreateCase,
+  packetPdfUrl,
   useDocumentPage,
+  usePacket,
   useStartRun,
 } from "./use-cases"
 
@@ -120,6 +122,37 @@ describe("useApprove", () => {
     expect(await request.json()).toEqual({ decision: "approved", note: null })
     expect(request.headers.get("x-reviewer")).toBeNull()
     expect(client.getQueryData(caseKeys.detail("case_001"))).toEqual(detail)
+  })
+
+  it("refetches the packet after a decision", async () => {
+    fetchMock.mockResolvedValue(Response.json({ case_id: "case_001" }))
+    const { Wrapper, client } = wrapper()
+    const invalidate = vi.spyOn(client, "invalidateQueries")
+    const { result } = renderHook(() => useApprove("case_001"), { wrapper: Wrapper })
+    await act(() => result.current.mutateAsync({ decision: "approved", note: null }))
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: caseKeys.packet("case_001") })
+  })
+})
+
+describe("usePacket", () => {
+  it("fetches the approved packet", async () => {
+    fetchMock.mockResolvedValue(Response.json({ case_id: "case_001", route: "standard" }))
+    const { Wrapper } = wrapper()
+    const { result } = renderHook(() => usePacket("case_001"), { wrapper: Wrapper })
+    await waitFor(() => expect(result.current.data?.route).toBe("standard"))
+    expect(new URL(lastRequest().url).pathname).toBe("/api/cases/case_001/packet")
+  })
+
+  it("exposes 404 before approval as an ApiError", async () => {
+    fetchMock.mockResolvedValue(errorJson(404, "packet_not_found"))
+    const { Wrapper } = wrapper()
+    const { result } = renderHook(() => usePacket("case_001"), { wrapper: Wrapper })
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(result.current.error).toMatchObject({ status: 404, code: "packet_not_found" })
+  })
+
+  it("builds the PDF link through the /api proxy", () => {
+    expect(packetPdfUrl("case 1")).toBe("/api/cases/case%201/packet.pdf")
   })
 })
 

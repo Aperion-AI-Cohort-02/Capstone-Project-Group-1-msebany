@@ -5,9 +5,11 @@ import {
   CircleCheckIcon,
   CircleDashedIcon,
   ExternalLinkIcon,
+  FileTextIcon,
   InfoIcon,
   RouteIcon,
 } from "lucide-react"
+import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { useState } from "react"
 
@@ -83,13 +85,25 @@ function Review({ detail }: { detail: CaseDetail }) {
         title={detail.case_id}
         description={<ReviewMeta detail={detail} />}
         actions={
-          detail.trace_url ? (
-            <Button asChild variant="outline">
-              <a href={detail.trace_url} target="_blank" rel="noreferrer">
-                View trace
-                <ExternalLinkIcon aria-hidden data-icon="inline-end" />
-              </a>
-            </Button>
+          detail.trace_url || detail.packet_saved ? (
+            <>
+              {detail.trace_url ? (
+                <Button asChild variant="outline">
+                  <a href={detail.trace_url} target="_blank" rel="noreferrer">
+                    View trace
+                    <ExternalLinkIcon aria-hidden data-icon="inline-end" />
+                  </a>
+                </Button>
+              ) : null}
+              {detail.packet_saved ? (
+                <Button asChild>
+                  <Link href={`/cases/${encodeURIComponent(detail.case_id)}/packet`}>
+                    <FileTextIcon aria-hidden data-icon="inline-start" />
+                    View packet
+                  </Link>
+                </Button>
+              ) : null}
+            </>
           ) : null
         }
       />

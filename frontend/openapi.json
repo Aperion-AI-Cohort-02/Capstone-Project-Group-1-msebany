@@ -2130,9 +2130,6 @@
               }
             },
             "description": "Validation Error"
-          },
-          "501": {
-            "description": "Not Implemented"
           }
         },
         "security": [

@@ -85,6 +85,17 @@ describe("CaseReview", () => {
     )
   })
 
+  it("links to the packet once it is saved", () => {
+    render(<CaseReview caseId="case_026" />)
+    expect(screen.queryByRole("link", { name: "View packet" })).toBeNull()
+    query = ready({ ...REVIEW_CASE, packet_saved: true })
+    render(<CaseReview caseId="case_026" />)
+    expect(screen.getByRole("link", { name: "View packet" })).toHaveAttribute(
+      "href",
+      "/cases/case_026/packet"
+    )
+  })
+
   it("shows skeletons while loading", () => {
     query = { isPending: true, isError: false, refetch: vi.fn() }
     render(<CaseReview caseId="case_026" />)
