@@ -97,6 +97,11 @@ class Settings(BaseSettings):
     tesseract_cmd: Path | None = Field(None, validation_alias=TESSERACT_ENV)
     # Same default as schemas.RunGuards.max_tokens; a new run's guards use this value.
     token_budget: int = Field(200_000, gt=0, validation_alias="PRIORAUTH_TOKEN_BUDGET")
+    # Reviewer accounts (accounts/passwords.py). 15 = NIST SP 800-63B-4 minimum when the
+    # password is the only factor (decision D1); 8 is the floor even with MFA.
+    password_min_length: int = Field(15, ge=8, le=128, validation_alias="PASSWORD_MIN_LENGTH")
+    # Have I Been Pwned range check (accounts/pwned.py); always off with PRIORAUTH_OFFLINE.
+    pwned_passwords: Literal["on", "off"] = Field("on", validation_alias="PWNED_PASSWORDS")
 
     @field_validator("gemini_api_key", mode="before")
     @classmethod

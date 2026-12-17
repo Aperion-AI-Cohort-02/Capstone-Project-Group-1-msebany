@@ -93,6 +93,8 @@ server = [
     "sqlalchemy>=2.0",
     "slowapi>=0.1.9",  # API rate limits (api/limits.py)
     "reportlab>=4.1",  # packet PDF (service/packet_pdf.py), rendered by save_packet
+    "argon2-cffi>=23.1",  # password hashes (accounts/passwords.py)
+    "bcrypt>=4.1",  # verifies legacy DEMO_USERS hashes until they are rehashed
 ]
 # The one data-extra package the end-to-end eval imports (generator.scenarios), for images
 # that run the eval without the full data extra (augraphy needs libGL in slim images).
@@ -105,6 +107,8 @@ dev = [
     "ruff>=0.17.7,<0.18",  # same version as the pre-commit hook, so formatting agrees everywhere
     "pre-commit>=4",
     "pypdf>=4",  # tests read the packet PDF back
+    "argon2-cffi>=23.1",  # accounts/passwords.py tests (also in server)
+    "bcrypt>=4.1",
 ]
 
 [tool.setuptools.packages.find]
@@ -115,9 +119,11 @@ where = ["src"]
 [tool.setuptools.package-data]
 # api/limits.env: the empty config slowapi reads instead of ./.env (api/limits.py).
 # intake/models and risk/models: the trained classifier and risk model the API loads.
+# accounts/common_passwords.txt: the list check_password refuses (reason "common").
 priorauth = [
     "policy/embeddings.json",
     "api/limits.env",
+    "accounts/common_passwords.txt",
     "intake/models/*.joblib",
     "risk/models/*.joblib",
     "risk/models/*.ubj",

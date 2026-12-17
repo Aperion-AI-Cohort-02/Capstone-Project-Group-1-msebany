@@ -52,6 +52,14 @@
   (aware UTC; naive refused). username never changes or is reused; username/email unique in
   any case. Tokens stored as SHA-256 only. audit_events is append-only: add and list, never
   update or delete. Never log password or token hashes.
+  accounts/ (ACC-02): passwords.py (Argon2id via argon2-cffi, NFKC first; legacy DEMO_USERS
+  bcrypt verified as typed, first 72 bytes, then needs_rehash; no hash -> dummy verify, same
+  timing; check_password returns a reason: too_short (PASSWORD_MIN_LENGTH, 15), too_long
+  (128), contains_username, contains_name, common (bundled common_passwords.txt, also with
+  digits/symbols added or repeated, or "priorauth"), breached), pwned.py (HIBP range API:
+  5-char SHA-1 prefix, Add-Padding, 2 s; error -> "unknown" = accept; off with
+  PRIORAUTH_OFFLINE or PWNED_PASSWORDS=off), tokens.py (token_urlsafe(32), SHA-256 stored).
+  Settings read fresh per call unless passed. Hash in asyncio.to_thread from async code.
 - The filesystem is read-only in production except /tmp. Caches go to Settings.cache_dir.
 - Checkpoints: agents.graph.make_checkpointer() picks the saver from Settings.checkpointer
   (PRIORAUTH_CHECKPOINTER): auto = sync PostgresSaver (psycopg pool) when DATABASE_URL is
