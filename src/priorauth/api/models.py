@@ -160,6 +160,10 @@ class CaseDetail(BaseModel):
     readiness: Readiness | None
     packet: Packet | None
     approval: Approval
+    reviewer_account_closed: bool = Field(
+        False,
+        description='The account of approval.reviewer was deleted: show "(account closed)".',
+    )
     reviewer_chat: list[ReviewerMessage]
     guards: RunGuards | None
     errors: list[str]

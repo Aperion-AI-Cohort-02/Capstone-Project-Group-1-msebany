@@ -15,6 +15,7 @@ import { useCallback, useMemo } from "react"
 import { CaseFilters } from "@/components/features/CaseFilters"
 import { CaseTable } from "@/components/features/CaseTable"
 import { EmptyState } from "@/components/features/EmptyState"
+import { useCan } from "@/components/features/SessionRoleProvider"
 import { KpiCards } from "@/components/features/KpiCards"
 import { Button } from "@/components/ui/button"
 import { useCaseKpis, useCases } from "@/hooks/use-cases"
@@ -68,7 +69,7 @@ export function CasesDashboard() {
 
       {noCasesAtAll ? (
         <EmptyState icon={InboxIcon} title="No cases yet" action={<NewCaseButton />}>
-          Upload your first one: a clinic&apos;s documents, or one of the synthetic sample cases.
+          <NoCasesText />
         </EmptyState>
       ) : (
         <section aria-labelledby="cases-heading" className="flex flex-col gap-4">
@@ -158,7 +159,16 @@ export function CasesDashboard() {
   )
 }
 
+function NoCasesText() {
+  return useCan("cases:create")
+    ? "Upload your first one: a clinic's documents, or one of the synthetic sample cases."
+    : "Cases appear here once a reviewer adds one."
+}
+
+/** Hidden from roles without cases:create (viewers); /api/uploads and FastAPI refuse anyway. */
 export function NewCaseButton() {
+  const canCreate = useCan("cases:create")
+  if (!canCreate) return null
   return (
     <Button asChild>
       <Link href="/cases/new">

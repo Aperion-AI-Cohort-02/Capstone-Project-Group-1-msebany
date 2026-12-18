@@ -155,6 +155,7 @@ def case_detail(rec: CaseRecord) -> CaseDetail:
         readiness=s.readiness if s else None,
         packet=s.packet if s else None,
         approval=s.approval if s else Approval(),
+        reviewer_account_closed=rec.reviewer_closed,
         reviewer_chat=s.reviewer_chat if s else [],
         guards=s.guards if s else None,
         errors=s.errors if s else [],

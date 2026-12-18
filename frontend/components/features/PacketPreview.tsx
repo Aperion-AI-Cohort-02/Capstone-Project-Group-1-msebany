@@ -17,7 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { packetPdfUrl, useCase, usePacket } from "@/hooks/use-cases"
 import { ApiError, type CaseDetail, type Schemas } from "@/lib/api/client"
 import { placeFootnotes } from "@/lib/packet-footnotes"
-import { citationSpoken, ROUTE_LABELS, type DocumentInfo } from "@/lib/review-labels"
+import { citationSpoken, reviewerLabel, ROUTE_LABELS, type DocumentInfo } from "@/lib/review-labels"
 
 type PacketResponse = Schemas["PacketResponse"]
 type LetterClaim = Schemas["LetterClaim"]
@@ -180,7 +180,10 @@ function Packet({
 
 function ApprovalLine({ data, detail }: { data: PacketResponse; detail: CaseDetail | undefined }) {
   const approval = detail?.approval
-  const reviewer = approval?.decision === "approved" ? approval.reviewer : null
+  const reviewer =
+    approval?.decision === "approved" && approval.reviewer
+      ? reviewerLabel(approval.reviewer, detail?.reviewer_account_closed)
+      : null
   const when = formatWhen(approval?.decided_at ?? data.saved_at)
   return (
     <span className="flex flex-wrap items-center gap-x-4 gap-y-1">

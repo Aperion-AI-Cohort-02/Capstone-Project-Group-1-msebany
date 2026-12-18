@@ -682,6 +682,12 @@ export interface components {
             /** Packet Saved */
             packet_saved: boolean;
             readiness: components["schemas"]["Readiness"] | null;
+            /**
+             * Reviewer Account Closed
+             * @description The account of approval.reviewer was deleted: show "(account closed)".
+             * @default false
+             */
+            reviewer_account_closed: boolean;
             /** Reviewer Chat */
             reviewer_chat: components["schemas"]["ReviewerMessage"][];
             /** Run Id */
