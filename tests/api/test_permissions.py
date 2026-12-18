@@ -63,6 +63,10 @@ ROUTE_PERMISSIONS = {
     ("POST", "/admin/users/{user_id}/password-reset"): "users:manage",
     ("POST", "/admin/users/{user_id}/sign-out"): "users:manage",
     ("POST", "/admin/users/{user_id}/delete"): "users:manage",
+    ("GET", "/me"): "account:self",
+    ("POST", "/me/profile"): "account:self",
+    ("POST", "/me/password"): "account:self",
+    ("POST", "/me/sign-out-everywhere"): "account:self",
 }
 PUBLIC = {("GET", "/health")}  # plus /internal/auth/* (sign-in, ACC-05): no require()
 

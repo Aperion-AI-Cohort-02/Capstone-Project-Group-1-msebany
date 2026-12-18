@@ -180,10 +180,17 @@ def _failed(
     record(conn or db, None, "auth.login_failed", *target, "failure", request, reason=reason)
 
 
-def _wrong_password(
-    db: Database, settings: Settings, user: dict, now: datetime, request: Request
+def wrong_password(
+    db: Database,
+    settings: Settings,
+    user: dict,
+    now: datetime,
+    request: Request,
+    reason: str = "wrong_password",
 ) -> None:
-    """Count a wrong password (atomic +1), lock at the threshold, audit, one transaction."""
+    """Count a wrong password (atomic +1), lock at the threshold, audit, one transaction.
+    Also used by POST /me/password (reason wrong_current_password): a stolen session must
+    not become a way round the lockout."""
     lock_expired = user["locked_until"] is not None and user["locked_until"] <= now
     attempts = 1 if lock_expired else users.c.failed_attempts + 1
     with db.engine.begin() as conn:
@@ -195,7 +202,7 @@ def _wrong_password(
         count = conn.execute(
             select(users.c.failed_attempts).where(users.c.id == user["id"])
         ).scalar_one()
-        _failed(db, user, "wrong_password", request, conn)
+        _failed(db, user, reason, request, conn)
         if count >= settings.lockout_threshold:
             conn.execute(
                 update(users)
@@ -277,7 +284,7 @@ def _login(
         _failed(db, user, "locked", request)
         return None
     if not ok:
-        _wrong_password(db, settings, user, now, request)
+        wrong_password(db, settings, user, now, request)
         return None
     return _succeeded(db, user, password, needs_rehash, now, request)
 

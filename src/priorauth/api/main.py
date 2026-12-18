@@ -42,6 +42,7 @@ from priorauth.api.routes import (
     feedback,
     health,
     internal_auth,
+    me,
     packet,
     runs,
 )
@@ -59,6 +60,7 @@ PROTECTED = (
     evaluation,
     audit,
     admin_users,
+    me,
 )
 
 

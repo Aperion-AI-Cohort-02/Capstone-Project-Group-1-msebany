@@ -35,13 +35,16 @@ export const authConfig = {
   callbacks: {
     // Returning null ends the session: Auth.js clears the cookie (revoked, too old, or a
     // token without an id and version when AUTH_SOURCE=backend).
-    jwt: ({ token, user }) =>
+    // trigger "update" (updateSession, after My account saves the display name): re-check now.
+    // The data passed to update() is ignored; only the backend's answer reaches the token.
+    jwt: ({ token, user, trigger }) =>
       nextToken({
         token,
         user: signedInUser(user),
         now: nowSeconds(),
         settings: sessionSettings(),
         check: checkSession,
+        force: trigger === "update",
       }),
     session: ({ session, token }) => {
       Object.assign(session.user, sessionUser(token))
@@ -53,4 +56,10 @@ export const authConfig = {
   },
 } satisfies NextAuthConfig
 
-export const { handlers, auth, signIn, signOut } = NextAuth(authConfig)
+export const {
+  handlers,
+  auth,
+  signIn,
+  signOut,
+  unstable_update: updateSession,
+} = NextAuth(authConfig)

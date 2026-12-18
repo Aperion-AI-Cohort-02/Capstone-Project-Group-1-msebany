@@ -85,6 +85,9 @@ export type NextTokenArgs = {
   now: number
   settings: SessionSettings
   check: (userId: string, sessionVersion: number) => Promise<SessionCheckResult>
+  /** Re-check now, inside the interval too: Auth.js's update() (My account after saving the
+   * display name). Only the backend's answer goes into the token, never data from the client. */
+  force?: boolean
 }
 
 export const nowSeconds = () => Math.floor(Date.now() / 1000)
@@ -97,6 +100,7 @@ export async function nextToken({
   now,
   settings,
   check,
+  force = false,
 }: NextTokenArgs): Promise<JWT | null> {
   if (user) {
     const signedIn: JWT = {
@@ -124,7 +128,11 @@ export async function nextToken({
   ) {
     return null
   }
-  if (typeof token.checkedAt === "number" && now - token.checkedAt < settings.recheckSeconds) {
+  if (
+    !force &&
+    typeof token.checkedAt === "number" &&
+    now - token.checkedAt < settings.recheckSeconds
+  ) {
     return token
   }
 

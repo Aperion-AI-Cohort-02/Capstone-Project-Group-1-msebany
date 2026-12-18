@@ -1,6 +1,7 @@
 "use client"
 
-import { LogOutIcon } from "lucide-react"
+import { LogOutIcon, UserCogIcon } from "lucide-react"
+import Link from "next/link"
 
 import { signOutAction } from "@/app/(app)/actions"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -38,6 +39,12 @@ export function UserMenu({ name }: { name: string }) {
           <span className="truncate font-medium text-foreground">{name}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/account">
+            <UserCogIcon aria-hidden />
+            My account
+          </Link>
+        </DropdownMenuItem>
         <form action={signOutAction}>
           <DropdownMenuItem asChild>
             <button type="submit" className="w-full">
