@@ -68,7 +68,7 @@ deployments only: redeploy after editing. Never use a `NEXT_PUBLIC_` name for an
 | `BACKEND_URL` | web | Production, Preview | `https://prior-auth-intelligence.vercel.app` (on a preview only a fallback) |
 | `BACKEND_PROTECTION_BYPASS` | web | Preview | step 1.9 |
 | `AUTH_SECRET` | web | all | `npx auth secret` |
-| `DEMO_USERS` | web | all | `user:bcrypt-hash,...`; include the smoke-test account. Paste the hash **as is**: the `\$` escaping in frontend/README.md is for `.env.local` files only |
+| `DEMO_USERS` | web | all | until the accounts switch (docs/runbooks/accounts-switch.md, ACC-17), then deleted. `user:bcrypt-hash,...`; include the smoke-test account. Paste the hash **as is**: the `\$` escaping in frontend/README.md is for `.env.local` files only |
 
 ## 3 · Daily workflow
 
@@ -95,6 +95,23 @@ deployments only: redeploy after editing. Never use a `NEXT_PUBLIC_` name for an
    changes stay backwards compatible for one release so a rollback of code is safe.
 
 Rollback drill log: _date, project, from → to deployment, undone by_ (fill in after the drill).
+
+## Sign-in problems
+
+The sign-in form says **"Sign-in is not available"** (not "incorrect") when the Next.js server
+cannot get a real answer from the API. With `AUTH_SOURCE=backend`, check in this order:
+
+1. `BACKEND_API_KEY` is the same in both projects for that environment (a mismatch is a 401
+   `invalid_api_key`, which is never read as a wrong password or a revoked session).
+2. Preview: `BACKEND_PROTECTION_BYPASS` on priorauth-web equals priorauth-api's Protection Bypass
+   for Automation secret. The proxy **and** the sign-in calls (`lib/server/accounts.ts`) send it.
+3. The API is up (`/health`) and its `DATABASE_URL` points at a database with accounts in it
+   (each preview has its own Neon branch: seed it, see docs/runbooks/accounts-switch.md).
+4. Both projects were redeployed after the last variable change.
+
+"Username or password is incorrect" means the API answered: wrong password, unknown, disabled,
+invited or locked (after `LOCKOUT_THRESHOLD` failures; an admin can unlock). Switching
+`AUTH_SOURCE` or rotating `AUTH_SECRET` signs everyone out once; that is expected.
 
 ## 5 · Monitoring
 

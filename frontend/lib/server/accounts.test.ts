@@ -81,6 +81,39 @@ describe("backendLogin", () => {
     )
   })
 
+  it.each([
+    [
+      "a wrong BACKEND_API_KEY",
+      () => Response.json({ error: { code: "invalid_api_key" } }, { status: 401 }),
+    ],
+    [
+      "Vercel's protection page",
+      () => new Response("<html>Authentication Required</html>", { status: 401 }),
+    ],
+  ])("throws on a 401 that is not invalid_credentials (%s)", async (_label, answer) => {
+    fetchMock.mockResolvedValue(answer())
+    await expect(backendLogin("reviewer1", "pw", "127.0.0.1", ENV)).rejects.toBeInstanceOf(
+      BackendSignInError
+    )
+  })
+
+  it("sends the protection bypass when configured (Vercel preview)", async () => {
+    await backendLogin("reviewer1", "pw", "127.0.0.1", {
+      ...ENV,
+      BACKEND_PROTECTION_BYPASS: "bypass-0123",
+    })
+    expect(new Headers(fetchMock.mock.calls[0]![1].headers).get("x-vercel-protection-bypass")).toBe(
+      "bypass-0123"
+    )
+  })
+
+  it("sends no protection bypass header when none is configured", async () => {
+    await backendLogin("reviewer1", "pw", "127.0.0.1", ENV)
+    expect(new Headers(fetchMock.mock.calls[0]![1].headers).has("x-vercel-protection-bypass")).toBe(
+      false
+    )
+  })
+
   it("throws without calling anything when the backend is not configured", async () => {
     await expect(
       backendLogin("a", "b", "127.0.0.1", {} as unknown as NodeJS.ProcessEnv)
@@ -119,7 +152,25 @@ describe("checkSession", () => {
     expect(await checkSession("u_1", 2, ENV)).toEqual({ kind: "revoked" })
   })
 
+  it("sends the protection bypass when configured (Vercel preview)", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({ role: "reviewer", display_name: "Rae", username: "reviewer1" })
+    )
+    await checkSession("u_1", 2, { ...ENV, BACKEND_PROTECTION_BYPASS: "bypass-0123" })
+    expect(new Headers(fetchMock.mock.calls[0]![1].headers).get("x-vercel-protection-bypass")).toBe(
+      "bypass-0123"
+    )
+  })
+
   it.each([
+    [
+      "a wrong BACKEND_API_KEY",
+      () => Promise.resolve(Response.json({ error: { code: "invalid_api_key" } }, { status: 401 })),
+    ],
+    [
+      "Vercel's protection page",
+      () => Promise.resolve(new Response("<html></html>", { status: 401 })),
+    ],
     ["server error", () => Promise.resolve(new Response("", { status: 503 }))],
     ["unreachable", () => Promise.reject(new TypeError("fetch failed"))],
     ["a malformed answer", () => Promise.resolve(Response.json({ role: 1 }))],

@@ -77,7 +77,9 @@ describe("authorizeCredentials, AUTH_SOURCE=backend", () => {
   })
 
   it("never checks DEMO_USERS", async () => {
-    fetchMock.mockResolvedValue(new Response("", { status: 401 }))
+    fetchMock.mockResolvedValue(
+      Response.json({ error: { code: "invalid_credentials", message: "x" } }, { status: 401 })
+    )
     const env = {
       ...BACKEND,
       DEMO_USERS: `demo:${bcrypt.hashSync("pw", 4)}`,
