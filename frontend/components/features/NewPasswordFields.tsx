@@ -2,7 +2,7 @@
 
 import { CircleAlertIcon, CircleCheckIcon, CircleIcon } from "lucide-react"
 import type { ReactNode } from "react"
-import { type UseFormReturn, useWatch } from "react-hook-form"
+import { type FieldPath, type UseFormReturn, useWatch } from "react-hook-form"
 import { z } from "zod"
 
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
@@ -43,18 +43,23 @@ export const newPasswordSchema = z
   })
 export type NewPasswordValues = z.infer<typeof newPasswordSchema>
 
-/** New password (with live rule hints) and Repeat password, for a react-hook-form form. */
-export function NewPasswordFields({
+/** New password (with live rule hints) and Repeat password, for a react-hook-form form whose
+ * values include password and confirm (My account adds the current password). */
+export function NewPasswordFields<T extends NewPasswordValues>({
   form,
   username,
   displayName,
 }: {
-  form: UseFormReturn<NewPasswordValues>
+  form: UseFormReturn<T>
   username: string
   displayName: string
 }) {
-  const { errors } = form.formState
-  const password = useWatch({ control: form.control, name: "password" })
+  const passwordName = "password" as FieldPath<T>
+  const confirmName = "confirm" as FieldPath<T>
+  const errors = form.formState.errors as Partial<
+    Record<keyof NewPasswordValues, { message?: string }>
+  >
+  const password = String(useWatch({ control: form.control, name: passwordName }) ?? "")
   const hints = passwordHints(password, username, displayName)
   return (
     <>
@@ -68,7 +73,7 @@ export function NewPasswordFields({
           autoComplete="new-password"
           aria-invalid={!!errors.password}
           aria-describedby="password-hint password-rules"
-          {...form.register("password")}
+          {...form.register(passwordName)}
         />
         <FieldDescription id="password-hint">
           At least {PASSWORD_MIN_LENGTH} characters. A few unrelated words work well.
@@ -103,7 +108,7 @@ export function NewPasswordFields({
           type="password"
           autoComplete="new-password"
           aria-invalid={!!errors.confirm}
-          {...form.register("confirm")}
+          {...form.register(confirmName)}
         />
         <FieldError errors={[errors.confirm]} />
       </Field>

@@ -170,6 +170,19 @@
   ttl_hours}, user.invite_resent {ttl_hours}, user.role_changed {from, to}, user.disabled,
   user.enabled, user.unlocked, auth.password_reset_requested {ttl_minutes},
   auth.session_revoked {reason: "admin"}, user.deleted {approvals}.
+- My account (ACC-13; guide ch. 10): api/routes/me.py, every route require("account:self")
+  (viewer included) and acting ONLY on current_user (no id in any path; bodies forbid unknown
+  fields, so user_id/role/username/email -> 422). AUTH_SOURCE=demo -> 409 account_unavailable.
+  GET /me -> Me (no hash, no session_version; last_login_ip from the newest
+  auth.login_succeeded row). POST /me/profile {display_name, trimmed 1-100} -> Me, audit
+  user.profile_updated {fields}. POST /me/password {current_password, new_password} -> 204: a
+  locked account is refused (401 invalid_credentials) even with the right password; a wrong one
+  goes through internal_auth.wrong_password (counts to the lockout, auth.login_failed {reason:
+  wrong_current_password}); 422 weak_password {reason}; success sets the hash and
+  password_changed_at, session_version + 1, clears failed_attempts, audits
+  auth.password_changed and sends the "password changed" email in a BackgroundTask. POST
+  /me/sign-out-everywhere -> 204, session_version + 1, auth.session_revoked {reason: "self"}.
+  limits.ME (10/minute per person) on each POST. tests/api/test_me.py.
 - The filesystem is read-only in production except /tmp. Caches go to Settings.cache_dir.
 - Checkpoints: agents.graph.make_checkpointer() picks the saver from Settings.checkpointer
   (PRIORAUTH_CHECKPOINTER): auto = sync PostgresSaver (psycopg pool) when DATABASE_URL is

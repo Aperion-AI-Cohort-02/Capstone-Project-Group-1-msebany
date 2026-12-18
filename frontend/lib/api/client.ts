@@ -70,6 +70,9 @@ export type AdminUserLink = Schemas["AdminUserLink"]
 export type InviteRequest = Schemas["InviteRequest"]
 export type UserStatus = AdminUser["status"]
 export type AuditEvent = Schemas["AuditEvent"]
+export type Me = Schemas["Me"]
+export type ProfileRequest = Schemas["ProfileRequest"]
+export type PasswordChangeRequest = Schemas["PasswordChangeRequest"]
 
 /** Every backend (and proxy) error is {"error": {"code", "message"}} (api/errors.py). */
 export class ApiError extends Error {

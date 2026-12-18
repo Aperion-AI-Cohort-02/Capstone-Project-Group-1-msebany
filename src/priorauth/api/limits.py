@@ -28,6 +28,7 @@ LOGIN = "10/minute"  # per address (Reviewer Accounts guide ch. 7); lockout is p
 INVITE = "10/minute"  # per address, each of invite check and accept (guide ch. 7, ACC-11)
 FORGOT = "5/hour"  # per address: forgot password (guide ch. 7, ACC-12)
 RESET = "10/minute"  # per address, each of reset check and reset (guide ch. 7, ACC-12)
+ME = "10/minute"  # per person (X-Reviewer): each My account POST route (guide ch. 10, ACC-13)
 # Per account, forgot password: reset emails one account may get in an hour. Counted from the
 # audit log (auth.password_reset_requested), so it is exact across instances, unlike slowapi.
 FORGOT_PER_ACCOUNT_PER_HOUR = 3

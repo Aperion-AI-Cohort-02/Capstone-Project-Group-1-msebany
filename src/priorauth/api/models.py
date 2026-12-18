@@ -7,10 +7,11 @@ being ignored.
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from priorauth.accounts.passwords import MAX_LENGTH as PASSWORD_MAX_LENGTH
 from priorauth.schemas import (
     Approval,
     CaseDocument,
@@ -359,6 +360,41 @@ class DeleteUserRequest(BaseModel):
     confirm_username: str = Field(
         min_length=1, max_length=64, description="Must equal the user's username"
     )
+
+
+# --- my account (Reviewer Accounts Guide ch. 10) -------------------------------------------
+
+DisplayName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+
+
+class Me(BaseModel):
+    """The signed-in person's own account. Never a password hash or a token."""
+
+    id: str
+    username: str
+    display_name: str
+    email: str | None
+    role: Role
+    last_login_at: datetime | None = Field(description="When this person last signed in")
+    last_login_ip: str | None = Field(description="From the audit log's last sign-in, if any")
+    password_changed_at: datetime | None
+
+
+class ProfileRequest(BaseModel):
+    """Only the display name: username, role and email are an admin's to change (ch. 10)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: DisplayName
+
+
+class PasswordChangeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    current_password: str = Field(min_length=1, max_length=4 * PASSWORD_MAX_LENGTH)
+    # Room above PASSWORD_MAX_LENGTH so an over-long password gets weak_password/too_long,
+    # not a validation error; the cap still keeps a 1 MB "password" from the hasher.
+    new_password: str = Field(min_length=1, max_length=4 * PASSWORD_MAX_LENGTH)
 
 
 def document_infos(rows: list[dict], documents: list[CaseDocument]) -> list[DocumentInfo]:

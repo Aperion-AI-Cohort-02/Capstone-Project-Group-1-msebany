@@ -206,6 +206,18 @@ other session of the account has ended. Both pages are public in `proxy.ts` and 
 PriorAuth Intelligence account." and shows the use notice "Authorized users only. Activity is
 recorded."
 
+### My account (`/account`, every role)
+
+"My account" in the user menu opens `/account` (`components/features/AccountView.tsx`, data in
+`hooks/use-account.ts`): Profile (display name; username, role and email shown, changed only by
+an admin), Password (current password plus the shared `NewPasswordFields`) and Sessions (last
+sign-in time and address, Sign out everywhere behind a confirm dialog). A password change or
+Sign out everywhere ends this session too: `endSessionAction` opens `/login?reason=ended`.
+Saving the name calls `refreshSessionAction` (Auth.js `update()`), which re-checks the session
+with the backend at once, so the menu shows the new name without waiting for the 5-minute
+re-check. With the demo sign-in there is no account: the page says so. `e2e/account.spec.ts`
+(mocked `/api/me`) runs axe and takes screenshots in light and dark mode at 1280 and 768 px.
+
 End-to-end tests and screenshots (`e2e/dashboard.spec.ts` and `e2e/processing.spec.ts`, which
 cover the list, the empty and loading states, mid-run progress and both kinds of reconnect;
 `e2e/new-case.spec.ts`, `e2e/approval.spec.ts` (decision dialogs, rollback, injection warning,
@@ -222,7 +234,7 @@ PW=$(node -e "console.log(require('crypto').randomBytes(12).toString('hex'))")
 export E2E_USER=e2e-reviewer E2E_PASSWORD="$PW" AUTH_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))") \
   DEMO_USERS="e2e-reviewer:$(node -e "console.log(require('bcryptjs').hashSync(process.argv[1], 10))" "$PW")" \
   BACKEND_URL=http://backend.invalid BACKEND_API_KEY=e2e-throwaway
-npm run build && npx playwright test e2e/dashboard.spec.ts e2e/processing.spec.ts e2e/new-case.spec.ts e2e/case-review.spec.ts e2e/evidence-viewer.spec.ts e2e/packet.spec.ts e2e/evaluation.spec.ts e2e/approval.spec.ts   # SCREENSHOT_DIR=... keeps the PNGs
+npm run build && npx playwright test e2e/dashboard.spec.ts e2e/processing.spec.ts e2e/new-case.spec.ts e2e/case-review.spec.ts e2e/evidence-viewer.spec.ts e2e/packet.spec.ts e2e/evaluation.spec.ts e2e/approval.spec.ts e2e/account.spec.ts   # SCREENSHOT_DIR=... keeps the PNGs
 ```
 
 ### Full-stack E2E (approval flow, nothing mocked)

@@ -83,6 +83,16 @@ describe("nextToken with AUTH_SOURCE=backend", () => {
     expect(check).not.toHaveBeenCalled()
   })
 
+  it("re-checks inside the interval when forced (update()), with the backend's answer only", async () => {
+    const { promise, check } = run({
+      token: { ...SIGNED_IN, checkedAt: NOW - 10 },
+      force: true,
+      result: { kind: "active", role: "reviewer", displayName: "New Name", username: "reviewer1" },
+    })
+    expect(await promise).toMatchObject({ displayName: "New Name", checkedAt: NOW })
+    expect(check).toHaveBeenCalledOnce()
+  })
+
   it("re-checks after the interval and refreshes role and display name", async () => {
     const { promise, check } = run({
       token: { ...SIGNED_IN, checkedAt: NOW - 300 },
