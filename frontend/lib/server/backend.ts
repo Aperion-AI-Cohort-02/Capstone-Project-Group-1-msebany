@@ -40,12 +40,18 @@ export function errorResponse(status: number, code: string, message: string): Re
 }
 
 /** The backend path for the catch-all segments, or null if they are not allowed. Each
- * segment is encoded, so "/" or "?" inside one can never change the path. */
+ * segment is encoded, so "?" or "#" inside one can never change the path.
+ *
+ * Next.js splits the URL on "/" before decoding, so "/api/internal%2Fauth/x" arrives as the
+ * segment "internal/auth". Encoded again it would be "internal%2Fauth", which uvicorn decodes
+ * back to "/internal/auth" before routing: a way past REFUSED_FIRST_SEGMENTS (ACC-16). So a
+ * segment holding "/", "\" or "%" (a double-encoded separator) is refused outright. */
 export function backendPath(segments: readonly string[]): string | null {
   if (segments.length === 0) return null
   if (REFUSED_FIRST_SEGMENTS.has(segments[0]!)) return null
   for (const s of segments) {
     if (s === "" || s === "." || s === "..") return null
+    if (/[/\\%]/.test(s)) return null
   }
   return "/" + segments.map(encodeURIComponent).join("/")
 }

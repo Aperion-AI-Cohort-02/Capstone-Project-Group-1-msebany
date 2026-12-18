@@ -123,15 +123,23 @@ describe("/api proxy", () => {
     [["internal", "auth", "login"]],
     [["internal", "auth", "session"]],
     [[]],
+    // ACC-16: a decoded "/" (from %2F) in a segment would reach /internal after uvicorn
+    // decodes the path again; "\" and "%" (double encoding) likewise.
+    [["internal/auth", "session"]],
+    [["internal/auth/login"]],
+    [["cases", "a/b"]],
+    [["cases", "..\\internal"]],
+    [["internal%2Fauth", "session"]],
+    [["cases", "a%2Fb"]],
   ])("refuses the path %j", async (path) => {
     const res = await GET(req("/api/x"), ctx(path))
     expect(res.status).toBe(404)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it("encodes each segment, so a segment cannot add path parts", async () => {
-    await GET(req("/api/cases/a%2Fb"), ctx(["cases", "a/b?x=1"]))
-    expect(fetchMock.mock.calls[0]![0]).toBe("http://backend.test:8080/cases/a%2Fb%3Fx%3D1")
+  it("encodes each segment, so a segment cannot add a query or fragment", async () => {
+    await GET(req("/api/cases/a%3Fx%3D1"), ctx(["cases", "a?x=1#y"]))
+    expect(fetchMock.mock.calls[0]![0]).toBe("http://backend.test:8080/cases/a%3Fx%3D1%23y")
   })
 
   it("passes backend errors through with their status", async () => {
