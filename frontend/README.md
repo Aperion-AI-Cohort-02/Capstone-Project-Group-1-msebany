@@ -169,6 +169,16 @@ recent activity (`GET /admin/audit` by actor and target). Every action has a con
 names the person (`AccountActionDialogs.tsx`); Delete needs the username typed. The admin's own
 account offers no role change, sign-out, disable or delete. Data: `hooks/use-admin.ts`.
 
+`/admin/audit` (ACC-14, `components/features/AdminAuditView.tsx`) is the read-only audit log
+from `GET /admin/audit`. Its filters are From and To days (local midnights, `To` takes in its whole
+day), Who, Action, Target and `user` (the actor or the target; the user page's "View all" sets it).
+They live in the URL. The list is newest first, 50 a page, with times in the browser's time zone
+(named in the header). Clicking a row opens a details panel that shows only the detail keys on the
+action's allow-list (`lib/audit-labels.ts`, a copy of `accounts/audit.DETAIL_KEYS`). "Export CSV"
+downloads `GET /admin/audit.csv` with the same filters (at most 10 000 rows, newest first).
+Cells that start with `= + - @`, a tab or a carriage return get a `'` in front, and each export
+writes `audit.exported` with its row count.
+
 The role reaches client components through `SessionRoleProvider` (set by `AppShell` from the
 session); `useCan(permission)` reads `lib/auth/roles.ts`, a copy of `ROLE_PERMISSIONS` in
 `src/priorauth/api/permissions.py` (`roles.test.ts` fails when they differ). Only admins see the

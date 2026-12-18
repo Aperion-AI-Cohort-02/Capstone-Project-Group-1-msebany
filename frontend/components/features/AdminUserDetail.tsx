@@ -35,7 +35,7 @@ import {
   type AccountAction,
 } from "@/lib/admin-users"
 import type { AdminUser } from "@/lib/api/client"
-import { activityLine } from "@/lib/audit-labels"
+import { activityLine, userAuditHref } from "@/lib/audit-labels"
 import { ROLES, type Role } from "@/lib/auth/roles"
 
 const ACTION_BUTTONS: Record<AccountAction, { label: string; icon: LucideIcon }> = {
@@ -318,9 +318,17 @@ function RecentActivity({ userId }: { userId: string }) {
   const activity = useUserActivity(userId)
   return (
     <section aria-labelledby="activity-heading" className="mt-6 rounded-lg border bg-card p-5">
-      <h2 id="activity-heading" className="mb-3 text-base font-semibold">
-        Recent activity
-      </h2>
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h2 id="activity-heading" className="text-base font-semibold">
+          Recent activity
+        </h2>
+        <Link
+          href={userAuditHref(userId)}
+          className="rounded-sm text-sm text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          View all <span className="sr-only">activity in the audit log</span>
+        </Link>
+      </div>
       {activity.isPending ? (
         <div className="flex flex-col gap-2" aria-busy="true" aria-label="Loading activity">
           <Skeleton className="h-4 w-64" />

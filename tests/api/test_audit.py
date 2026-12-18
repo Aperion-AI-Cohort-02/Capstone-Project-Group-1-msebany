@@ -8,6 +8,8 @@ admins only, newest first, with filters and paging.
 
 from __future__ import annotations
 
+import csv
+import io
 import logging
 from datetime import UTC, datetime, timedelta
 
@@ -16,6 +18,7 @@ import pytest
 from sqlalchemy import select
 
 from priorauth.accounts import audit
+from priorauth.api.routes import audit as audit_routes
 from priorauth.api.routes import cases as case_routes
 from priorauth.service.uploads import BlobUrlFetcher
 from priorauth.storage.accounts import add_audit_event, audit_events, list_audit_events
@@ -276,6 +279,27 @@ def test_list_filters(backend):
     assert _list(backend, actor="nobody") == {"items": [], "total": 0, "offset": 0, "limit": 50}
 
 
+def test_user_filter_is_the_actor_or_the_user_target(backend):
+    _seed(backend)
+
+    def actions(**params):
+        return [i["action"] for i in _list(backend, **params)["items"]]
+
+    # What reviewer1 did (any letter case) and what admin1 did to reviewer1's account.
+    assert actions(user="reviewer1") == [
+        "case.created",
+        "case.decided",
+        "auth.login_succeeded",
+        "user.role_changed",
+    ]
+    assert actions(user="usr_r") == ["auth.login_succeeded", "user.role_changed"]
+    assert actions(user="admin1") == ["user.role_changed"]
+    # A case id is a target, but not a user: no match.
+    assert actions(user="case_7cba") == []
+    # Combined with the other filters (AND).
+    assert actions(user="reviewer1", actor="admin1") == ["user.role_changed"]
+
+
 def test_list_paging(backend):
     _seed(backend)
     page = _list(backend, offset=1, limit=2)
@@ -287,8 +311,15 @@ def test_list_paging(backend):
 
 @pytest.mark.parametrize(
     "params",
-    [{"limit": 0}, {"limit": 201}, {"offset": -1}, {"from": "yesterday"}, {"actor": "a" * 65}],
-    ids=["limit-0", "limit-201", "offset-negative", "bad-date", "actor-too-long"],
+    [
+        {"limit": 0},
+        {"limit": 201},
+        {"offset": -1},
+        {"from": "yesterday"},
+        {"actor": "a" * 65},
+        {"user": "u" * 65},
+    ],
+    ids=["limit-0", "limit-201", "offset-negative", "bad-date", "actor-too-long", "user-too-long"],
 )
 def test_bad_list_parameters_are_422(backend, params):
     r = backend.get("/admin/audit", role="admin", params=params)
@@ -314,3 +345,139 @@ def test_reading_the_log_writes_nothing(backend):
 def test_there_is_no_way_to_change_a_row(backend):
     for method in ("PUT", "PATCH", "DELETE", "POST"):
         assert backend.request(method, "/admin/audit", role="admin").status_code == 405
+
+
+# --- GET /admin/audit.csv --------------------------------------------------------------------
+
+
+def _export(api, **params) -> tuple[list[str], list[dict[str, str]]]:
+    r = api.get("/admin/audit.csv", role="admin", params=params)
+    assert r.status_code == 200, r.text
+    assert r.headers["content-type"].startswith("text/csv")
+    assert r.headers["content-disposition"].startswith('attachment; filename="audit-')
+    assert r.headers["cache-control"] == "no-store"
+    assert r.headers["x-content-type-options"] == "nosniff"
+    reader = csv.DictReader(io.StringIO(r.text))
+    return list(reader.fieldnames or []), list(reader)
+
+
+def test_csv_has_every_row_newest_first(backend):
+    _seed(backend)
+    columns, rows = _export(backend)
+    assert columns == list(audit_routes.CSV_COLUMNS)
+    assert [r["action"] for r in rows] == [
+        "case.created",
+        "case.decided",
+        "auth.login_failed",
+        "auth.login_succeeded",
+        "user.role_changed",
+    ]
+    decided = rows[1]
+    assert decided["time_utc"] == "2026-12-10T12:00:00Z"
+    assert (decided["actor"], decided["target_type"], decided["target"]) == (
+        "reviewer1",
+        "case",
+        "case_7cba",
+    )
+    assert (decided["outcome"], decided["details"]) == ("success", '{"decision":"approved"}')
+    assert rows[2]["actor"] == "" and rows[2]["outcome"] == "failure"
+
+
+def test_csv_uses_the_same_filters(backend):
+    _seed(backend)
+    _, rows = _export(backend, user="reviewer1", **{"from": "2026-12-10T11:00:00Z"})
+    assert [r["action"] for r in rows] == ["case.created", "case.decided"]
+    _, rows = _export(backend, action="user.role_changed")
+    assert [r["target"] for r in rows] == ["reviewer1"]
+
+
+@pytest.mark.parametrize("start", ["=", "+", "-", "@", "\t", "\r"])
+def test_csv_cells_never_start_a_formula(backend, start):
+    payload = f'{start}HYPERLINK("http://x.invalid")'
+    with backend.db.engine.begin() as conn:
+        add_audit_event(
+            conn,
+            action="auth.login_succeeded",
+            outcome="success",
+            actor_username=payload,
+            target_type="user",
+            target_id="usr_x",
+            target_label=payload,
+            user_agent=payload,
+            ip=payload,
+        )
+    _, rows = _export(backend, action="auth.login_succeeded")
+    (row,) = rows
+    for column in ("actor", "target", "user_agent", "ip"):
+        assert row[column] == "'" + payload, column
+
+
+def test_safe_cell_leaves_plain_text_alone():
+    assert audit_routes.safe_cell("reviewer1") == "reviewer1"
+    assert audit_routes.safe_cell(None) == ""
+    assert audit_routes.safe_cell(3) == "3"
+    assert audit_routes.safe_cell("a=b") == "a=b"
+    assert audit_routes.safe_cell("-1") == "'-1"
+
+
+def test_csv_details_keep_only_the_allow_list(backend):
+    with backend.db.engine.begin() as conn:
+        add_audit_event(
+            conn,
+            action="user.role_changed",
+            outcome="success",
+            actor_username="admin1",
+            details={"from": "reviewer", "to": "viewer", "password": "hunter2"},
+        )
+    _, rows = _export(backend, action="user.role_changed")
+    assert rows[0]["details"] == '{"from":"reviewer","to":"viewer"}'
+
+
+def test_export_is_audited_with_the_row_count(backend):
+    _seed(backend)
+    _export(backend, user="reviewer1")
+    admin = backend.users["admin"]
+    (row,) = _rows(backend, action="audit.exported")
+    assert (row["actor_id"], row["actor_username"]) == (admin["id"], "admin1")
+    assert (row["outcome"], row["details"]) == ("success", {"rows": 4})
+    assert row["target_type"] is None
+    # The export's own row is not in that export, but is in the next one.
+    _, rows = _export(backend)
+    assert rows[0]["action"] == "audit.exported"
+
+
+def test_export_stops_at_the_row_cap(backend, monkeypatch):
+    monkeypatch.setattr(audit_routes, "MAX_CSV_ROWS", 3)
+    _seed(backend)
+    _, rows = _export(backend)
+    assert [r["action"] for r in rows] == ["case.created", "case.decided", "auth.login_failed"]
+    (row,) = _rows(backend, action="audit.exported")
+    assert row["details"] == {"rows": 3}
+
+
+def test_no_export_when_its_audit_row_cannot_be_written(backend, monkeypatch):
+    def broken(*_a, **_kw):
+        raise RuntimeError("database gone")
+
+    monkeypatch.setattr(audit_routes.audit, "record", broken)
+    _seed(backend)
+    r = backend.get("/admin/audit.csv", role="admin")
+    assert r.status_code == 500
+    assert "reviewer1" not in r.text
+
+
+@pytest.mark.parametrize("role", ["reviewer", "viewer"])
+def test_only_admins_export(backend, role):
+    _seed(backend)
+    r = backend.get("/admin/audit.csv", role=role)
+    assert_error(r, 403, "forbidden")
+    assert "reviewer1" not in r.text
+    assert _rows(backend, action="audit.exported") == []
+    (denied,) = _rows(backend, action="access.denied")
+    assert denied["details"]["path"] == "/admin/audit.csv"
+
+
+def test_bad_export_parameters_are_422(backend):
+    r = backend.get("/admin/audit.csv", role="admin", params={"from": "yesterday"})
+    assert_error(r, 422, "invalid_request")
+    assert _rows(backend, action="audit.exported") == []
