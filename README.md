@@ -109,6 +109,9 @@ it with `X-API-Key`; the browser proxy never forwards `/internal/*`). After `LOC
 (default 10) wrong passwords in a row an account is locked for `LOCKOUT_MINUTES` (default 15);
 `unlock` above clears it sooner.
 
+Switching a deployment from the old `DEMO_USERS` sign-in to accounts (Vercel settings per
+environment, checks, rollback): [docs/runbooks/accounts-switch.md](docs/runbooks/accounts-switch.md).
+
 Invite, reset and "password changed" emails are sent by the backend (`priorauth.email`) in
 one of four modes, set with `EMAIL_MODE`:
 
