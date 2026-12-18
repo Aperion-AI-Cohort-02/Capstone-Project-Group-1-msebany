@@ -115,13 +115,10 @@ class Settings(BaseSettings):
     # the account is locked for lockout_minutes. Short locks limit deliberate lock-outs.
     lockout_threshold: int = Field(10, gt=0, validation_alias="LOCKOUT_THRESHOLD")
     lockout_minutes: int = Field(15, gt=0, validation_alias="LOCKOUT_MINUTES")
-    # The old demo logins (username:bcrypt-hash,...), read only by
-    # `python -m priorauth.accounts import-demo-users`. Removed with the demo path (ACC-17).
+    # username:bcrypt-hash,... read only by `python -m priorauth.accounts import-demo-users`,
+    # which seeds accounts from a shell variable (local setup, e2e tests). Nobody signs in with
+    # it: since ACC-17 every caller is a user in the users table (api/deps.current_user).
     demo_users: SecretStr | None = Field(None, validation_alias="DEMO_USERS")
-    # Who the API caller is (api/deps.current_user). demo = trust X-Reviewer as a reviewer, as
-    # before accounts (admin-only permissions refused); backend = the users table, checked on
-    # every request. Switched together with the Next.js AUTH_SOURCE; "demo" goes in ACC-17.
-    auth_source: Literal["demo", "backend"] = Field("demo", validation_alias="AUTH_SOURCE")
     # How invite, reset and "password changed" emails go out (priorauth.email): off = nothing
     # is sent (the admin copies the link), console = printed in the terminal (local only),
     # outbox = JSON files under cache_dir/outbox (e2e tests), resend = the Resend REST API.

@@ -5,7 +5,7 @@ import path from "node:path"
 /**
  * Smoke test of a live deployment (P-41; .github/workflows/smoke.yml runs it after every
  * production deploy). Runs only when BASE_URL points at a deployed web app, with a reviewer
- * account that exists in that deployment's DEMO_USERS (E2E_USER, E2E_PASSWORD).
+ * account that exists in that deployment's users table (E2E_USER, E2E_PASSWORD).
  *
  * Default checks are read-only: login, the dashboard, and GET /api/cases through the signed-in
  * proxy (web → API → database). SMOKE_FULL=1 adds the full flow: upload case_001's documents

@@ -6,7 +6,6 @@ import { BackendSignInError } from "@/lib/server/accounts"
 import { authorizeCredentials } from "@/lib/server/authorize"
 
 const BACKEND = {
-  AUTH_SOURCE: "backend",
   BACKEND_URL: "http://backend.test:8080",
   BACKEND_API_KEY: "test-backend-key-0123456789",
 } as unknown as NodeJS.ProcessEnv
@@ -34,7 +33,7 @@ const request = (ip?: string) =>
     headers: ip ? { "x-forwarded-for": ip } : {},
   })
 
-describe("authorizeCredentials, AUTH_SOURCE=backend", () => {
+describe("authorizeCredentials", () => {
   it("returns the backend user with role and session version", async () => {
     const user = await authorizeCredentials(
       { username: " reviewer1 ", password: "pw" },
@@ -90,21 +89,27 @@ describe("authorizeCredentials, AUTH_SOURCE=backend", () => {
   })
 })
 
-describe("authorizeCredentials, AUTH_SOURCE=demo (default)", () => {
-  const env = {
+describe("authorizeCredentials after the demo sign-in was removed (ACC-17)", () => {
+  const leftover = {
+    ...BACKEND,
+    AUTH_SOURCE: "demo",
     DEMO_USERS: `reviewer1:${bcrypt.hashSync("pw", 4)}`,
   } as unknown as NodeJS.ProcessEnv
 
-  it("signs a DEMO_USERS entry in as a reviewer without calling the backend", async () => {
+  it("asks the backend even with AUTH_SOURCE=demo and DEMO_USERS still set", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({ error: { code: "invalid_credentials", message: "x" } }, { status: 401 })
+    )
     expect(
-      await authorizeCredentials({ username: "reviewer1", password: "pw" }, request(), env)
-    ).toEqual({ id: "reviewer1", name: "reviewer1", displayName: "reviewer1", role: "reviewer" })
-    expect(fetchMock).not.toHaveBeenCalled()
+      await authorizeCredentials({ username: "reviewer1", password: "pw" }, request(), leftover)
+    ).toBeNull()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
-  it("refuses a wrong password", async () => {
-    expect(
-      await authorizeCredentials({ username: "reviewer1", password: "no" }, request(), env)
-    ).toBeNull()
+  it("cannot sign in at all without a backend", async () => {
+    const noBackend = { DEMO_USERS: leftover.DEMO_USERS } as unknown as NodeJS.ProcessEnv
+    await expect(
+      authorizeCredentials({ username: "reviewer1", password: "pw" }, request(), noBackend)
+    ).rejects.toBeInstanceOf(BackendSignInError)
   })
 })

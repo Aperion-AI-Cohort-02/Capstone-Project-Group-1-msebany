@@ -17,19 +17,14 @@ afterEach(() => {
 })
 
 describe("login action", () => {
-  it.each(["demo", "backend"])(
-    "maps a refused sign-in (AUTH_SOURCE=%s) to the same message as before",
-    async (source) => {
-      vi.stubEnv("AUTH_SOURCE", source)
-      signInMock.mockRejectedValue(new CredentialsSignin())
-      expect(await login(VALUES, null)).toEqual({
-        error: "Username or password is incorrect. Check both and try again.",
-      })
-    }
-  )
+  it("maps a refused sign-in to the same message as before", async () => {
+    signInMock.mockRejectedValue(new CredentialsSignin())
+    expect(await login(VALUES, null)).toEqual({
+      error: "Username or password is incorrect. Check both and try again.",
+    })
+  })
 
   it("says sign-in is unavailable when the backend cannot answer, naming what to check", async () => {
-    vi.stubEnv("AUTH_SOURCE", "backend")
     signInMock.mockRejectedValue(new CallbackRouteError())
     const result = await login(VALUES, null)
     expect(result?.error).toMatch(/^Sign-in is not available right now\./)
@@ -37,9 +32,12 @@ describe("login action", () => {
     expect(result?.error).not.toContain("DEMO_USERS")
   })
 
-  it("keeps the DEMO_USERS hint for the demo sign-in", async () => {
+  it("never points at DEMO_USERS, even with AUTH_SOURCE=demo left over (ACC-17)", async () => {
+    vi.stubEnv("AUTH_SOURCE", "demo")
     signInMock.mockRejectedValue(new CallbackRouteError())
-    expect((await login(VALUES, null))?.error).toContain("DEMO_USERS")
+    const error = (await login(VALUES, null))?.error
+    expect(error).toContain("BACKEND_URL")
+    expect(error).not.toContain("DEMO_USERS")
   })
 
   it("passes a safe callback URL and rethrows the success redirect", async () => {

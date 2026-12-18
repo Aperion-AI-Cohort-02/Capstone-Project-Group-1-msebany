@@ -40,7 +40,7 @@ def _mails(api) -> list[dict]:
 
 
 def test_no_secret_from_any_account_flow_reaches_the_audit_log(tmp_path):
-    api = make_api(tmp_path, auth_source="backend", email_mode="outbox", app_base_url=BASE)
+    api = make_api(tmp_path, email_mode="outbox", app_base_url=BASE)
     reviewer = api.users["reviewer"]
     with api.db.engine.begin() as conn:
         conn.execute(

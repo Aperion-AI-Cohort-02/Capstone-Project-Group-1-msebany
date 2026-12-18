@@ -50,7 +50,7 @@ CARLA = {
 
 @pytest.fixture
 def api(tmp_path):
-    return make_api(tmp_path, auth_source="backend", email_mode="outbox", app_base_url=BASE)
+    return make_api(tmp_path, email_mode="outbox", app_base_url=BASE)
 
 
 def invite(api, body: dict | None = None) -> tuple[str, str]:

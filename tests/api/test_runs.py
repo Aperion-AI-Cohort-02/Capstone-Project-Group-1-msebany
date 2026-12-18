@@ -82,7 +82,7 @@ def test_two_concurrent_runs_one_gets_409(tmp_path):
 
     async def scenario():
         async with api.client() as c:
-            headers = api.headers("test-api-key-0123456789", None, None)
+            headers = api.headers("test-api-key-0123456789", "reviewer1", api.identity())
             first = asyncio.create_task(c.post(f"/cases/{case_id}/runs", headers=headers))
             assert await asyncio.to_thread(entered.wait, 10)  # the first run is in intake
             second = await c.post(f"/cases/{case_id}/runs", headers=headers)

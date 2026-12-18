@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test"
 import path from "node:path"
 
+import { takeOwnAddress } from "./client-address"
+
 /**
  * Dashboard (wireframe 1): queue counts, filters, the sortable case list with masked members,
  * and the empty and loading states, with GET /api/cases and /api/cases/kpis mocked in the
@@ -83,6 +85,7 @@ async function mockApi(page: Page, items: typeof ITEMS | [] = ITEMS) {
 const zero = { awaiting_review: 0, missing_documents: 0, high_risk: 0, approved: 0, total: 0 }
 
 async function signIn(page: Page) {
+  await takeOwnAddress(page)
   await page.goto("/login?callbackUrl=%2F")
   await page.getByLabel("Username").fill(USER)
   await page.getByLabel("Password").fill(PASSWORD)

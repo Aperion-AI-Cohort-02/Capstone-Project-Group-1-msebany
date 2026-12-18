@@ -5,19 +5,14 @@ import { AuthError } from "next-auth"
 import { signIn } from "@/auth"
 import { safeCallbackUrl } from "@/lib/auth/callback-url"
 import { loginSchema, type LoginValues } from "@/lib/auth/login-schema"
-import { authSource } from "@/lib/auth/session-token"
 
 export type LoginResult = { error: string } | undefined
 
 const INVALID_LOGIN = "Username or password is incorrect. Check both and try again."
 
-/** The admin hint names what to check for the sign-in source in use. */
+/** The admin hint names what to check (docs/deploy/vercel.md, "Sign-in problems"). */
 function unavailable(): string {
-  const check =
-    authSource() === "backend"
-      ? "AUTH_SECRET, BACKEND_URL and the backend"
-      : "AUTH_SECRET and DEMO_USERS"
-  return `Sign-in is not available right now. Ask your administrator to check ${check}.`
+  return "Sign-in is not available right now. Ask your administrator to check AUTH_SECRET, BACKEND_URL and the backend."
 }
 
 /** Signs in and redirects; returns a message the form shows when it fails. */

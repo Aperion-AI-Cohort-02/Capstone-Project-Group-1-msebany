@@ -4,7 +4,7 @@ import { backendConfig, type BackendConfig } from "@/lib/server/backend"
 
 /**
  * Server-to-server calls to FastAPI's sign-in routes (/internal/auth/*, ACC-05), used by
- * Auth.js when AUTH_SOURCE=backend. They carry X-API-Key, so they run on the Next.js server
+ * Auth.js. They carry X-API-Key, so they run on the Next.js server
  * only; the browser proxy refuses the "internal" segment. Passwords are sent once, in the
  * body, and never logged.
  */

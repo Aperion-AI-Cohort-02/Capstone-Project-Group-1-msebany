@@ -81,8 +81,8 @@
   `dependencies=[Depends(require("<permission>"))]` (api/deps.py); a test walks every route
   (tests/api/test_permissions.py, via fastapi.routing.iter_route_contexts) and the guide's
   matrix. ROLE_PERMISSIONS in api/permissions.py (admin = reviewer + users/audit; viewer
-  read-only). Routes ask for permissions, never roles. current_user: AUTH_SOURCE=demo
-  (default until the switch) = X-Reviewer as a reviewer; AUTH_SOURCE=backend = X-User-Id +
+  read-only). Routes ask for permissions, never roles. current_user (the only way in;
+  the X-Reviewer-only demo mode and Settings.auth_source were removed in ACC-17): X-User-Id +
   X-Session-Version must match an active user (else 401 session_revoked), X-Reviewer must be
   its username (else 422); the role always from the database, never a header. 403 forbidden
   writes access.denied via accounts/audit.record (allow-listed detail keys per action; never
@@ -172,7 +172,7 @@
   auth.session_revoked {reason: "admin"}, user.deleted {approvals}.
 - My account (ACC-13; guide ch. 10): api/routes/me.py, every route require("account:self")
   (viewer included) and acting ONLY on current_user (no id in any path; bodies forbid unknown
-  fields, so user_id/role/username/email -> 422). AUTH_SOURCE=demo -> 409 account_unavailable.
+  fields, so user_id/role/username/email -> 422). 409 account_unavailable is only a guard now.
   GET /me -> Me (no hash, no session_version; last_login_ip from the newest
   auth.login_succeeded row). POST /me/profile {display_name, trimmed 1-100} -> Me, audit
   user.profile_updated {fields}. POST /me/password {current_password, new_password} -> 204: a

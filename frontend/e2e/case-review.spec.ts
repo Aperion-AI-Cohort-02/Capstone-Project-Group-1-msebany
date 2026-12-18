@@ -3,6 +3,8 @@ import path from "node:path"
 
 import { REVIEW_CASE } from "../lib/test/review-fixtures"
 
+import { takeOwnAddress } from "./client-address"
+
 /**
  * Case review (wireframe 4): criteria checklist, missing documents and risk card, with
  * GET /api/cases/case_026 mocked in the browser (synthetic data, no backend). Runs axe in
@@ -47,6 +49,7 @@ async function shot(page: Page, name: string) {
 
 async function openReview(page: Page) {
   await page.route("**/api/cases/case_026", (route) => route.fulfill({ json: REVIEW_CASE }))
+  await takeOwnAddress(page)
   await page.goto("/login?callbackUrl=%2Fcases%2Fcase_026")
   await page.getByLabel("Username").fill(USER)
   await page.getByLabel("Password").fill(PASSWORD)

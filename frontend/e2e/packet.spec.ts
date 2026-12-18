@@ -5,6 +5,8 @@ import type { CaseDetail } from "../lib/api/client"
 import { REVIEW_CASE } from "../lib/test/review-fixtures"
 import packet from "./fixtures/packet_case_001.json"
 
+import { takeOwnAddress } from "./client-address"
+
 /**
  * Packet page (wireframe 5): letter preview with footnotes, disclaimer and the PDF download,
  * with GET /api/cases/case_001 and .../packet mocked in the browser. The packet is real
@@ -58,6 +60,7 @@ async function shot(page: Page, name: string) {
 }
 
 async function signIn(page: Page) {
+  await takeOwnAddress(page)
   await page.goto("/login?callbackUrl=%2Fcases%2Fcase_001%2Fpacket")
   await page.getByLabel("Username").fill(USER)
   await page.getByLabel("Password").fill(PASSWORD)

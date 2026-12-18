@@ -9,10 +9,7 @@ import type { JWT } from "next-auth/jwt"
  * authTime (epoch seconds). No email, no hash. The cookie is encrypted with AUTH_SECRET.
  */
 
-export type AuthSource = "demo" | "backend"
-
 export type SessionSettings = {
-  source: AuthSource
   /** How often a request re-checks the account with the backend (D8: 300 s). */
   recheckSeconds: number
   /** Absolute session life, whatever the activity (SHOULD: 12 h). */
@@ -22,11 +19,6 @@ export type SessionSettings = {
 export const DEFAULT_RECHECK_SECONDS = 300
 export const DEFAULT_MAX_SESSION_HOURS = 12
 
-/** "backend" only when set exactly so; anything else keeps the DEMO_USERS sign-in. */
-export function authSource(env: NodeJS.ProcessEnv = process.env): AuthSource {
-  return (env.AUTH_SOURCE ?? "").trim().toLowerCase() === "backend" ? "backend" : "demo"
-}
-
 function positive(raw: string | undefined, fallback: number): number {
   const value = Number((raw ?? "").trim())
   return raw && Number.isFinite(value) && value > 0 ? value : fallback
@@ -34,13 +26,13 @@ function positive(raw: string | undefined, fallback: number): number {
 
 export function sessionSettings(env: NodeJS.ProcessEnv = process.env): SessionSettings {
   return {
-    source: authSource(env),
     recheckSeconds: positive(env.AUTH_SESSION_RECHECK_SECONDS, DEFAULT_RECHECK_SECONDS),
     maxSessionHours: positive(env.AUTH_MAX_SESSION_HOURS, DEFAULT_MAX_SESSION_HOURS),
   }
 }
 
-/** What authorize() returns: a backend user, or a demo reviewer (no session version). */
+/** What authorize() returns: the backend's user. sessionVersion is optional only so a token
+ * without one (e.g. from the demo sign-in removed in ACC-17) is recognised and ended. */
 export type SignedInUser = {
   id: string
   name: string
@@ -117,10 +109,7 @@ export async function nextToken({
     return signedIn
   }
 
-  // Demo sign-in has no users table to ask; DEMO_USERS is the whole truth.
-  if (settings.source === "demo") return token
-
-  // Backend: a token without an id and version (e.g. from the demo sign-in) is not valid.
+  // A token without an id and version (e.g. from the demo sign-in removed in ACC-17) is not valid.
   if (typeof token.sub !== "string" || !token.sub || typeof token.sv !== "number") return null
   if (
     typeof token.authTime !== "number" ||

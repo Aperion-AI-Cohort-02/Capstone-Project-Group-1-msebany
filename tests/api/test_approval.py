@@ -56,7 +56,7 @@ def test_reject_saves_nothing(api, waiting, decision):
 
 
 def test_the_reviewer_header_is_required(api, waiting):
-    r = api.post(f"/cases/{waiting}/approval", json={"decision": "approved"})
+    r = api.post(f"/cases/{waiting}/approval", json={"decision": "approved"}, no_reviewer=True)
     assert_error(r, 422, "reviewer_required")
     r = api.post(f"/cases/{waiting}/approval", json={"decision": "approved"}, reviewer="  ")
     assert_error(r, 422, "reviewer_required")

@@ -1,13 +1,16 @@
 import { expect, test, type Page, type Route } from "@playwright/test"
 import path from "node:path"
 
+import { takeOwnAddress } from "./client-address"
+
 /**
  * New case screen (wireframe 2), every state, with the network mocked in the browser:
- * /api/uploads (Blob tokens), the Blob PUT, /api/cases and the run's SSE stream. Nothing reaches
- * a backend or a Blob store.
+ * /api/uploads (Blob tokens), the Blob PUT, /api/cases and the run's SSE stream. Apart from the
+ * sign-in itself, nothing reaches a backend or a Blob store.
  *
  * Needs a reviewer login from the environment (throwaway values, never real ones):
- *   E2E_USER, E2E_PASSWORD, and the server started with a matching DEMO_USERS and AUTH_SECRET.
+ *   E2E_USER, E2E_PASSWORD: an account in the database of the backend the server signs in
+ *   through (frontend/README.md, "End-to-end tests").
  * Screenshots go to SCREENSHOT_DIR when set, otherwise to the test's output folder.
  */
 
@@ -40,6 +43,7 @@ async function menuSettled(page: Page) {
 }
 
 async function signIn(page: Page) {
+  await takeOwnAddress(page)
   await page.goto("/login?callbackUrl=%2Fcases%2Fnew")
   await page.getByLabel("Username").fill(USER)
   await page.getByLabel("Password").fill(PASSWORD)

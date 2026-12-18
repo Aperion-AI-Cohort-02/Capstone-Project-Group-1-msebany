@@ -4,7 +4,7 @@ import { cleanup } from "@testing-library/react"
 import { afterEach, vi } from "vitest"
 
 // "server-only" throws outside a React Server Component bundle; unit tests import server
-// modules (the DEMO_USERS parser) directly.
+// modules directly.
 vi.mock("server-only", () => ({}))
 
 // Route-handler tests run in the node environment (no window): the browser stubs below and the

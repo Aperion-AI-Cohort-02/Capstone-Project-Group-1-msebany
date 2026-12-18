@@ -11,7 +11,8 @@
   to guess the password. Success raises session_version: every session ends, this one too, and
   the person signs in again (simpler and safer than updating the current token).
 - Sign out everywhere: session_version + 1.
-- AUTH_SOURCE=demo has no users table behind the session: 409 account_unavailable.
+- A caller without an account id (never since ACC-17 removed the demo sign-in): 409
+  account_unavailable, kept as a guard.
 - POST routes are rate limited per person (limits.ME). Nothing here logs a password.
 """
 
@@ -42,12 +43,12 @@ ERRORS: dict[int | str, dict[str, Any]] = {409: {}, 429: {}, 503: {}}
 
 
 def _signed_in(user: Annotated[CurrentUser, Depends(require("account:self"))]) -> CurrentUser:
-    """The caller, when there is an account behind the session (not AUTH_SOURCE=demo)."""
+    """The caller, when there is an account behind the session (always, since ACC-17)."""
     if user.id is None:
         raise ApiError(
             409,
             "account_unavailable",
-            "My account needs sign-in with user accounts (AUTH_SOURCE=backend).",
+            "My account needs a signed-in user account.",
         )
     return user
 

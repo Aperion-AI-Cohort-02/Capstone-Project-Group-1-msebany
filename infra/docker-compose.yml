@@ -7,8 +7,10 @@
 #   docker compose -f infra/docker-compose.yml down       (add -v to drop data and volumes)
 #
 # Secrets: the api reads ../.env if present (GEMINI_API_KEY, LANGSMITH_*). The web app reads
-# frontend/.env.local itself (AUTH_SECRET, DEMO_USERS: Next.js loads it from the mounted
-# folder; compose must not, because bcrypt hashes contain "$"). BACKEND_URL and
+# frontend/.env.local itself (AUTH_SECRET: Next.js loads it from the mounted folder).
+# Sign-in uses accounts in this stack's Postgres: create the first one once with
+#   docker compose -f infra/docker-compose.yml exec api python -m priorauth.accounts \
+#     create-admin --username <name> --display-name "<name>" --password-prompt BACKEND_URL and
 # BACKEND_API_KEY below override both files so the two containers always agree.
 # BACKEND_API_KEY: set it in your shell or infra/.env, else a local-only default is used.
 

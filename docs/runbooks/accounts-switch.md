@@ -241,6 +241,10 @@ If a line fails: fix it or roll back (section Rollback); cleanup waits until eve
 
 ## 5 · After Part 2 is deployed
 
+Part 2 (ACC-17) removed `AUTH_SOURCE`, the demo sign-in and `Settings.auth_source`; a leftover
+variable is ignored, and `AUTH_SOURCE=demo` no longer brings the old sign-in back. Rollback to the
+demo sign-in is then only by redeploying a deployment from before Part 2.
+
 - [ ] Delete `AUTH_SOURCE` from both projects, all environments (the code no longer reads it).
 - [ ] Delete the branch-scoped Preview variables of `acc17-switch` if any are left. Other
   previews now use the users table; their Neon branch is a copy of production, so its accounts

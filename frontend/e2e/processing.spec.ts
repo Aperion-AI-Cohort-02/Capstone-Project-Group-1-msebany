@@ -3,6 +3,8 @@ import path from "node:path"
 
 import { REVIEW_CASE } from "../lib/test/review-fixtures"
 
+import { takeOwnAddress } from "./client-address"
+
 /**
  * Processing screen (wireframe 3) for case_026 with the network mocked in the browser:
  * - mid-run (another request holds the run, so the page follows it): screenshots in light and
@@ -106,6 +108,7 @@ async function mockApi(page: Page, mock: Mock) {
 }
 
 async function open(page: Page) {
+  await takeOwnAddress(page)
   await page.goto(`/login?callbackUrl=%2Fcases%2F${CASE}`)
   await page.getByLabel("Username").fill(USER)
   await page.getByLabel("Password").fill(PASSWORD)

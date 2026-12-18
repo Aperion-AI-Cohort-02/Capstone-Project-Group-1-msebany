@@ -31,7 +31,7 @@ IP = "203.0.113.7"
 
 def backend_api(tmp_path, **settings):
     """Backend sign-in, outbox email, and every seeded user with an email and PASSWORD."""
-    api = make_api(tmp_path, auth_source="backend", email_mode="outbox", **settings)
+    api = make_api(tmp_path, email_mode="outbox", **settings)
     with api.db.engine.begin() as conn:
         for role, user in api.users.items():
             conn.execute(
@@ -100,16 +100,18 @@ def test_me_before_any_sign_in_has_no_last_sign_in(api):
 
 
 def test_me_needs_a_live_session(api):
-    assert_error(api.get("/me"), 401, "session_revoked")
+    assert_error(api.get("/me", role=None), 401, "session_revoked")
     stale = {"X-Session-Version": "99"}
     assert_error(api.get("/me", role="reviewer", headers=stale), 401, "session_revoked")
 
 
-def test_demo_mode_has_no_account(tmp_path):
-    demo = make_api(tmp_path)
-    assert_error(demo.get("/me", reviewer="Dana"), 409, "account_unavailable")
-    r = demo.post("/me/sign-out-everywhere", reviewer="Dana")
-    assert_error(r, 409, "account_unavailable")
+def test_a_name_without_an_account_is_refused(tmp_path):
+    # Before ACC-17 a demo sign-in (X-Reviewer only) got 409 account_unavailable here; that
+    # sign-in is gone, so the same request is now an ended session.
+    api = make_api(tmp_path)
+    assert_error(api.get("/me", role=None, reviewer="Dana"), 401, "session_revoked")
+    r = api.post("/me/sign-out-everywhere", role=None, reviewer="Dana")
+    assert_error(r, 401, "session_revoked")
 
 
 # --- POST /me/profile ----------------------------------------------------------------------
