@@ -1,5 +1,10 @@
 # Backend rules
 
+- Accounts in short: identity comes only from api/deps.current_user (X-User-Id + X-Session-Version +
+  X-Reviewer, checked against the users table; the role is read from the database); routes add
+  `dependencies=[Depends(require("<permission>"))]`, never role checks. Audit only through
+  accounts/audit.record with allow-listed detail keys; never log, trace or audit a password,
+  token, hash, link, email body or the API key. Details per task below.
 - Python 3.12, type hints on public functions, ruff (line length 100). Module docstrings explain WHY.
 - Config only via priorauth.config.Settings (get_settings()). .env is read with dotenv_values
   (inside pydantic-settings) and never load_dotenv (tested) — keep it that way. Only
