@@ -112,6 +112,52 @@ def _result(
 # ---------------------------------------------------------------------------
 
 
+def _name_tokens(value: Any) -> frozenset[str]:
+    """A name's words, case and punctuation ignored: "DANA M. Whitfield" -> {dana, m, whitfield}."""
+    return frozenset("".join(c if c.isalnum() else " " for c in str(value).casefold()).split())
+
+
+def _same_name(a: Any, b: Any) -> bool:
+    """Same person's name: equal words, or one name's words all in the other's (a middle
+    initial, or a surname lost to OCR, is not a conflict)."""
+    ta, tb = _name_tokens(a), _name_tokens(b)
+    return bool(ta and tb) and (ta <= tb or tb <= ta)
+
+
+def _same_date(a: Any, b: Any) -> bool:
+    """Same date; values that are not ISO dates are compared as text."""
+    try:
+        return _date(a) == _date(b)
+    except ValueError:
+        return str(a).strip() == str(b).strip()
+
+
+def _identity_conflicts(v: _View) -> tuple[list[str], bool]:
+    """Disagreements in member_name / member_dob between documents of the case, for the
+    reviewer (status and route are not changed). Second value: the referral order is one of
+    the disagreeing documents, so the conflict also concerns the order (C2)."""
+    same = {"member_name": _same_name, "member_dob": _same_date}
+    conflicts: list[str] = []
+    involves_order = False
+    for name, equal in same.items():
+        facts = [f for f in v.all(name) if f.value not in (None, "")]
+        odd = {
+            f.source.file
+            for f in facts
+            for g in facts
+            if f.source.file != g.source.file and not equal(f.value, g.value)
+        }
+        if not odd:
+            continue
+        seen = sorted({(f.source.file, str(f.value)) for f in facts if f.source.file in odd})
+        listed = ", ".join(f"'{val}' ({file})" for file, val in seen)
+        conflicts.append(
+            f"{name} differs across documents: {listed}; confirm the patient's identity (C1.2)."
+        )
+        involves_order |= any(v.types.get(file) is DocumentType.REFERRAL_ORDER for file, _ in seen)
+    return conflicts, involves_order
+
+
 def _c1(v: _View, as_of: date) -> CriterionResult:
     ev = v.refs("member_id", "plan_type", "coverage_start", "coverage_end")
     start, end = _date(v.value("coverage_start")), _date(v.value("coverage_end"))
@@ -467,7 +513,13 @@ def assess(facts: list[Fact], documents: list[CaseDocument], as_of: date) -> Rea
     c6, repeat_exception = _c6(v, as_of)
     needs_therapy = c5.status is not M and v.value("conservative_care_type") == "physical_therapy"
     c7, missing = _c7(v, needs_therapy, repeat_exception)
-    criteria = [_c1(v, as_of), _c2(v, as_of), _c3(v, c5), c4, c5, c6, c7]
+    c1, c2 = _c1(v, as_of), _c2(v, as_of)
+    identity, involves_order = _identity_conflicts(v)
+    if identity:
+        c1 = c1.model_copy(update={"conflicts": [*c1.conflicts, *identity]})
+        if involves_order:
+            c2 = c2.model_copy(update={"conflicts": [*c2.conflicts, *identity]})
+    criteria = [c1, c2, _c3(v, c5), c4, c5, c6, c7]
     return Readiness(criteria=criteria, missing_documents=missing, route=choose_route(criteria, v))
 
 
