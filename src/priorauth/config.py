@@ -63,6 +63,10 @@ class Settings(BaseSettings):
     )
 
     env: str = Field("local", validation_alias="PRIORAUTH_ENV")
+    # API log lines (priorauth.logs): auto = JSON when env is production or preview, else text.
+    log_format: Literal["auto", "json", "text"] = Field(
+        "auto", validation_alias="PRIORAUTH_LOG_FORMAT"
+    )
     database_url: SecretStr | None = Field(None, validation_alias="DATABASE_URL")
     blob_read_write_token: SecretStr | None = Field(None, validation_alias="BLOB_READ_WRITE_TOKEN")
     # Where documents and approved packets live (priorauth.storage.get_storage):

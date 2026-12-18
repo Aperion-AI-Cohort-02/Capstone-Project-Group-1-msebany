@@ -131,13 +131,60 @@ Key rotation log:
 
 **Symptom:** an error on a screen, a red smoke test, a 500 or 504.
 
-1. **Check:** Vercel → `priorauth-api` (or `priorauth-web`) → **Logs**. Filter by environment
-   (Production), by status code (5xx) and by time. A request's line shows path, status and
-   duration. Python tracebacks appear as error lines under it.
+1. **Check:** Vercel → `priorauth-api` → **Logs**. Filter by environment (Production), by status
+   code (5xx) and by time.
+   - In production and preview the API writes **one JSON object per line** (`priorauth/logs.py`):
+     ```json
+     {"time": "2026-12-18T19:02:11.481+00:00", "level": "INFO", "logger": "priorauth.api.routes.runs",
+      "message": "run step_finished intake_documents", "case_id": "case_3f9a1c20b7de",
+      "run_id": "…", "trace_id": "…", "request_id": "9c1e0f2a4b6d"}
+     ```
+   - `case_id` appears on every line of a case's request and run. `run_id`/`trace_id` (the same
+     value: the LangSmith trace id) appear on every line written during a graph run, including
+     lines from inside its steps. `request_id` ties together the lines of one API request.
+   - **Find everything about one case:** paste its id (from the URL `/cases/<case_id>`) into the
+     Logs search box. A normal run writes `run run_started`, one `run step_finished <step>` line
+     per step, then `run awaiting_approval` or `run finished`. A failure writes `run failed for …`
+     with the error type.
+   - Errors give the error type and a traceback (`error`, `traceback`), never the error's message
+     text when that could quote a document.
+   - Locally the same lines are readable text, with the ids in brackets. To get JSON locally,
+     set `PRIORAUTH_LOG_FORMAT=json` (`auto` = JSON in production and preview; `text` forces text).
 2. **Observability** tab: error rate, durations and 504s (time limit reached) per route.
-3. Logs carry ids and statuses only. Document text and names never appear in logs; if you ever
-   see any, treat it as a bug.
-4. **Fix:** from the error, go to the section below that matches it.
+3. Logs carry ids, step names, counts and error types only. Document text and names never appear
+   in logs (`tests/api/test_logs_api.py` checks a full run). If you ever see any, treat it as a bug.
+4. **Fix:** from the error, go to the section below that matches it. To see the steps themselves,
+   open the trace (section 5) with the line's `trace_id`.
+
+## 4a · Cost and quality dashboard (LangSmith)
+
+Shows tokens per case, latency p50/p95 and error rate for production runs.
+
+**Open it:** LangSmith → **Monitoring** (or **Dashboards**) → **PriorAuth production**.
+
+**Create it once.** Menu names can differ slightly between LangSmith versions.
+
+1. LangSmith → **Monitoring / Dashboards** → **+ New dashboard**, named `PriorAuth production`.
+2. Add the charts below. For each one:
+   - set **Project** to `priorauth-prod`
+   - filter to root runs named `prepare_case` (one per case run)
+   - group by day
+
+   | Chart | Metric |
+   |---|---|
+   | Tokens per case | Total tokens, aggregated as an **average per trace**. Add a second series with the total per day for the budget. |
+   | Latency | Trace latency **P50** and **P95**. If the chart offers only P50/P99, use those and note it in the title. |
+   | Error rate | Trace **error rate** (share of runs with an error). |
+   | Runs | Trace count, to read the other charts against. |
+   | Gemini calls (optional) | Run name `gemini.generate_content`: count and error rate. Quota errors show here first (section 7). |
+3. Save. Every project also has a built-in monitoring page (the project → **Monitor** tab) with
+   trace count, latency, errors and tokens; it is a quick check when the dashboard is not set up.
+
+**Read it:**
+- Tokens per case rising means longer letters or more Gemini retries. Each run stops at
+  `PRIORAUTH_TOKEN_BUDGET` (section 7).
+- p95 latency near the API's time limit means 504s are coming (section 6).
+- A jump in errors: open one failed trace and match its `trace_id` in the Vercel logs (section 4).
 
 ## 5 · Find a trace by case_id
 

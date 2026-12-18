@@ -56,13 +56,19 @@ async def _event_data(event: StepEvent) -> dict:
 async def stream_run(runtime: Runtime, case_id: str) -> AsyncIterator[str]:
     """The SSE body. The case is already claimed; run_events releases it (sets the final
     status) whatever happens, and traces are flushed before the request ends."""
+    # One log line per event, ids passed per line (priorauth.logs): a log_context block cannot
+    # span this async generator's yields. Node names and ids only, never case content.
+    ids: dict = {"case_id": case_id}
     try:
         async for event in run_events(
             runtime.graph, runtime.storage, runtime.db, case_id, runtime.work_dir
         ):
+            if event.kind == "run_started":
+                ids = {**ids, "run_id": event.run_id, "trace_id": event.run_id}
+            log.info("run %s%s", event.kind, f" {event.node}" if event.node else "", extra=ids)
             yield sse(event.kind, await _event_data(event))
     except Exception as e:  # noqa: BLE001  reported as an event; the status is "error"
-        log.error("run failed for %s: %s", case_id, type(e).__name__)
+        log.error("run failed for %s: %s", case_id, type(e).__name__, extra=ids)
         yield sse("error", {"case_id": case_id, "message": RUN_FAILED})
     finally:
         await asyncio.to_thread(flush_traces)

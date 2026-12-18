@@ -134,6 +134,13 @@ def _finish_reason(response) -> str | None:
     return getattr(reason, "name", None) or (str(reason) if reason is not None else None)
 
 
+def _error_summary(e: Exception) -> str:
+    """An error for the logs without its message: its type, plus the HTTP status code the
+    google-genai errors carry (e.g. "ClientError 429")."""
+    code = getattr(e, "code", None)
+    return f"{type(e).__name__} {code}" if isinstance(code, int) else type(e).__name__
+
+
 def _usage_of(response) -> Usage:
     meta = getattr(response, "usage_metadata", None)
     return Usage(
@@ -184,7 +191,9 @@ def generate_json[T: BaseModel](
     # Broad on purpose: callers must keep running on their rule path whatever goes wrong
     # here (network, quota, bad key, blocked or invalid answer); the reason is logged.
     except Exception as e:  # noqa: BLE001
-        log.warning("Gemini %s request failed: %s", schema.__name__, e)
+        # Type and status code only: the message of a validation error quotes the answer,
+        # which is built from case data (priorauth.logs: no case content in logs).
+        log.warning("Gemini %s request failed: %s", schema.__name__, _error_summary(e))
         return None, usage
 
 
@@ -299,5 +308,5 @@ def embed(
             raise ValueError(f"{len(vectors)} vectors for {len(texts)} texts")
         return vectors, usage
     except Exception as e:  # noqa: BLE001  same reason as generate_json
-        log.warning("Gemini embedding request failed: %s", e)
+        log.warning("Gemini embedding request failed: %s", _error_summary(e))
         return None, usage
