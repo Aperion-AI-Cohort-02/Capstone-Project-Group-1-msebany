@@ -7,7 +7,7 @@ Rules for this folder: [CLAUDE.md](CLAUDE.md). Design tokens: [app/globals.css](
 
 ```bash
 npm ci
-npm run dev   # http://localhost:3000 (sign in with a DEMO_USERS account)
+npm run dev   # http://localhost:3000 (sign in with an account from the backend, below)
 ```
 
 Set these in `frontend/.env.local` (git-ignored). All are server-only: never prefix them with
@@ -16,24 +16,27 @@ Set these in `frontend/.env.local` (git-ignored). All are server-only: never pre
 | Variable                       | Purpose                                                                                                                                                                                                                                                                                                    |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `AUTH_SECRET`                  | Auth.js cookie encryption key. Generate with `npx auth secret`.                                                                                                                                                                                                                                            |
-| `DEMO_USERS`                   | Demo reviewers as `username:bcrypt-hash` pairs, comma separated. Hash a password with `node -e "console.log(require('bcryptjs').hashSync(process.argv[1], 12))" 'password'`.                                                                                                                               |
 | `BACKEND_URL`                  | FastAPI backend, e.g. `http://localhost:8080` (used by the `/api` proxy).                                                                                                                                                                                                                                  |
 | `BACKEND_API_KEY`              | Sent to the backend as `X-API-Key` by the proxy.                                                                                                                                                                                                                                                           |
 | `BLOB_READ_WRITE_TOKEN`        | Vercel Blob store token; `/api/uploads` uses it to issue short-lived client-upload tokens.                                                                                                                                                                                                                 |
 | `BACKEND_PROTECTION_BYPASS`    | Vercel Preview only: priorauth-api's Protection Bypass for Automation secret, sent as `x-vercel-protection-bypass` by the proxy and by the sign-in calls. On a preview the Next.js server calls the priorauth-api preview of the same branch (Related Projects, `vercel.json`); see docs/deploy/vercel.md. |
-| `AUTH_SOURCE`                  | `demo` (default when unset): sign in with `DEMO_USERS`, everyone a reviewer. `backend`: sign in through FastAPI's `/internal/auth/login` (users table, roles, lockout); the backend's `AUTH_SOURCE` must match.                                                                                            |
-| `AUTH_SESSION_RECHECK_SECONDS` | With `AUTH_SOURCE=backend`: how often a request re-checks the account with the backend (default `300`). A disabled user or an old session version then ends the session.                                                                                                                                   |
-| `AUTH_MAX_SESSION_HOURS`       | With `AUTH_SOURCE=backend`: absolute session life, whatever the activity (default `12`).                                                                                                                                                                                                                   |
+| `AUTH_SESSION_RECHECK_SECONDS` | How often a request re-checks the account with the backend (default `300`). A disabled user or an old session version then ends the session.                                                                                                                                   |
+| `AUTH_MAX_SESSION_HOURS`       | Absolute session life, whatever the activity (default `12`).                                                                                                                                                                                                                   |
 
-### Sign in through the backend (`AUTH_SOURCE=backend`)
+### Sign-in
 
-1. Start the API with `AUTH_SOURCE=backend` and a `DATABASE_URL` (see the root `CLAUDE.md`).
-2. Create accounts: `uv run python -m priorauth.accounts import-demo-users` (every `DEMO_USERS`
-   entry becomes an active reviewer with the same password), or `create-admin`.
-3. Set `AUTH_SOURCE=backend` in `.env.local` and restart `npm run dev`. Sessions from the demo
-   sign-in end at once (they have no user id); sign in again.
+Every sign-in goes through FastAPI's `/internal/auth/login` (users table, roles, lockout). The
+old `DEMO_USERS` list and the `AUTH_SOURCE` switch were removed in ACC-17; a leftover value of
+either is ignored.
 
-The session cookie then holds the user id, username, display name, role and session version
+1. Start the API with a `DATABASE_URL` (see the root `CLAUDE.md`).
+2. Create your first account, in a shell with the same `DATABASE_URL`:
+   `uv run python -m priorauth.accounts create-admin --username <name> --display-name "<name>"
+   --password-prompt` (the password is typed twice, hidden). More people: Admin → Users →
+   Invite user.
+3. `npm run dev` and sign in.
+
+The session cookie holds the user id, username, display name, role and session version
 (`lib/auth/session-token.ts`). Every `AUTH_SESSION_RECHECK_SECONDS` Auth.js asks
 `/internal/auth/session`; a 401 ends the session. When the backend cannot answer, the session is
 kept and checked again on the next request (FastAPI still checks the version on every API call).
@@ -68,7 +71,7 @@ The browser never calls the backend. Everything goes through the Next.js server:
 - `lib/api/client.ts`: openapi-fetch client typed from `schema.d.ts`, base URL `/api`.
 - `app/api/[...path]/route.ts`: GET/POST proxy to `BACKEND_URL`. Needs a session (401 JSON
   otherwise), adds `X-API-Key`, `X-Reviewer` (the login name), `X-Client-IP` (first
-  `x-forwarded-for` value) and, with `AUTH_SOURCE=backend`, `X-User-Id` and `X-Session-Version`;
+  `x-forwarded-for` value), `X-User-Id` and `X-Session-Version`;
   drops any such headers sent by the browser (the role is never sent: FastAPI reads it from the
   database); refuses `auth`, `uploads` and `internal` paths; and streams the response back
   unbuffered (Server-Sent Events for runs).
@@ -239,13 +242,22 @@ every case_001 citation and checks its line is highlighted and in view; its data
 `e2e/fixtures/case_001.json`, comes from the real intake via `scripts/make_e2e_case001_fixture.py`,
 and `e2e/packet.spec.ts`, whose letter in `e2e/fixtures/packet_case_001.json` comes from the real
 drafter via `scripts/make_e2e_packet_fixture.py`) mock the network in the browser and
-sign in with a throwaway reviewer (never a real account):
+sign in with a throwaway reviewer (never a real account). Sign-in always asks the backend, so
+start a throwaway one with its own SQLite file and seed the reviewer into it
+(`import-demo-users` reads `username:bcrypt-hash` pairs from `DEMO_USERS` in that shell only):
 
 ```bash
-PW=$(node -e "console.log(require('crypto').randomBytes(12).toString('hex'))")
-export E2E_USER=e2e-reviewer E2E_PASSWORD="$PW" AUTH_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))") \
-  DEMO_USERS="e2e-reviewer:$(node -e "console.log(require('bcryptjs').hashSync(process.argv[1], 10))" "$PW")" \
-  BACKEND_URL=http://backend.invalid BACKEND_API_KEY=e2e-throwaway
+# 1. In an empty folder (no .env there), with the backend venv's python:
+PW=$(python -c "import secrets; print(secrets.token_hex(12))")
+export E2E_USER=e2e-reviewer E2E_PASSWORD="$PW" BACKEND_API_KEY=e2e-throwaway \
+  PYTHONPATH=<repo>/src PRIORAUTH_OFFLINE=1 LANGSMITH_TRACING=false PRIORAUTH_STORAGE=local \
+  PRIORAUTH_CHECKPOINTER=sqlite PRIORAUTH_CACHE_DIR=$PWD/cache DATABASE_URL=sqlite:///$PWD/e2e.db
+DEMO_USERS="e2e-reviewer:$(python -c "import bcrypt, sys; print(bcrypt.hashpw(sys.argv[1].encode(), bcrypt.gensalt(10)).decode())" "$PW")" \
+  python -m priorauth.accounts import-demo-users
+python -m uvicorn priorauth.api.main:app --port 8080 &
+# 2. In frontend/, same shell:
+export AUTH_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))") \
+  BACKEND_URL=http://127.0.0.1:8080
 npm run build && npx playwright test e2e/dashboard.spec.ts e2e/processing.spec.ts e2e/new-case.spec.ts e2e/case-review.spec.ts e2e/evidence-viewer.spec.ts e2e/packet.spec.ts e2e/evaluation.spec.ts e2e/approval.spec.ts e2e/account.spec.ts   # SCREENSHOT_DIR=... keeps the PNGs
 ```
 
@@ -263,7 +275,7 @@ values only:
 PYTHONPATH=<repo>/src PRIORAUTH_OFFLINE=1 LANGSMITH_TRACING=false PRIORAUTH_STORAGE=local \
   PRIORAUTH_CHECKPOINTER=sqlite PRIORAUTH_CACHE_DIR=$PWD/cache DATABASE_URL=sqlite:///$PWD/e2e.db \
   BACKEND_API_KEY=e2e-throwaway python -m uvicorn priorauth.api.main:app --port 8080
-# in frontend/, with the login variables above and BACKEND_URL=http://127.0.0.1:8080:
+# seed the reviewer as in the mocked suite above, then in frontend/ with the same variables:
 npm run build && npm run start   # then, in another shell with the same variables:
 E2E_FULL_STACK=1 npx playwright test e2e/approval-flow.spec.ts
 ```
@@ -273,8 +285,7 @@ E2E_FULL_STACK=1 npx playwright test e2e/approval-flow.spec.ts
 `e2e/accounts/` (ACC-15, Reviewer Accounts guide ch. 13) tests sign-in, lockout, invite, disable,
 delete, roles, password reset and the last-admin rule against real servers, nothing mocked. Its
 own config, `playwright.accounts.config.ts`, starts uvicorn on port 8180 (fresh SQLite database,
-`EMAIL_MODE=outbox`, offline, `AUTH_SOURCE=backend`) and `next start` on port 3100
-(`AUTH_SOURCE=backend`). Every secret is random per run, and nothing is read from `.env` files.
+`EMAIL_MODE=outbox`, offline) and `next start` on port 3100. Every secret is random per run, and nothing is read from `.env` files.
 The `setup` project seeds an admin (`create-admin`, which prints a set-password link), a reviewer
 (`import-demo-users`) and a viewer (invited by that admin), and saves each one's signed-in state.
 Specs read the invite and reset links from the newest outbox email (`e2e/accounts/support.ts`).

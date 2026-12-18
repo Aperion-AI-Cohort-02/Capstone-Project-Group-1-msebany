@@ -2,7 +2,6 @@ import type { JWT } from "next-auth/jwt"
 import { describe, expect, it, vi } from "vitest"
 
 import {
-  authSource,
   nextToken,
   sessionSettings,
   sessionUser,
@@ -13,8 +12,7 @@ import {
 } from "@/lib/auth/session-token"
 
 const NOW = 1_800_000_000
-const BACKEND: SessionSettings = { source: "backend", recheckSeconds: 300, maxSessionHours: 12 }
-const DEMO: SessionSettings = { ...BACKEND, source: "demo" }
+const BACKEND: SessionSettings = { recheckSeconds: 300, maxSessionHours: 12 }
 
 const SIGNED_IN: JWT = {
   sub: "u_123",
@@ -63,9 +61,9 @@ describe("nextToken at sign-in", () => {
     expect(check).not.toHaveBeenCalled()
   })
 
-  it("stores no session version for a demo reviewer", async () => {
+  it("never keeps an old session version for a user without one", async () => {
     const { promise } = run({
-      settings: DEMO,
+      settings: BACKEND,
       token: { sv: 9 },
       user: { id: "reviewer1", name: "reviewer1", displayName: "reviewer1", role: "reviewer" },
     })
@@ -148,26 +146,19 @@ describe("nextToken with AUTH_SOURCE=backend", () => {
   })
 })
 
-describe("nextToken with AUTH_SOURCE=demo", () => {
-  it("keeps any token as it is and never calls the backend", async () => {
+describe("nextToken after the demo sign-in was removed (ACC-17)", () => {
+  it("ends a demo-era token even when AUTH_SOURCE=demo is still set", async () => {
     const token: JWT = { sub: "reviewer1", name: "reviewer1" }
-    const { promise, check } = run({ settings: DEMO, token })
-    expect(await promise).toBe(token)
+    const settings = sessionSettings({ AUTH_SOURCE: "demo" } as unknown as NodeJS.ProcessEnv)
+    const { promise, check } = run({ settings, token })
+    expect(await promise).toBeNull()
     expect(check).not.toHaveBeenCalled()
   })
 })
 
 describe("settings", () => {
-  it("uses the backend only when AUTH_SOURCE is exactly backend", () => {
-    expect(authSource({ AUTH_SOURCE: "backend" } as unknown as NodeJS.ProcessEnv)).toBe("backend")
-    expect(authSource({ AUTH_SOURCE: " Backend " } as unknown as NodeJS.ProcessEnv)).toBe("backend")
-    expect(authSource({} as unknown as NodeJS.ProcessEnv)).toBe("demo")
-    expect(authSource({ AUTH_SOURCE: "users" } as unknown as NodeJS.ProcessEnv)).toBe("demo")
-  })
-
   it("reads the intervals, falling back to 300 s and 12 h", () => {
     expect(sessionSettings({} as unknown as NodeJS.ProcessEnv)).toEqual({
-      source: "demo",
       recheckSeconds: 300,
       maxSessionHours: 12,
     })
@@ -177,7 +168,6 @@ describe("settings", () => {
       AUTH_MAX_SESSION_HOURS: "abc",
     } as unknown as NodeJS.ProcessEnv
     expect(sessionSettings(env)).toEqual({
-      source: "backend",
       recheckSeconds: 60,
       maxSessionHours: 12,
     })

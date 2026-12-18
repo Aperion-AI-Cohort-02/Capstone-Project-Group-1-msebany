@@ -3,6 +3,8 @@ import path from "node:path"
 
 import summary from "./fixtures/evaluation_dev.json"
 
+import { takeOwnAddress } from "./client-address"
+
 /**
  * Evaluation page (P-36): metric cards, rules vs rules + Gemini, route misses and the LangSmith
  * link, with GET /api/evaluation/summary mocked in the browser by the API's real answer for the
@@ -53,6 +55,7 @@ async function shot(page: Page, name: string) {
 }
 
 async function signIn(page: Page) {
+  await takeOwnAddress(page)
   await page.goto("/login?callbackUrl=%2Fevaluation")
   await page.getByLabel("Username").fill(USER)
   await page.getByLabel("Password").fill(PASSWORD)

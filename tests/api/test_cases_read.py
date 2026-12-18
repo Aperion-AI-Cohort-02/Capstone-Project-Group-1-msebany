@@ -90,7 +90,7 @@ def test_unknown_case_is_404(api):
 
 
 def test_detail_marks_a_deleted_approver_account_closed(tmp_path):
-    api = make_api(tmp_path, auth_source="backend")
+    api = make_api(tmp_path)
     case_id = api.new_case()
     assert api.post(f"/cases/{case_id}/runs", role="reviewer").status_code == 200
     r = api.post(f"/cases/{case_id}/approval", role="reviewer", json={"decision": "approved"})

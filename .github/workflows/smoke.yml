@@ -9,8 +9,8 @@ name: Smoke test (production)
 #
 # Mirror repository settings → Secrets and variables → Actions:
 #   variables PROD_WEB_URL (https://priorauth-web.vercel.app), PROD_API_URL (https://prior-auth-intelligence.vercel.app)
-#   secrets   SMOKE_USER, SMOKE_PASSWORD (a reviewer account: in priorauth-web's Production DEMO_USERS
-#             until the accounts switch, then in the users table; docs/runbooks/accounts-switch.md)
+#   secrets   SMOKE_USER, SMOKE_PASSWORD (a reviewer account in the production users table, e.g.
+#             smoke-bot, invited from Admin → Users; docs/runbooks/accounts-switch.md)
 # Read-only checks only (login, dashboard, /api/cases, /health). The full upload → approve → PDF
 # flow writes a case and uses Gemini: run it by hand with "full: true".
 

@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test"
 import path from "node:path"
 
+import { takeOwnAddress } from "./client-address"
+
 /**
  * My account (ACC-13, guide ch. 10): reached from the user menu; Profile, Password and Sessions
  * with GET /api/me mocked in the browser; the Sign out everywhere dialog. Runs axe in light and
@@ -58,6 +60,7 @@ async function shot(page: Page, name: string) {
 }
 
 async function signIn(page: Page) {
+  await takeOwnAddress(page)
   await page.goto("/login")
   await page.getByLabel("Username").fill(USER)
   await page.getByLabel("Password").fill(PASSWORD)

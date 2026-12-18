@@ -37,7 +37,7 @@ CARLA = {
 
 @pytest.fixture
 def api(tmp_path):
-    return make_api(tmp_path, auth_source="backend", email_mode="outbox", app_base_url=BASE)
+    return make_api(tmp_path, email_mode="outbox", app_base_url=BASE)
 
 
 def _mails(api) -> list[dict]:

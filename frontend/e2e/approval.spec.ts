@@ -5,6 +5,8 @@ import type { CaseDetail, InjectionFlags } from "../lib/api/client"
 import { REVIEW_CASE } from "../lib/test/review-fixtures"
 import packet from "./fixtures/packet_case_001.json"
 
+import { takeOwnAddress } from "./client-address"
+
 /**
  * Review actions (wireframe 4) with the network mocked in the browser: the injection warning,
  * the approve dialog (route, QA result, disclaimer), the required note for reject and request
@@ -100,6 +102,7 @@ async function openReview(page: Page) {
   await page.route("**/api/cases/case_026", (r) => r.fulfill({ json: REVIEW_CASE }))
   await page.route("**/api/cases/case_026/injection-flags", (r) => r.fulfill({ json: FLAGS }))
   await page.route("**/api/cases/case_026/documents/1/text*", (r) => r.fulfill({ json: PAGE_TEXT }))
+  await takeOwnAddress(page)
   await page.goto("/login?callbackUrl=%2Fcases%2Fcase_026")
   await page.getByLabel("Username").fill(USER)
   await page.getByLabel("Password").fill(PASSWORD)

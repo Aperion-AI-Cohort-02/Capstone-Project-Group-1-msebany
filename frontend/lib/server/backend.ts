@@ -78,7 +78,7 @@ export function backendPath(segments: readonly string[]): string | null {
 }
 
 /** Who is calling, from the session (never from a browser header). userId and
- * sessionVersion exist only with AUTH_SOURCE=backend; FastAPI then loads the role itself. */
+ * sessionVersion come from the session; FastAPI then loads the role itself. */
 export type Identity = {
   reviewer: string
   userId?: string

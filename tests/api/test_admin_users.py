@@ -52,7 +52,7 @@ CARLA = {
 
 @pytest.fixture
 def api(tmp_path):
-    return make_api(tmp_path, auth_source="backend", email_mode="outbox", app_base_url=BASE)
+    return make_api(tmp_path, email_mode="outbox", app_base_url=BASE)
 
 
 def _row(api, user_id: str) -> dict:
@@ -239,13 +239,13 @@ def test_invite_creates_an_invited_user_a_hashed_token_and_an_email(api):
 
 
 def test_invite_without_email_delivery_still_returns_the_link(tmp_path):
-    api = make_api(tmp_path, auth_source="backend", email_mode="off")
+    api = make_api(tmp_path, email_mode="off")
     body = _invite(api).json()
     assert body["email_sent"] is False and "#t=" in body["invite_url"]
 
 
 def test_a_broken_email_setting_never_fails_the_invite(tmp_path, caplog):
-    api = make_api(tmp_path, auth_source="backend", email_mode="resend")  # no key: config error
+    api = make_api(tmp_path, email_mode="resend")  # no key: config error
     r = _invite(api)
     assert r.status_code == 201 and r.json()["email_sent"] is False
     assert "carla@example.org" not in caplog.text and "#t=" not in caplog.text

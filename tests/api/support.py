@@ -5,9 +5,10 @@ An app with a known API key, a tmp LocalStorage, in-memory SQLite and a rules-on
 case_001 (which has no gold files) runs offline in a second. Requests go through
 httpx.AsyncClient on the ASGI app, driven by asyncio.run (no async test plugin needed).
 
-By default AUTH_SOURCE=demo (the caller is X-Reviewer, a reviewer). make_api(...,
-auth_source="backend") seeds an admin, a reviewer and a viewer, and api.get(...,
-role="viewer") sends that user's identity headers.
+Every app has an admin, a reviewer and a viewer (admin1, reviewer1, viewer1). A request is
+made as reviewer1 by default, with the identity headers the Next.js proxy sets; role="viewer"
+picks another user and role=None sends no identity (for the refusal tests). REVIEWER is the
+default caller's username, as approvals and the audit log record it.
 """
 
 from __future__ import annotations
@@ -42,7 +43,7 @@ from priorauth.storage.db import Database
 ROOT = Path(__file__).resolve().parents[2]
 CASE_001 = ROOT / "data" / "cases" / "case_001"
 KEY = "test-api-key-0123456789"  # gitleaks:allow (fake test key)
-REVIEWER = "Dana Reviewer"
+REVIEWER = "reviewer1"  # the seeded reviewer: the default caller
 ORIGIN = "https://priorauth.example"
 ROLES = ("admin", "reviewer", "viewer")
 
@@ -68,7 +69,7 @@ class Api:
     storage: LocalStorage
     db: Database
     tmp_path: Path
-    users: dict[str, dict] = field(default_factory=dict)  # role -> seeded user (backend mode)
+    users: dict[str, dict] = field(default_factory=dict)  # role -> seeded user
 
     def client(self) -> httpx.AsyncClient:
         transport = httpx.ASGITransport(app=self.app, raise_app_exceptions=False)
@@ -91,16 +92,22 @@ class Api:
         key: str | None = KEY,
         reviewer: str | None = None,
         headers: dict | None = None,
-        role: str | None = None,
+        role: str | None = "reviewer",
+        no_reviewer: bool = False,
         **kw,
     ) -> httpx.Response:
         if role is not None:  # the identity headers the Next.js proxy sets for this user
-            user = self.users[role]
-            identity = {"X-User-Id": user["id"], "X-Session-Version": str(user["session_version"])}
-            headers = {**identity, **(headers or {})}
-            reviewer = user["username"] if reviewer is None else reviewer
+            headers = {**self.identity(role), **(headers or {})}
+            reviewer = self.users[role]["username"] if reviewer is None else reviewer
+        if no_reviewer:
+            reviewer = None
         async with self.client() as c:
             return await c.request(method, path, headers=self.headers(key, reviewer, headers), **kw)
+
+    def identity(self, role: str = "reviewer") -> dict[str, str]:
+        """X-User-Id and X-Session-Version of the seeded user with this role."""
+        user = self.users[role]
+        return {"X-User-Id": user["id"], "X-Session-Version": str(user["session_version"])}
 
     def request(self, method: str, path: str, **kw) -> httpx.Response:
         return asyncio.run(self.arequest(method, path, **kw))
@@ -166,7 +173,7 @@ def make_api(tmp_path: Path, intake_fn: Callable = case_001_facts, **settings: A
     app = create_app(s, runtime)
     app.dependency_overrides[case_routes.storage_dep] = lambda: storage
     app.dependency_overrides[case_routes.database_dep] = lambda: db
-    users = seed_users(db) if s.auth_source == "backend" else {}
+    users = seed_users(db)
     return Api(app, runtime, storage, db, tmp_path, users)
 
 

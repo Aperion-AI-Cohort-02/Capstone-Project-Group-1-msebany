@@ -95,18 +95,14 @@ def _session_ended() -> ApiError:
     return ApiError(401, "session_revoked", "Your session has ended. Please sign in again.")
 
 
-def current_user(
-    request: Request, settings: Annotated[Settings, Depends(settings_dep)]
-) -> CurrentUser:
+def current_user(request: Request) -> CurrentUser:
     """The caller, from headers only the Next.js server sets (the API key proves that).
 
-    AUTH_SOURCE=demo: X-Reviewer as a reviewer, as before accounts.
-    AUTH_SOURCE=backend: X-User-Id and X-Session-Version must name an active user whose
-    session version is unchanged (else 401 session_revoked), and X-Reviewer must be that
-    user's username (else 422). The role comes from the database, never from a header."""
+    X-User-Id and X-Session-Version must name an active user whose session version is
+    unchanged (else 401 session_revoked), and X-Reviewer must be that user's username (else
+    422). The role comes from the database, never from a header. There is no other way in:
+    the X-Reviewer-only demo mode was removed in ACC-17."""
     reviewer = (request.headers.get(REVIEWER_HEADER) or "").strip()
-    if settings.auth_source == "demo":
-        return CurrentUser(id=None, username=reviewer, display_name=reviewer, role="reviewer")
     user_id = (request.headers.get(USER_ID_HEADER) or "").strip()
     version = (request.headers.get(SESSION_VERSION_HEADER) or "").strip()
     if not user_id or not version.isdigit():

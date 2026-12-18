@@ -43,7 +43,7 @@ IP = "203.0.113.7"
 
 @pytest.fixture
 def api(tmp_path):
-    return make_api(tmp_path, auth_source="backend", email_mode="outbox", app_base_url=BASE)
+    return make_api(tmp_path, email_mode="outbox", app_base_url=BASE)
 
 
 def add_user(api, username: str, status: str = "active", email: str | None = "auto") -> dict:

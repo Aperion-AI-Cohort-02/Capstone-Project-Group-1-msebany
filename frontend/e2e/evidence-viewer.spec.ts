@@ -5,6 +5,8 @@ import type { CaseDetail } from "../lib/api/client"
 import { REVIEW_CASE } from "../lib/test/review-fixtures"
 import fixture from "./fixtures/case_001.json"
 
+import { takeOwnAddress } from "./client-address"
+
 /**
  * Evidence viewer (P-34) on case_001: every citation, clicked, highlights its line.
  *
@@ -68,6 +70,7 @@ async function openReview(page: Page) {
           json: { error: { code: "page_out_of_range", message: "No such page." } },
         })
   })
+  await takeOwnAddress(page)
   await page.goto(`/login?callbackUrl=%2Fcases%2F${CASE.case_id}`)
   await page.getByLabel("Username").fill(USER)
   await page.getByLabel("Password").fill(PASSWORD)

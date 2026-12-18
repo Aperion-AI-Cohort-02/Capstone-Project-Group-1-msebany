@@ -19,6 +19,8 @@ from priorauth.service.uploads import MAX_BYTES, BlobUrlFetcher
 from priorauth.storage import LocalStorage
 from priorauth.storage.db import Database
 
+from .support import seed_users
+
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "data" / "cases" / "case_001" / "documents"
 BLOB = "https://store123.private.blob.vercel-storage.com/uploads/"
@@ -46,12 +48,20 @@ def env(tmp_path):
     db = Database("sqlite://")
     db.create_all()
     app = create_app(Settings(_env_file=None, backend_api_key=KEY))
+    app.state.accounts_db = db  # current_user looks the caller up here (no runtime)
+    (reviewer,) = [u for u in seed_users(db).values() if u["role"] == "reviewer"]
     app.dependency_overrides[routes.storage_dep] = lambda: storage
     app.dependency_overrides[routes.database_dep] = lambda: db
     app.dependency_overrides[routes.fetcher_dep] = lambda: BlobUrlFetcher(
         "t", client=httpx.Client(transport=httpx.MockTransport(blob_handler))
     )
-    client = TestClient(app, raise_server_exceptions=False, headers={"X-API-Key": KEY})
+    identity = {
+        "X-API-Key": KEY,
+        "X-Reviewer": reviewer["username"],
+        "X-User-Id": reviewer["id"],
+        "X-Session-Version": str(reviewer["session_version"]),
+    }
+    client = TestClient(app, raise_server_exceptions=False, headers=identity)
     return client, storage, db, tmp_path
 
 

@@ -132,7 +132,6 @@ jobs:
         if: steps.detect.outputs.present == 'true'
         env:
           AUTH_SECRET: ci-build-only-not-a-secret-0123456789abcdef  # gitleaks:allow
-          DEMO_USERS: ""
           NEXT_TELEMETRY_DISABLED: "1"
           BACKEND_API_KEY: ci-bundle-sentinel-api-key-7f3a9c  # gitleaks:allow
           BACKEND_URL: http://backend-sentinel.invalid:8080
@@ -151,7 +150,7 @@ jobs:
           BACKEND_PROTECTION_BYPASS: ci-bundle-sentinel-bypass-9b2e  # gitleaks:allow
         run: npm run test:bundle
 
-  # Account end-to-end tests (ACC-15, guide ch. 13): real Next.js (AUTH_SOURCE=backend) + real
+  # Account end-to-end tests (ACC-15, guide ch. 13): real Next.js + real
   # FastAPI + a fresh SQLite database + EMAIL_MODE=outbox, nothing mocked.
   # playwright.accounts.config.ts starts both servers with random per-run secrets; no repo secrets.
   e2e-accounts:

@@ -5,10 +5,10 @@ import os from "node:os"
 import path from "node:path"
 
 /**
- * Account end-to-end tests (npm run test:e2e:accounts, guide ch. 13, ACC-15): real Next.js with
- * AUTH_SOURCE=backend, real FastAPI, a fresh SQLite database and EMAIL_MODE=outbox. Nothing is
- * mocked. A separate config from playwright.config.ts because that one's mocked specs sign in
- * with DEMO_USERS, and one Next.js server cannot do both.
+ * Account end-to-end tests (npm run test:e2e:accounts, guide ch. 13, ACC-15): real Next.js, real
+ * FastAPI, a fresh SQLite database and EMAIL_MODE=outbox. Nothing is mocked. A separate config
+ * from playwright.config.ts, whose specs mock the /api responses in the browser and run against
+ * a server you start yourself (frontend/README.md).
  *
  * Every run gets a new temp folder (E2E_ACCOUNTS_DIR): the database, the outbox, local case
  * storage and the signed-in states. uvicorn runs inside it, because local storage paths are
@@ -50,7 +50,6 @@ export const backendEnv: Record<string, string> = {
   LANGSMITH_TRACING: "false",
   EMAIL_MODE: "outbox",
   PWNED_PASSWORDS: "off",
-  AUTH_SOURCE: "backend",
   APP_BASE_URL: `http://localhost:${WEB_PORT}`,
   ALLOWED_ORIGINS: `http://localhost:${WEB_PORT}`,
   BACKEND_API_KEY: process.env.E2E_API_KEY!,
@@ -95,11 +94,9 @@ export default defineConfig({
     {
       command: `npm run start -- -p ${WEB_PORT}`,
       env: {
-        AUTH_SOURCE: "backend",
         AUTH_SECRET: process.env.E2E_AUTH_SECRET!,
         BACKEND_URL: `http://127.0.0.1:${API_PORT}`,
         BACKEND_API_KEY: process.env.E2E_API_KEY!,
-        DEMO_USERS: "",
         NEXT_TELEMETRY_DISABLED: "1",
       },
       url: `http://localhost:${WEB_PORT}/login`,

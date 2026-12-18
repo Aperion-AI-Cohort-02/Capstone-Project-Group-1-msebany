@@ -6,7 +6,7 @@ import { can, type Permission } from "@/lib/auth/roles"
 
 /** Who is signed in, as AppShell reads it from the session (server side). */
 export type SessionPerson = {
-  /** Account id (AUTH_SOURCE=backend); undefined for a demo login. */
+  /** Account id; undefined only for an old token that is about to be ended. */
   id?: string
   username: string
   role: string

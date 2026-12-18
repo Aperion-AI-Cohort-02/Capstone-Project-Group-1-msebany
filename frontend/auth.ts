@@ -13,10 +13,9 @@ import { checkSession } from "@/lib/server/accounts"
 import { authorizeCredentials } from "@/lib/server/authorize"
 
 /**
- * Auth.js v5, JWT sessions in an encrypted cookie (AUTH_SECRET). AUTH_SOURCE picks the
- * sign-in: "demo" (default) checks DEMO_USERS, "backend" asks FastAPI's /internal/auth/login
- * (lib/server/authorize.ts). With "backend" the token carries the user id and session version
- * and is re-checked every AUTH_SESSION_RECHECK_SECONDS (lib/auth/session-token.ts). The /api
+ * Auth.js v5, JWT sessions in an encrypted cookie (AUTH_SECRET). Sign-in asks FastAPI's
+ * /internal/auth/login (lib/server/authorize.ts); the token carries the user id and session
+ * version and is re-checked every AUTH_SESSION_RECHECK_SECONDS (lib/auth/session-token.ts). The /api
  * proxy sends the identity to FastAPI as headers; the browser never sees BACKEND_API_KEY.
  */
 export const authConfig = {
@@ -34,7 +33,7 @@ export const authConfig = {
   ],
   callbacks: {
     // Returning null ends the session: Auth.js clears the cookie (revoked, too old, or a
-    // token without an id and version when AUTH_SOURCE=backend).
+    // token without an id and version, such as one from the demo sign-in removed in ACC-17).
     // trigger "update" (updateSession, after My account saves the display name): re-check now.
     // The data passed to update() is ignored; only the backend's answer reaches the token.
     jwt: ({ token, user, trigger }) =>

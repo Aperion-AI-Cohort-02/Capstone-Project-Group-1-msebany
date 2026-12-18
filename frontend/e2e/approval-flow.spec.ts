@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test"
 import { readFile } from "node:fs/promises"
 
+import { takeOwnAddress } from "./client-address"
+
 /**
  * The approval flow against a real backend, nothing mocked (P-38 "Done when"):
  *   1. sample case_001 → run → Approve → packet page → Download PDF gives a PDF;
@@ -22,6 +24,7 @@ test.describe.configure({ mode: "serial" })
 test.setTimeout(180_000)
 
 async function signIn(page: Page, callbackUrl: string) {
+  await takeOwnAddress(page)
   await page.goto(`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`)
   await page.getByLabel("Username").fill(USER)
   await page.getByLabel("Password").fill(PASSWORD)

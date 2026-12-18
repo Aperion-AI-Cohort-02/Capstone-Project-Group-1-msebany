@@ -90,7 +90,7 @@ def _route_permissions(dependant) -> list[str]:
 
 @pytest.fixture
 def backend(tmp_path):
-    return make_api(tmp_path, auth_source="backend")
+    return make_api(tmp_path)
 
 
 # --- the table and the inventory --------------------------------------------------------
@@ -203,7 +203,7 @@ def test_bad_identity_headers_are_401(backend, headers):
 
 
 def test_no_identity_headers_at_all_is_401(backend):
-    assert_error(backend.get("/cases", reviewer="reviewer1"), 401, "session_revoked")
+    assert_error(backend.get("/cases", role=None, reviewer="reviewer1"), 401, "session_revoked")
 
 
 def test_x_reviewer_must_be_the_users_username(backend):
@@ -266,7 +266,7 @@ def test_an_audit_failure_never_changes_the_answer(backend, monkeypatch, caplog)
     assert "RuntimeError" in caplog.text and "database is down" not in caplog.text
 
 
-# --- AUTH_SOURCE=demo (until the switch) ------------------------------------------------
+# --- no demo sign-in since ACC-17 -------------------------------------------------------
 
 
 def _add_probe(api, permission: str) -> None:
@@ -277,18 +277,18 @@ def _add_probe(api, permission: str) -> None:
     )
 
 
-def test_demo_mode_works_as_before_without_identity_headers(api):
-    assert api.app.state.settings.auth_source == "demo"
-    assert api.get("/cases", reviewer="Dana Reviewer").status_code == 200
-    assert api.get("/cases").status_code == 200  # reads never needed X-Reviewer
-
-
-def test_demo_mode_refuses_admin_permissions(api):
-    _add_probe(api, "users:read")
-    assert_error(api.get("/probe", reviewer="Dana Reviewer"), 403, "forbidden")
+def test_a_name_alone_no_longer_gets_in(api):
+    # The demo sign-in trusted X-Reviewer alone; now it is refused like any missing session,
+    # for reads too, and nothing is recorded as that name.
+    assert_error(api.get("/cases", role=None, reviewer="Dana Reviewer"), 401, "session_revoked")
+    assert_error(api.get("/cases", role=None), 401, "session_revoked")
     with api.db.engine.connect() as conn:
-        (row,) = list_audit_events(conn, action="access.denied")[0]
-    assert (row["actor_id"], row["actor_username"]) == (None, "Dana Reviewer")
+        assert list_audit_events(conn, actor="Dana Reviewer")[0] == []
+
+
+def test_a_name_alone_cannot_reach_admin_permissions(api):
+    _add_probe(api, "users:read")
+    assert_error(api.get("/probe", role=None, reviewer="Dana Reviewer"), 401, "session_revoked")
 
 
 def test_backend_mode_lets_an_admin_through_the_probe(backend):
@@ -297,13 +297,14 @@ def test_backend_mode_lets_an_admin_through_the_probe(backend):
     assert_error(backend.get("/probe", role="reviewer"), 403, "forbidden")
 
 
-def test_auth_source_setting(monkeypatch):
-    assert Settings(_env_file=None).auth_source == "demo"
-    monkeypatch.setenv("AUTH_SOURCE", "backend")
-    assert Settings(_env_file=None).auth_source == "backend"
-    monkeypatch.setenv("AUTH_SOURCE", "open")
-    with pytest.raises(ValueError):
-        Settings(_env_file=None)
+def test_a_leftover_auth_source_variable_changes_nothing(tmp_path, monkeypatch):
+    # AUTH_SOURCE may still be set in a deployment after ACC-17: it is ignored, and
+    # "demo" never brings the X-Reviewer-only sign-in back.
+    monkeypatch.setenv("AUTH_SOURCE", "demo")
+    assert not hasattr(Settings(_env_file=None), "auth_source")
+    api = make_api(tmp_path)
+    assert_error(api.get("/cases", role=None, reviewer="Dana Reviewer"), 401, "session_revoked")
+    assert api.get("/cases").status_code == 200  # a signed-in user still works
 
 
 # --- which database ---------------------------------------------------------------------
@@ -316,9 +317,7 @@ def test_read_routes_look_up_users_without_building_the_graph(tmp_path, monkeypa
     db.create_all()
     users = seed_users(db)
     db.engine.dispose()
-    settings = Settings(
-        _env_file=None, backend_api_key=KEY, auth_source="backend", database_url=SecretStr(url)
-    )
+    settings = Settings(_env_file=None, backend_api_key=KEY, database_url=SecretStr(url))
     app = create_app(settings)
     api = make_api(tmp_path)  # only for its request helper
     api.app, api.runtime, api.users = app, None, users
@@ -328,9 +327,9 @@ def test_read_routes_look_up_users_without_building_the_graph(tmp_path, monkeypa
     app.state.accounts_db.engine.dispose()
 
 
-def test_backend_mode_without_a_database_is_503(tmp_path, monkeypatch):
+def test_without_a_database_is_503(tmp_path, monkeypatch):
     monkeypatch.delenv("DATABASE_URL", raising=False)
-    settings = Settings(_env_file=None, backend_api_key=KEY, auth_source="backend")
+    settings = Settings(_env_file=None, backend_api_key=KEY)
     api = make_api(tmp_path)
     api.app, api.runtime = create_app(settings), None
     api.users = {"viewer": {"id": "usr_x", "session_version": 1, "username": "viewer1"}}

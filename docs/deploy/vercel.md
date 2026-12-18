@@ -68,7 +68,8 @@ deployments only: redeploy after editing. Never use a `NEXT_PUBLIC_` name for an
 | `BACKEND_URL` | web | Production, Preview | `https://prior-auth-intelligence.vercel.app` (on a preview only a fallback) |
 | `BACKEND_PROTECTION_BYPASS` | web | Preview | step 1.9 |
 | `AUTH_SECRET` | web | all | `npx auth secret` |
-| `DEMO_USERS` | web | all | until the accounts switch (docs/runbooks/accounts-switch.md, ACC-17), then deleted. `user:bcrypt-hash,...`; include the smoke-test account. Paste the hash **as is**: the `\$` escaping in frontend/README.md is for `.env.local` files only |
+| `AUTH_SESSION_RECHECK_SECONDS`, `AUTH_MAX_SESSION_HOURS` | web | optional | defaults 300 and 12 (frontend/README.md) |
+| `APP_BASE_URL` | api | Production | `https://priorauth-web.vercel.app` (start of invite and reset links) |
 
 ## 3 · Daily workflow
 
@@ -79,7 +80,9 @@ deployments only: redeploy after editing. Never use a `NEXT_PUBLIC_` name for an
   (`.github/workflows/smoke.yml`) runs on Vercel's `vercel.deployment.success` event: API
   `/health`, then Playwright `e2e/smoke.spec.ts` against `PROD_WEB_URL` (login, dashboard,
   `/api/cases`). Mirror repository settings → Actions: variables `PROD_WEB_URL`, `PROD_API_URL`;
-  secrets `SMOKE_USER`, `SMOKE_PASSWORD`.
+  secrets `SMOKE_USER`, `SMOKE_PASSWORD` (a reviewer account such as `smoke-bot`).
+  Vercel only sends the event with **priorauth-web → Settings → Git → `repository_dispatch`
+  Events** turned on (for both projects); it is off by default.
 - Full flow by hand (writes a case, uses Gemini): Actions → Smoke test → Run workflow →
   *full* ticked; or locally in `frontend/`:
   `BASE_URL=https://priorauth-web.vercel.app E2E_USER=... E2E_PASSWORD=... SMOKE_FULL=1 npx playwright test e2e/smoke.spec.ts`
@@ -99,7 +102,7 @@ Rollback drill log: _date, project, from → to deployment, undone by_ (fill in 
 ## Sign-in problems
 
 The sign-in form says **"Sign-in is not available"** (not "incorrect") when the Next.js server
-cannot get a real answer from the API. With `AUTH_SOURCE=backend`, check in this order:
+cannot get a real answer from the API. Check in this order:
 
 1. `BACKEND_API_KEY` is the same in both projects for that environment (a mismatch is a 401
    `invalid_api_key`, which is never read as a wrong password or a revoked session).
@@ -110,8 +113,9 @@ cannot get a real answer from the API. With `AUTH_SOURCE=backend`, check in this
 4. Both projects were redeployed after the last variable change.
 
 "Username or password is incorrect" means the API answered: wrong password, unknown, disabled,
-invited or locked (after `LOCKOUT_THRESHOLD` failures; an admin can unlock). Switching
-`AUTH_SOURCE` or rotating `AUTH_SECRET` signs everyone out once; that is expected.
+invited or locked (after `LOCKOUT_THRESHOLD` failures; an admin can unlock). Rotating
+`AUTH_SECRET` signs everyone out once; that is expected. `DEMO_USERS` and `AUTH_SOURCE` are no
+longer read (ACC-17): delete them if they are still set.
 
 ## 5 · Monitoring
 
@@ -130,7 +134,7 @@ month; check weekly) · LangSmith `priorauth-prod` (tokens, latency, errors).
    now recommends over `deployment_status`.
 6. Instant Rollback disables production auto-assignment until you promote again (section 4).
 7. `APP_ENV` in the guide's table is `PRIORAUTH_ENV` in this codebase.
-8. `DEMO_USERS` hashes are pasted without `\$` escapes in the dashboard.
+8. (Removed in ACC-17: `DEMO_USERS` is no longer used.)
 10. Hobby teams cannot connect to repositories owned by a GitHub organization (vercel.com/docs/limits),
    hence the mirror.
 9. A Blob connection adds `BLOB_READ_WRITE_TOKEN` only when its read-write token box is ticked

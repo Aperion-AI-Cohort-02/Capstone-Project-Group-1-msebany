@@ -34,7 +34,7 @@ QUESTION_MARKER = "QUESTION-MARKER-91c2"
 @pytest.fixture
 def backend(tmp_path, monkeypatch):
     monkeypatch.chdir(ROOT)  # POST /cases reads sample cases from data/cases
-    api = make_api(tmp_path, auth_source="backend")
+    api = make_api(tmp_path)
     api.app.dependency_overrides[case_routes.fetcher_dep] = lambda: BlobUrlFetcher(
         "t",
         client=httpx.Client(
@@ -132,12 +132,17 @@ def test_client_ip_and_browser_are_kept(backend):
     assert row["ip"] == "198.51.100.4" and row["user_agent"] == "x" * 200
 
 
-def test_demo_mode_records_the_reviewer_name(api, monkeypatch):
+def test_case_events_record_the_signed_in_account(api, monkeypatch):
+    # Before ACC-17 a demo sign-in recorded only a name (actor_id None); now every case event
+    # names the account, and a name alone creates nothing.
     monkeypatch.chdir(ROOT)
-    r = api.post("/cases", reviewer="Dana Reviewer", json={"sample_case": "case_001"})
+    r = api.post("/cases", role=None, reviewer="Dana Reviewer", json={"sample_case": "case_001"})
+    assert_error(r, 401, "session_revoked")
+    assert _rows(api, action="case.created") == []
+    r = api.post("/cases", json={"sample_case": "case_001"})
     assert r.status_code == 201
     (row,) = _rows(api, action="case.created")
-    assert (row["actor_id"], row["actor_username"]) == (None, "Dana Reviewer")
+    assert (row["actor_id"], row["actor_username"]) == (api.users["reviewer"]["id"], "reviewer1")
 
 
 def test_failed_actions_write_no_case_event(backend):
@@ -332,8 +337,10 @@ def test_only_admins_read_the_audit_log(backend, role):
     assert_error(backend.get("/admin/audit", role=role), 403, "forbidden")
 
 
-def test_demo_mode_has_no_admin(api):
-    assert_error(api.get("/admin/audit", reviewer="Dana Reviewer"), 403, "forbidden")
+def test_a_name_alone_has_no_admin(api):
+    r = api.get("/admin/audit", role=None, reviewer="Dana Reviewer")
+    assert_error(r, 401, "session_revoked")
+    assert_error(api.get("/admin/audit"), 403, "forbidden")  # a reviewer is not an admin
 
 
 def test_reading_the_log_writes_nothing(backend):

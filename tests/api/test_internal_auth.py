@@ -33,7 +33,7 @@ SESSION = "/internal/auth/session"
 
 @pytest.fixture
 def api(tmp_path):
-    return make_api(tmp_path, auth_source="backend")
+    return make_api(tmp_path)
 
 
 def add_user(api, username, *, status="active", password_hash="argon2", role="reviewer"):
@@ -237,7 +237,7 @@ def test_a_new_count_starts_after_a_lock_runs_out(api, monkeypatch):
 
 
 def test_lockout_settings_are_used(tmp_path, monkeypatch):
-    api = make_api(tmp_path, auth_source="backend", lockout_threshold=2, lockout_minutes=1)
+    api = make_api(tmp_path, lockout_threshold=2, lockout_minutes=1)
     user = add_user(api, "rita")
     start = utcnow()
     freeze(monkeypatch, start)
