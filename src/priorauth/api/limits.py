@@ -26,6 +26,11 @@ FEEDBACK = "30/minute"
 ADMIN = "30/minute"  # per admin (X-Reviewer): admin users POST routes (ACC-09)
 LOGIN = "10/minute"  # per address (Reviewer Accounts guide ch. 7); lockout is per account
 INVITE = "10/minute"  # per address, each of invite check and accept (guide ch. 7, ACC-11)
+FORGOT = "5/hour"  # per address: forgot password (guide ch. 7, ACC-12)
+RESET = "10/minute"  # per address, each of reset check and reset (guide ch. 7, ACC-12)
+# Per account, forgot password: reset emails one account may get in an hour. Counted from the
+# audit log (auth.password_reset_requested), so it is exact across instances, unlike slowapi.
+FORGOT_PER_ACCOUNT_PER_HOUR = 3
 
 
 def client_key(request: Request) -> str:

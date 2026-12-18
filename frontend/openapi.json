@@ -1358,6 +1358,34 @@
         "title": "FeedbackRequest",
         "type": "object"
       },
+      "ForgotRequest": {
+        "properties": {
+          "username_or_email": {
+            "maxLength": 254,
+            "minLength": 1,
+            "title": "Username Or Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username_or_email"
+        ],
+        "title": "ForgotRequest",
+        "type": "object"
+      },
+      "ForgotResponse": {
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "ForgotResponse",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1902,6 +1930,59 @@
           "route"
         ],
         "title": "Readiness",
+        "type": "object"
+      },
+      "ResetCheckRequest": {
+        "properties": {
+          "token": {
+            "maxLength": 256,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "ResetCheckRequest",
+        "type": "object"
+      },
+      "ResetCheckResponse": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "display_name"
+        ],
+        "title": "ResetCheckResponse",
+        "type": "object"
+      },
+      "ResetRequest": {
+        "properties": {
+          "password": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          },
+          "token": {
+            "maxLength": 256,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "password"
+        ],
+        "title": "ResetRequest",
         "type": "object"
       },
       "ReviewerMessage": {
@@ -4205,6 +4286,136 @@
           }
         ],
         "summary": "Check a username and password (Next.js server only)",
+        "tags": [
+          "internal-auth"
+        ]
+      }
+    },
+    "/internal/auth/password/forgot": {
+      "post": {
+        "operationId": "forgot_password_internal_auth_password_forgot_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForgotResponse"
+                }
+              }
+            },
+            "description": "The same answer whether or not an account matches"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Ask for a password reset link (Next.js server only)",
+        "tags": [
+          "internal-auth"
+        ]
+      }
+    },
+    "/internal/auth/password/reset": {
+      "post": {
+        "operationId": "reset_password_internal_auth_password_reset_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "invalid_token, the same body for every failure"
+          },
+          "422": {
+            "description": "weak_password, with the failed rule in error.reason"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Set a new password from a reset link and end every session (Next.js server only)",
+        "tags": [
+          "internal-auth"
+        ]
+      }
+    },
+    "/internal/auth/password/reset/check": {
+      "post": {
+        "operationId": "check_reset_internal_auth_password_reset_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResetCheckResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "invalid_token, the same body for every failure"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Check a reset link before showing the new-password form (Next.js server only)",
         "tags": [
           "internal-auth"
         ]
