@@ -49,6 +49,7 @@ to `/forbidden`); FastAPI checks every admin call again.
 | `npm run typecheck`               | `next typegen` + `tsc --noEmit` (strict)                                         |
 | `npm test`                        | Vitest + Testing Library (jsdom)                                                 |
 | `npm run test:e2e`                | Playwright (`npx playwright install chromium` once)                              |
+| `npm run test:e2e:accounts`       | Account e2e against the real backend (after `npm run build`; see below)          |
 | `npm run format` / `format:check` | Prettier with the Tailwind class-sorting plugin                                  |
 | `npm run gen:openapi`             | Export the backend's OpenAPI to `openapi.json` (needs `uv` and the backend venv) |
 | `npm run gen:api`                 | Generate `lib/api/schema.d.ts` from `openapi.json` (openapi-typescript)          |
@@ -265,3 +266,24 @@ PYTHONPATH=<repo>/src PRIORAUTH_OFFLINE=1 LANGSMITH_TRACING=false PRIORAUTH_STOR
 npm run build && npm run start   # then, in another shell with the same variables:
 E2E_FULL_STACK=1 npx playwright test e2e/approval-flow.spec.ts
 ```
+
+### Account E2E (real backend, CI job `e2e-accounts`)
+
+`e2e/accounts/` (ACC-15, Reviewer Accounts guide ch. 13) tests sign-in, lockout, invite, disable,
+delete, roles, password reset and the last-admin rule against real servers, nothing mocked. Its
+own config, `playwright.accounts.config.ts`, starts uvicorn on port 8180 (fresh SQLite database,
+`EMAIL_MODE=outbox`, offline, `AUTH_SOURCE=backend`) and `next start` on port 3100
+(`AUTH_SOURCE=backend`). Every secret is random per run, and nothing is read from `.env` files.
+The `setup` project seeds an admin (`create-admin`, which prints a set-password link), a reviewer
+(`import-demo-users`) and a viewer (invited by that admin), and saves each one's signed-in state.
+Specs read the invite and reset links from the newest outbox email (`e2e/accounts/support.ts`).
+Each run's database, outbox and signed-in states stay in a new `priorauth-e2e-accounts-*` folder
+under the system temp folder; delete old ones when you like.
+
+```bash
+# needs the backend venv with the server extra (uv sync --extra server) and uv on PATH
+npm run build && npm run test:e2e:accounts
+```
+
+Each test sends its own `x-forwarded-for` address, because sign-in, invite and forgot password
+are rate-limited per address. The mocked suite (`npm run test:e2e`) skips `e2e/accounts/`.

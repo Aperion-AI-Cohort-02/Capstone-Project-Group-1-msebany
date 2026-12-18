@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:e2e:accounts": "playwright test -c playwright.accounts.config.ts",
     "gen:openapi": "uv run --no-sync --project .. python -m priorauth.api.openapi_export --out openapi.json",
     "gen:api": "openapi-typescript openapi.json -o lib/api/schema.d.ts",
     "gen:api:check": "node scripts/check-api.mjs",

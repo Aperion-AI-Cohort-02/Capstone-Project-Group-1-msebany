@@ -40,6 +40,8 @@ decides medical necessity, never submits anything to a payer. All data is synthe
 - Run API: `uv run uvicorn priorauth.api.main:app --reload --port 8080` (needs BACKEND_API_KEY and
   DATABASE_URL; docs at /docs, send X-API-Key)
 - Frontend: `cd frontend && npm run dev` | `npm run lint` | `npm run typecheck` | `npm test` | `npm run build`
+- Account e2e (real Next.js + FastAPI + fresh SQLite, random per-run secrets; CI job e2e-accounts):
+  `cd frontend && npm run build && npm run test:e2e:accounts` (see frontend/README.md "Account E2E")
 - API types for the frontend (after backend response-model changes): `cd frontend && npm run gen:openapi && npm run gen:api`
   (CI: `npm run gen:api:check`)
 
