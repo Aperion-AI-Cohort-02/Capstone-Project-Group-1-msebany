@@ -73,10 +73,15 @@ exit                                                    # the variables go with 
 - The commands print usernames and one-time links, never a hash or password. Every change writes
   an audit row with actor `system:cli`. Send a link only to its owner.
 
+If sign-in fails at any step: "Sign-in is not available" = the web cannot get an answer from
+the API (key, bypass, database, redeploy: `docs/deploy/vercel.md`, section "Sign-in problems");
+"Username or password is incorrect" = the API answered (wrong password, missing or locked account).
+
 ## 0 · Preconditions
 
 - [ ] **P-41 is merged on origin** (PR #44: `frontend/vercel.json` preview pairing, protection
-  bypass, `smoke.yml`, `docs/deploy/vercel.md`). Without it a web preview calls `BACKEND_URL`,
+  bypass for the proxy **and** the sign-in calls, `smoke.yml`, `docs/deploy/vercel.md`).
+  Without it a web preview calls `BACKEND_URL`,
   the **production** API and database, and step 2 would test against production.
 - [ ] ACC-01 to ACC-16 merged on origin (done: #45–#60).
 - [ ] You have: Vercel team access to both projects, the Neon console, the mirror repo
