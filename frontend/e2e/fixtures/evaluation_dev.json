@@ -466,9 +466,7 @@
           "fact": "icd10_codes",
           "file": "referral_order.pdf",
           "kind": "scan",
-          "expected": [
-            "M48.061"
-          ],
+          "expected": ["M48.061"],
           "got": null
         },
         {
@@ -831,9 +829,7 @@
           "fact": "icd10_codes",
           "file": "referral_order.pdf",
           "kind": "scan",
-          "expected": [
-            "M48.061"
-          ],
+          "expected": ["M48.061"],
           "got": null
         },
         {
@@ -1209,9 +1205,7 @@
           "fact": "icd10_codes",
           "file": "clinical_note.pdf",
           "kind": "scan",
-          "expected": [
-            "M51.17"
-          ],
+          "expected": ["M51.17"],
           "got": null
         },
         {
@@ -1235,9 +1229,7 @@
           "fact": "red_flags",
           "file": "clinical_note.pdf",
           "kind": "scan",
-          "expected": [
-            "malignancy"
-          ],
+          "expected": ["malignancy"],
           "got": null
         },
         {
@@ -1501,9 +1493,7 @@
           "fact": "icd10_codes",
           "file": "clinical_note.pdf",
           "kind": "scan",
-          "expected": [
-            "M48.062"
-          ],
+          "expected": ["M48.062"],
           "got": null
         },
         {
@@ -1567,9 +1557,7 @@
           "fact": "icd10_codes",
           "file": "referral_order.pdf",
           "kind": "scan",
-          "expected": [
-            "M43.16"
-          ],
+          "expected": ["M43.16"],
           "got": null
         }
       ],
@@ -1816,9 +1804,7 @@
           "fact": "icd10_codes",
           "file": "clinical_note.pdf",
           "kind": "scan",
-          "expected": [
-            "M51.17"
-          ],
+          "expected": ["M51.17"],
           "got": null
         },
         {
@@ -1866,9 +1852,7 @@
           "fact": "red_flags",
           "file": "clinical_note.pdf",
           "kind": "scan",
-          "expected": [
-            "malignancy"
-          ],
+          "expected": ["malignancy"],
           "got": null
         },
         {
@@ -1948,9 +1932,7 @@
           "fact": "icd10_codes",
           "file": "clinical_note.pdf",
           "kind": "scan",
-          "expected": [
-            "M43.16"
-          ],
+          "expected": ["M43.16"],
           "got": null
         },
         {
@@ -2102,9 +2084,7 @@
           "fact": "icd10_codes",
           "file": "referral_order.pdf",
           "kind": "scan",
-          "expected": [
-            "M48.062"
-          ],
+          "expected": ["M48.062"],
           "got": null
         },
         {
@@ -2192,9 +2172,7 @@
           "fact": "icd10_codes",
           "file": "referral_order.pdf",
           "kind": "scan",
-          "expected": [
-            "M48.061"
-          ],
+          "expected": ["M48.061"],
           "got": null
         },
         {
@@ -2282,9 +2260,7 @@
           "fact": "icd10_codes",
           "file": "clinical_note.pdf",
           "kind": "scan",
-          "expected": [
-            "M48.062"
-          ],
+          "expected": ["M48.062"],
           "got": null
         },
         {
@@ -2356,9 +2332,7 @@
           "fact": "icd10_codes",
           "file": "referral_order.pdf",
           "kind": "scan",
-          "expected": [
-            "M43.16"
-          ],
+          "expected": ["M43.16"],
           "got": null
         }
       ],
