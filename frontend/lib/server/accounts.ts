@@ -127,3 +127,80 @@ export async function checkSession(
     username: body.username,
   }
 }
+
+// --- invite links (ACC-11) ----------------------------------------------------------------
+// The token comes from the link's fragment, read in the browser, and travels here in a server
+// action's body; it goes to FastAPI in a JSON body, never in a URL, and is never logged.
+
+export type InviteCheck =
+  | { kind: "valid"; username: string; displayName: string }
+  | { kind: "invalid" }
+  | { kind: "rate_limited" }
+  | { kind: "unavailable" }
+
+export type InviteAccept =
+  | { kind: "accepted" }
+  | { kind: "invalid" }
+  | { kind: "weak"; reason: string; message: string }
+  | { kind: "rate_limited" }
+  | { kind: "unavailable" }
+
+type Failure = { kind: "invalid" } | { kind: "rate_limited" } | { kind: "unavailable" }
+
+async function postInvite(
+  path: string,
+  body: unknown,
+  ip: string,
+  env: NodeJS.ProcessEnv
+): Promise<Response | Failure> {
+  const config = backendConfig(env)
+  if (!config) return { kind: "unavailable" }
+  let response: Response
+  try {
+    response = await post(config, path, body, ip)
+  } catch {
+    return { kind: "unavailable" }
+  }
+  if (response.status === 400) return { kind: "invalid" } // one answer for every bad link
+  if (response.status === 429) return { kind: "rate_limited" }
+  return response
+}
+
+/** Is this invite link usable? Returns the invited person's username and name if so. */
+export async function inviteCheck(
+  token: string,
+  ip: string,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<InviteCheck> {
+  const response = await postInvite("/internal/auth/invite/check", { token }, ip, env)
+  if (!(response instanceof Response)) return response
+  if (!response.ok) return { kind: "unavailable" }
+  const body: unknown = await response.json().catch(() => null)
+  if (!isRecord(body) || typeof body.username !== "string" || typeof body.display_name !== "string")
+    return { kind: "unavailable" }
+  return { kind: "valid", username: body.username, displayName: body.display_name }
+}
+
+/** Set the invited person's password. Never signs them in. */
+export async function inviteAccept(
+  token: string,
+  password: string,
+  ip: string,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<InviteAccept> {
+  const response = await postInvite("/internal/auth/invite/accept", { token, password }, ip, env)
+  if (!(response instanceof Response)) return response
+  if (response.status === 204) return { kind: "accepted" }
+  if (response.status === 422) {
+    const body: unknown = await response.json().catch(() => null)
+    const error = isRecord(body) && isRecord(body.error) ? body.error : null
+    if (
+      error?.code === "weak_password" &&
+      typeof error.reason === "string" &&
+      typeof error.message === "string"
+    ) {
+      return { kind: "weak", reason: error.reason, message: error.message }
+    }
+  }
+  return { kind: "unavailable" }
+}

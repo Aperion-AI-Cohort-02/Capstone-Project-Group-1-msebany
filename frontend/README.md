@@ -177,6 +177,20 @@ only hides controls: `proxy.ts`, `/api/uploads` and FastAPI refuse the actions t
 deleted approver shows as "username (account closed)" on the case and packet pages
 (`CaseDetail.reviewer_account_closed`).
 
+### Accept an invite (`/invite`, public)
+
+An invite link is `APP_BASE_URL/invite#t=<token>`. The token is in the fragment, which the browser
+never sends to a server. `components/features/InviteForm.tsx` reads it from `location.hash`,
+removes it from the address bar, and sends it in the body of the server actions in
+`app/invite/actions.ts`. Those actions call FastAPI's `/internal/auth/invite/check` and `/accept`
+with the API key (`lib/server/accounts.ts`). The form shows the person's name and username,
+live password hints (`lib/auth/password-rules.ts`, a copy of the backend's length and
+name rules; the server decides and also refuses common and breached passwords) and one message
+for every unusable link. On success it clears the form and goes to
+`/login?username=<u>&reason=ready`; nobody is signed in automatically. `proxy.ts` lets `/invite`
+through without a session, and `next.config.ts` sends `Referrer-Policy: no-referrer` for it. The
+sign-in and invite pages share `components/features/AuthLayout.tsx`.
+
 End-to-end tests and screenshots (`e2e/dashboard.spec.ts` and `e2e/processing.spec.ts`, which
 cover the list, the empty and loading states, mid-run progress and both kinds of reconnect;
 `e2e/new-case.spec.ts`, `e2e/approval.spec.ts` (decision dialogs, rollback, injection warning,

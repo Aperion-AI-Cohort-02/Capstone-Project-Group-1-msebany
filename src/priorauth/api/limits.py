@@ -25,6 +25,7 @@ CHAT = "20/minute"
 FEEDBACK = "30/minute"
 ADMIN = "30/minute"  # per admin (X-Reviewer): admin users POST routes (ACC-09)
 LOGIN = "10/minute"  # per address (Reviewer Accounts guide ch. 7); lockout is per account
+INVITE = "10/minute"  # per address, each of invite check and accept (guide ch. 7, ACC-11)
 
 
 def client_key(request: Request) -> str:

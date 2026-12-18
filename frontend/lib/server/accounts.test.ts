@@ -1,7 +1,13 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { backendLogin, BackendSignInError, checkSession } from "@/lib/server/accounts"
+import {
+  backendLogin,
+  BackendSignInError,
+  checkSession,
+  inviteAccept,
+  inviteCheck,
+} from "@/lib/server/accounts"
 import { clientIp } from "@/lib/server/backend"
 
 const KEY = "test-backend-key-0123456789"
@@ -132,5 +138,89 @@ describe("clientIp", () => {
     expect(clientIp(undefined)).toBe("127.0.0.1")
     expect(clientIp(new Headers({ "x-forwarded-for": "" }))).toBe("127.0.0.1")
     expect(clientIp(new Headers({ "x-forwarded-for": "x".repeat(65) }))).toBe("127.0.0.1")
+  })
+})
+
+const TOKEN = "t".repeat(43)
+const badToken = () =>
+  Response.json(
+    { error: { code: "invalid_token", message: "This invite link is not valid any more." } },
+    { status: 400 }
+  )
+
+describe("inviteCheck", () => {
+  it("posts the token in the body with the API key and client address", async () => {
+    fetchMock.mockResolvedValue(Response.json({ username: "cnew", display_name: "Carla New" }))
+    expect(await inviteCheck(TOKEN, "203.0.113.7", ENV)).toEqual({
+      kind: "valid",
+      username: "cnew",
+      displayName: "Carla New",
+    })
+    const [url, init] = fetchMock.mock.calls[0]!
+    expect(url).toBe("http://backend.test:8080/internal/auth/invite/check")
+    expect(url).not.toContain(TOKEN)
+    const headers = new Headers(init.headers)
+    expect(headers.get("x-api-key")).toBe(KEY)
+    expect(headers.get("x-client-ip")).toBe("203.0.113.7")
+    expect(JSON.parse(init.body as string)).toEqual({ token: TOKEN })
+  })
+
+  it("maps 400 to invalid and 429 to rate_limited", async () => {
+    fetchMock.mockResolvedValue(badToken())
+    expect(await inviteCheck(TOKEN, "127.0.0.1", ENV)).toEqual({ kind: "invalid" })
+    fetchMock.mockResolvedValue(new Response(null, { status: 429 }))
+    expect(await inviteCheck(TOKEN, "127.0.0.1", ENV)).toEqual({ kind: "rate_limited" })
+  })
+
+  it("is unavailable when the backend cannot answer or answers oddly", async () => {
+    fetchMock.mockRejectedValue(new TypeError("fetch failed"))
+    expect(await inviteCheck(TOKEN, "127.0.0.1", ENV)).toEqual({ kind: "unavailable" })
+    fetchMock.mockResolvedValue(new Response(null, { status: 500 }))
+    expect(await inviteCheck(TOKEN, "127.0.0.1", ENV)).toEqual({ kind: "unavailable" })
+    fetchMock.mockResolvedValue(Response.json({ username: 1 }))
+    expect(await inviteCheck(TOKEN, "127.0.0.1", ENV)).toEqual({ kind: "unavailable" })
+    expect(await inviteCheck(TOKEN, "127.0.0.1", {} as NodeJS.ProcessEnv)).toEqual({
+      kind: "unavailable",
+    })
+  })
+})
+
+describe("inviteAccept", () => {
+  it("posts token and password and reports 204 as accepted", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }))
+    expect(await inviteAccept(TOKEN, "violet tractor sundial", "203.0.113.7", ENV)).toEqual({
+      kind: "accepted",
+    })
+    const [url, init] = fetchMock.mock.calls[0]!
+    expect(url).toBe("http://backend.test:8080/internal/auth/invite/accept")
+    expect(JSON.parse(init.body as string)).toEqual({
+      token: TOKEN,
+      password: "violet tractor sundial",
+    })
+  })
+
+  it("passes on the failed password rule and its message", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json(
+        { error: { code: "weak_password", message: "Too common.", reason: "common" } },
+        { status: 422 }
+      )
+    )
+    expect(await inviteAccept(TOKEN, "passwordpassword123", "127.0.0.1", ENV)).toEqual({
+      kind: "weak",
+      reason: "common",
+      message: "Too common.",
+    })
+  })
+
+  it("maps 400 to invalid and anything unexpected to unavailable", async () => {
+    fetchMock.mockResolvedValue(badToken())
+    expect(await inviteAccept(TOKEN, "x", "127.0.0.1", ENV)).toEqual({ kind: "invalid" })
+    fetchMock.mockResolvedValue(
+      Response.json({ error: { code: "invalid_request", message: "x" } }, { status: 422 })
+    )
+    expect(await inviteAccept(TOKEN, "x", "127.0.0.1", ENV)).toEqual({ kind: "unavailable" })
+    fetchMock.mockResolvedValue(new Response(null, { status: 503 }))
+    expect(await inviteAccept(TOKEN, "x", "127.0.0.1", ENV)).toEqual({ kind: "unavailable" })
   })
 })

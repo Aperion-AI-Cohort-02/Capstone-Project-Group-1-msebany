@@ -22,6 +22,17 @@ POST /internal/auth/login. Rules that keep it safe:
   Argon2id ("rehash on login").
 
 POST /internal/auth/session: Auth.js re-checks a session every 5 minutes (decision D8).
+
+POST /internal/auth/invite/check and /invite/accept (ACC-11, guide ch. 6): the /invite page
+reads the token from the link's fragment and sends it here in a body, never in a URL.
+- One answer (400 invalid_token) for a token that is unknown, used, expired, of another
+  purpose, or whose user is no longer invited: the page gives no hint which.
+- A weak password is 422 weak_password with the rule that failed (reason); nothing is
+  changed, so the same link still works.
+- Accept marks the token used and activates the user in ONE transaction, each update
+  guarded by its old state (unused, invited), so of two parallel accepts only one wins.
+- It never signs the person in: they go to the sign-in page with their new password.
+- The token is never logged or stored; only its SHA-256 is looked up.
 """
 
 from __future__ import annotations
@@ -30,18 +41,32 @@ import asyncio
 from datetime import datetime, timedelta
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import or_, select, update
 
 from priorauth.accounts.audit import record
-from priorauth.accounts.passwords import MAX_LENGTH, hash_password, verify_password
+from priorauth.accounts.passwords import (
+    MAX_LENGTH,
+    Reason,
+    check_password,
+    hash_password,
+    verify_password,
+)
+from priorauth.accounts.tokens import hash_token
 from priorauth.api import limits
 from priorauth.api.deps import _session_ended, accounts_db, settings_dep
 from priorauth.api.errors import ApiError
 from priorauth.api.limits import client_ip_key, limiter
 from priorauth.config import Settings
-from priorauth.storage.accounts import get_user, get_user_by_username, users, utcnow
+from priorauth.storage.accounts import (
+    auth_tokens,
+    find_token_by_hash,
+    get_user,
+    get_user_by_username,
+    users,
+    utcnow,
+)
 from priorauth.storage.db import Database
 
 router = APIRouter(prefix="/internal/auth", tags=["internal-auth"])
@@ -76,6 +101,38 @@ class SessionResponse(BaseModel):
     username: str
 
 
+# A real token is 43 characters; anything else simply matches no row (same invalid_token).
+TOKEN_MAX = 256
+
+
+class InviteCheckRequest(BaseModel):
+    token: str = Field(max_length=TOKEN_MAX)
+
+
+class InviteCheckResponse(BaseModel):
+    username: str
+    display_name: str
+
+
+class InviteAcceptRequest(BaseModel):
+    token: str = Field(max_length=TOKEN_MAX)
+    # Room above MAX_LENGTH so an over-long password gets weak_password/too_long, not a
+    # validation error; the cap still keeps a 1 MB "password" from reaching the hasher.
+    password: str = Field(min_length=1, max_length=4 * MAX_LENGTH)
+
+
+INVALID_TOKEN = "This invite link is not valid any more. Ask your administrator for a new invite."
+
+WEAK_PASSWORD: dict[Reason, str] = {
+    "too_short": "Use a longer password. A few unrelated words work well.",
+    "too_long": f"Use at most {MAX_LENGTH} characters.",
+    "contains_username": "The password must not contain your username.",
+    "contains_name": "The password must not contain your name.",
+    "common": "This password is too common. Choose a less predictable one.",
+    "breached": "This password appears in known data breaches. Choose another one.",
+}
+
+
 def _now() -> datetime:
     """The clock (tests patch it to move past a lock)."""
     return utcnow()
@@ -90,6 +147,10 @@ def _db(request: Request) -> Database:
 
 def _invalid() -> ApiError:
     return ApiError(401, "invalid_credentials", INVALID_CREDENTIALS)
+
+
+def _invalid_token() -> ApiError:
+    return ApiError(400, "invalid_token", INVALID_TOKEN)
 
 
 def _failed(
@@ -245,3 +306,102 @@ def check_session(request: Request, body: SessionRequest) -> SessionResponse:
     return SessionResponse(
         role=user["role"], display_name=user["display_name"], username=user["username"]
     )
+
+
+def _find_invite(conn: Any, token: str, now: datetime) -> tuple[dict, dict]:
+    """The invite token row and its user, or invalid_token for every kind of failure."""
+    row = find_token_by_hash(conn, hash_token(token)) if token else None
+    if (
+        row is None
+        or row["purpose"] != "invite"
+        or row["used_at"] is not None
+        or row["expires_at"] <= now
+    ):
+        raise _invalid_token()
+    user = get_user(conn, row["user_id"])
+    if user is None or user["status"] != "invited":
+        raise _invalid_token()
+    return row, user
+
+
+def _accept_invite(
+    db: Database, settings: Settings, request: Request, token: str, password: str
+) -> None:
+    """Set the password and activate the user. Runs in a worker thread (hashing is slow)."""
+    with db.engine.connect() as conn:
+        row, user = _find_invite(conn, token, _now())
+    reason = check_password(password, user["username"], user["display_name"], settings=settings)
+    if reason is not None:
+        raise ApiError(422, "weak_password", WEAK_PASSWORD[reason], reason)
+    new_hash = hash_password(password)  # slow: outside the transaction
+    now = _now()
+    with db.engine.begin() as conn:  # an ApiError raised inside rolls everything back
+        used = conn.execute(
+            update(auth_tokens)
+            .where(
+                auth_tokens.c.id == row["id"],
+                auth_tokens.c.used_at.is_(None),
+                auth_tokens.c.expires_at > now,
+            )
+            .values(used_at=now)
+        )
+        if used.rowcount != 1:  # a parallel accept won, or the link ran out meanwhile
+            raise _invalid_token()
+        activated = conn.execute(
+            update(users)
+            .where(users.c.id == user["id"], users.c.status == "invited")
+            .values(
+                password_hash=new_hash,
+                status="active",
+                password_changed_at=now,
+                failed_attempts=0,
+                locked_until=None,
+                updated_at=now,
+            )
+        )
+        if activated.rowcount != 1:  # deleted or changed by an admin meanwhile
+            raise _invalid_token()
+        record(
+            conn,
+            user,
+            "user.invite_accepted",
+            "user",
+            user["id"],
+            user["username"],
+            "success",
+            request,
+        )
+
+
+@router.post(
+    "/invite/check",
+    response_model=InviteCheckResponse,
+    summary="Check an invite link before showing the set-password form (Next.js server only)",
+    responses={400: {"description": "invalid_token, the same body for every failure"}},
+)
+@limiter.limit(limits.INVITE, key_func=client_ip_key)
+def check_invite(request: Request, body: InviteCheckRequest) -> InviteCheckResponse:
+    db = _db(request)
+    with db.engine.connect() as conn:
+        _, user = _find_invite(conn, body.token, _now())
+    return InviteCheckResponse(username=user["username"], display_name=user["display_name"])
+
+
+@router.post(
+    "/invite/accept",
+    status_code=204,
+    summary="Set the password of an invited user and activate it (Next.js server only)",
+    responses={
+        400: {"description": "invalid_token, the same body for every failure"},
+        422: {"description": "weak_password, with the failed rule in error.reason"},
+    },
+)
+@limiter.limit(limits.INVITE, key_func=client_ip_key)
+async def accept_invite(
+    request: Request,
+    body: InviteAcceptRequest,
+    settings: Annotated[Settings, Depends(settings_dep)],
+) -> Response:
+    db = _db(request)
+    await asyncio.to_thread(_accept_invite, db, settings, request, body.token, body.password)
+    return Response(status_code=204)
