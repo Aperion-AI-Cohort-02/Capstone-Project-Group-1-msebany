@@ -36,6 +36,7 @@ Per the ACC-00 Definition of Done, copy this table into the PR description of AC
 | ID | Question | Our answer | Reason | Date |
 |----|----------|------------|--------|------|
 | B1 | ACC-04 makes every API route need `X-User-Id` and `X-Session-Version`, but the deployed Next.js proxy sends only `X-API-Key` and `X-Reviewer` until ACC-06. How does the backend behave in between? | A backend `AUTH_SOURCE` switch: `demo` (default) trusts `X-Reviewer` as a reviewer, as before accounts, and refuses admin-only permissions; `backend` enforces the users table on every request. | Guide ch. 12: every task merges with production working as today. A strict ACC-04 would answer 401 to every call from the live app until ACC-06 ships. | 2026-12-17 |
+| B2 | ACC-17 waits for "one stable week" on `AUTH_SOURCE=backend` before deleting `DEMO_USERS` and the demo code. Keep the week? | No: a checklist in Production instead (docs/runbooks/accounts-switch.md step 4a), at least 2 hours after the switch | The project must be finished by 2026-12-18. The week guarded against slow problems, but with synthetic data and a small team few of them would show; the checklist runs each one on purpose (lockout, reset, disable, sign out everywhere, a redeploy, break-glass). Rollback before cleanup stays a variable change. | 2026-12-17 |
 
 Prompts to edit because of B1:
 
@@ -43,4 +44,4 @@ Prompts to edit because of B1:
 |--------|------|
 | ACC-06 | The switch sets `AUTH_SOURCE=backend` on the **backend** too (same name as the Next.js variable), right **after** the frontend's: a backend still on `demo` ignores the new identity headers, but a backend on `backend` refuses a frontend that does not send them yet. |
 | ACC-15 | The e2e backend starts with `AUTH_SOURCE=backend`. |
-| ACC-17 | Part 2 also removes the backend's `demo` path: `Settings.auth_source` and the demo branch of `api/deps.current_user`. In each environment the backend's `AUTH_SOURCE=backend` follows the frontend's, never the other way round. |
+| ACC-17 | Part 2 starts when the step 4 checklist passes (B2), not after a week. Part 2 also removes the backend's `demo` path: `Settings.auth_source` and the demo branch of `api/deps.current_user`. In each environment the backend's `AUTH_SOURCE=backend` follows the frontend's, never the other way round. |

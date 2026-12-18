@@ -1,8 +1,9 @@
 # Runbook: switch sign-in to reviewer accounts (ACC-17)
 
 Moves the deployed app from the old `DEMO_USERS` sign-in (`AUTH_SOURCE` unset = `demo`) to the
-users table (`AUTH_SOURCE=backend`): Preview first, then Production, then clean up after one
-stable week. Source: Reviewer Accounts Guide ch. 12, decision B1 in
+users table (`AUTH_SOURCE=backend`): Preview first, then Production, then clean up once the
+step 4 checklist passes in Production. Source: Reviewer Accounts Guide ch. 12, decisions B1 and
+B2 in
 [docs/decisions/accounts.md](../decisions/accounts.md). Project setup (the two Vercel projects,
 Neon, Blob, protection bypass) is in `docs/deploy/vercel.md` (P-41).
 
@@ -13,7 +14,7 @@ variable: never into a file in the repo, a chat or a ticket.
 ## Order in one line
 
 0 preconditions → 1 production catches up (still demo) → 2 Preview switch → 3 Production switch
-→ one stable week → 4 clean up → Part 2 PR (demo code removed) → 5 delete `AUTH_SOURCE`.
+→ 4 checklist, then clean up → Part 2 PR (demo code removed) → 5 delete `AUTH_SOURCE`.
 
 The rule for the two projects (decision B1): **switching on, the web goes first and the API
 follows; switching back, the API goes first and the web follows.** A web on `backend` with an
@@ -171,7 +172,7 @@ uv run python -m priorauth.accounts create-admin --username <admin> --display-na
   appears anywhere on the page.
 - [ ] The smoke test passes (Actions → Smoke test (production) → Run workflow, or after the
   deployment). `SMOKE_USER` now signs in through the users table.
-- [ ] Note the date and both deployment IDs below: the stable week starts now.
+- [ ] Note the time and both deployment IDs below: the step 4 checklist starts now.
 
 ## Rollback
 
@@ -191,17 +192,47 @@ choose the new deployment → Confirm (`docs/deploy/vercel.md` section 4).
 Account data is never rolled back by hand. If a database restore is needed, Neon can branch
 from a point in time; restore only with a team decision (approvals name their reviewer).
 
-## 4 · Clean up after one stable week
+## 4 · Checklist, then clean up
 
-Only when Production has run on `AUTH_SOURCE=backend` for seven days without a rollback.
+Decision B2 replaces the guide's "one stable week" with this checklist. Cleanup is the point of
+no easy return (after it, rollback means redeploying old code), so every line below is done **in
+Production**, after step 3c, before anything is deleted. It fits in one afternoon.
+
+**4a · Checklist** (use the test reviewer from 3c for anything that changes an account):
+- [ ] At least 2 hours since 3c, with no rollback and no 5xx on `/api/*` or the sign-in in the
+  Logs of either project (Vercel → project → Logs, filter status 5xx).
+- [ ] Every team member has signed in once with their old password (Admin → Users: nobody
+  is missing; `import-demo-users` would have skipped no one by mistake).
+- [ ] A full case as the test reviewer: upload → run → approve; the packet names them; Audit
+  shows `case.created`, `case.run_started`, `case.decided`, `case.packet_downloaded`.
+- [ ] Lockout and unlock: 10 wrong passwords for the test reviewer → the right one is refused
+  too; Admin → Users → the test reviewer → Unlock → the right password works. Audit shows
+  `auth.locked` and `user.unlocked`.
+- [ ] Reset by an admin: Admin → Users → the test reviewer → reset link → set a new password
+  in a private window → sign in. (`EMAIL_MODE` is off, so the admin copies the link.)
+- [ ] Disable and enable: disable the test reviewer while they are signed in → their next
+  action ends the session; enable → they sign in again.
+- [ ] Sign out everywhere: signed in in two browsers, My account → Sign out everywhere → the
+  other browser is signed out at its next action.
+- [ ] One more production redeploy of the web (⋯ → Redeploy): people stay signed in (the
+  `AUTH_SECRET` did not change) and the smoke test passes.
+- [ ] Break-glass works from a terminal: `reset-link --username <test reviewer>` against the
+  production database prints a link (section "Running the account commands"); do not use it.
+- [ ] Delete the test reviewer (last): Admin → Users shows it as deleted, and the case it
+  approved shows its name with "(account closed)".
+
+If a line fails: fix it or roll back (section Rollback); cleanup waits until every line passes.
+
+**4b · Clean up**
 - [ ] web → Environment Variables: delete `DEMO_USERS` in Production, Preview **and**
   Development. Redeploy the web's production deployment.
 - [ ] Sign-in still works (users table); the smoke test passes.
 - [ ] Your local copies of the `DEMO_USERS` list are deleted.
 - [ ] Vercel team overview lists only `priorauth-web` and `priorauth-api`: no Streamlit project
   (security review line 17).
-- [ ] Tell Claude "production has run on AUTH_SOURCE=backend for a week" to start ACC-17
-  Part 2 (removes `AUTH_SOURCE`, the demo sign-in code and `DEMO_USERS` from code and docs).
+- [ ] Tell Claude "the ACC-17 step 4 checklist passed in production" to start ACC-17 Part 2
+  (removes `AUTH_SOURCE`, the demo sign-in code and `DEMO_USERS` from code and docs). Part 2 can
+  be prepared before this and merged right after.
 
 ## 5 · After Part 2 is deployed
 
@@ -217,7 +248,8 @@ Only when Production has run on `AUTH_SOURCE=backend` for seven days without a r
 | 1 Production catches up | | | | |
 | 2 Preview checks | | | | |
 | 3 Production switch | | | | |
-| 4 Clean up | | | | |
+| 4a Checklist passed | | | | |
+| 4b Clean up | | | | |
 | 5 AUTH_SOURCE deleted | | | | |
 
 These rows are the evidence for the open lines of `docs/security/accounts-review.md`: line 11
