@@ -20,8 +20,8 @@ Set these in `frontend/.env.local` (git-ignored). All are server-only: never pre
 | `BACKEND_API_KEY`              | Sent to the backend as `X-API-Key` by the proxy.                                                                                                                                                                                                                                                           |
 | `BLOB_READ_WRITE_TOKEN`        | Vercel Blob store token; `/api/uploads` uses it to issue short-lived client-upload tokens.                                                                                                                                                                                                                 |
 | `BACKEND_PROTECTION_BYPASS`    | Vercel Preview only: priorauth-api's Protection Bypass for Automation secret, sent as `x-vercel-protection-bypass` by the proxy and by the sign-in calls. On a preview the Next.js server calls the priorauth-api preview of the same branch (Related Projects, `vercel.json`); see docs/deploy/vercel.md. |
-| `AUTH_SESSION_RECHECK_SECONDS` | How often a request re-checks the account with the backend (default `300`). A disabled user or an old session version then ends the session.                                                                                                                                   |
-| `AUTH_MAX_SESSION_HOURS`       | Absolute session life, whatever the activity (default `12`).                                                                                                                                                                                                                   |
+| `AUTH_SESSION_RECHECK_SECONDS` | How often a request re-checks the account with the backend (default `300`). A disabled user or an old session version then ends the session.                                                                                                                                                               |
+| `AUTH_MAX_SESSION_HOURS`       | Absolute session life, whatever the activity (default `12`).                                                                                                                                                                                                                                               |
 
 ### Sign-in
 
@@ -30,10 +30,12 @@ old `DEMO_USERS` list and the `AUTH_SOURCE` switch were removed in ACC-17; a lef
 either is ignored.
 
 1. Start the API with a `DATABASE_URL` (see the root `CLAUDE.md`).
-2. Create your first account, in a shell with the same `DATABASE_URL`:
-   `uv run python -m priorauth.accounts create-admin --username <name> --display-name "<name>"
-   --password-prompt` (the password is typed twice, hidden). More people: Admin → Users →
-   Invite user.
+2. Create your first account, in a shell with the same `DATABASE_URL` (the password is typed
+   twice, hidden):
+   ```bash
+   uv run python -m priorauth.accounts create-admin --username <name> --display-name "<name>" --password-prompt
+   ```
+   More people: Admin → Users → Invite user.
 3. `npm run dev` and sign in.
 
 The session cookie holds the user id, username, display name, role and session version
