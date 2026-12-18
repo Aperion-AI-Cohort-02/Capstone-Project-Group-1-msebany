@@ -560,6 +560,12 @@
               }
             ]
           },
+          "reviewer_account_closed": {
+            "default": false,
+            "description": "The account of approval.reviewer was deleted: show \"(account closed)\".",
+            "title": "Reviewer Account Closed",
+            "type": "boolean"
+          },
           "reviewer_chat": {
             "items": {
               "$ref": "#/components/schemas/ReviewerMessage"

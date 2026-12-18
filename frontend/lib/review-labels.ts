@@ -91,3 +91,9 @@ export function citationSpoken(ref: SourceRef, documents: DocumentInfo[] = []): 
 export function sameRef(a: SourceRef | null | undefined, b: SourceRef | null | undefined) {
   return !!a && !!b && a.file === b.file && a.page === b.page && a.line === b.line
 }
+
+/** A reviewer's name as decision records show it: a deleted account keeps its name on record
+ * with "(account closed)", so readers see the person no longer has access (guide ch. 5). */
+export function reviewerLabel(reviewer: string, accountClosed: boolean | undefined): string {
+  return accountClosed ? `${reviewer} (account closed)` : reviewer
+}

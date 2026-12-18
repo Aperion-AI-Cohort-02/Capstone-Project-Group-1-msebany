@@ -10,6 +10,8 @@ import { caseKeys, useCase } from "@/hooks/use-cases"
 import type { CaseDetail } from "@/lib/api/client"
 import { seriousAxeViolations } from "@/lib/test/axe"
 import { REVIEW_CASE } from "@/lib/test/review-fixtures"
+import { asRole } from "@/lib/test/session"
+import type { Role } from "@/lib/auth/roles"
 
 const push = vi.fn()
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }))
@@ -33,14 +35,15 @@ function Harness() {
   return data ? <ApprovalActions detail={data} disclaimer={DISCLAIMER} /> : null
 }
 
-function setup(detail: CaseDetail = REVIEW_CASE) {
+function setup(detail: CaseDetail = REVIEW_CASE, role: Role = "reviewer") {
   const client = makeQueryClient()
   client.setDefaultOptions({ queries: { retry: false, staleTime: Infinity } })
   client.setQueryData(caseKeys.detail("case_026"), detail)
   const view = render(
     <QueryClientProvider client={client}>
       <Harness />
-    </QueryClientProvider>
+    </QueryClientProvider>,
+    { wrapper: asRole(role) }
   )
   return { client, ...view }
 }
@@ -166,5 +169,23 @@ describe("ApprovalActions", () => {
     expect(screen.getByText(/by rev/)).toBeInTheDocument()
     expect(screen.getByText("Add the therapy record")).toBeInTheDocument()
     expect(await seriousAxeViolations(container)).toEqual([])
+  })
+
+  it("gives a viewer no decision controls, with a short reason", () => {
+    setup(REVIEW_CASE, "viewer")
+    for (const name of ["Approve packet", "Request changes", "Reject"]) {
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument()
+    }
+    expect(screen.getByText(/cannot approve, reject or request changes/)).toBeInTheDocument()
+  })
+
+  it("offers the decisions to an admin", () => {
+    setup(REVIEW_CASE, "admin")
+    expect(screen.getByRole("button", { name: "Approve packet" })).toBeEnabled()
+  })
+
+  it("marks a deleted approver (account closed)", () => {
+    setup({ ...decided("approved"), reviewer_account_closed: true })
+    expect(screen.getByText(/by rev \(account closed\)/)).toBeInTheDocument()
   })
 })

@@ -5,12 +5,20 @@ import { usePathname } from "next/navigation"
 import { useEffect, useRef } from "react"
 
 import { BrandMark } from "@/components/features/BrandMark"
-import { NAV_ITEMS, isActive } from "@/components/features/nav-items"
+import {
+  ADMIN_NAV_ITEMS,
+  NAV_ITEMS,
+  isActive,
+  visibleItems,
+  type NavItem,
+} from "@/components/features/nav-items"
+import { useSessionPerson } from "@/components/features/SessionRoleProvider"
 import {
   Sidebar,
   SidebarContent,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -39,10 +47,42 @@ function useCompactCollapse() {
   }, [compact, setOpen])
 }
 
+function NavLinks({ items, pathname }: { items: readonly NavItem[]; pathname: string }) {
+  const { isMobile, setOpenMobile } = useSidebar()
+  return (
+    <SidebarMenu>
+      {items.map((item) => {
+        const active = isActive(pathname, item.href)
+        const Icon = item.icon
+        return (
+          <SidebarMenuItem key={item.href}>
+            <SidebarMenuButton asChild isActive={active} tooltip={item.label}>
+              <Link
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                onClick={() => {
+                  if (isMobile) setOpenMobile(false)
+                }}
+              >
+                <Icon aria-hidden />
+                <span>{item.label}</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        )
+      })}
+    </SidebarMenu>
+  )
+}
+
+/** Links follow the signed-in role (SessionRoleProvider): New case is hidden from viewers,
+ * the Admin group is shown to admins only. Hiding is a hint; the server refuses anyway. */
 export function AppSidebar() {
   const pathname = usePathname()
-  const { isMobile, setOpenMobile } = useSidebar()
+  const role = useSessionPerson()?.role
   useCompactCollapse()
+  const main = visibleItems(NAV_ITEMS, role)
+  const admin = visibleItems(ADMIN_NAV_ITEMS, role)
 
   return (
     <Sidebar collapsible="icon" aria-label="Main">
@@ -61,31 +101,20 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupContent>
             <nav aria-label="Main navigation">
-              <SidebarMenu>
-                {NAV_ITEMS.map((item) => {
-                  const active = isActive(pathname, item.href)
-                  const Icon = item.icon
-                  return (
-                    <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton asChild isActive={active} tooltip={item.label}>
-                        <Link
-                          href={item.href}
-                          aria-current={active ? "page" : undefined}
-                          onClick={() => {
-                            if (isMobile) setOpenMobile(false)
-                          }}
-                        >
-                          <Icon aria-hidden />
-                          <span>{item.label}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  )
-                })}
-              </SidebarMenu>
+              <NavLinks items={main} pathname={pathname} />
             </nav>
           </SidebarGroupContent>
         </SidebarGroup>
+        {admin.length > 0 ? (
+          <SidebarGroup>
+            <SidebarGroupLabel id="admin-nav-label">Admin</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <nav aria-labelledby="admin-nav-label">
+                <NavLinks items={admin} pathname={pathname} />
+              </nav>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ) : null}
       </SidebarContent>
       <SidebarRail aria-label="Collapse or expand navigation" />
     </Sidebar>

@@ -102,6 +102,14 @@ describe("PacketPreview", () => {
     expect(notes[0]).toHaveAttribute("id", "fn-1")
   })
 
+  it("marks a deleted approver (account closed)", () => {
+    detail = ok({ ...DETAIL, reviewer_account_closed: true })
+    render(<PacketPreview caseId="case_001" />)
+    expect(
+      screen.getByText(/Approved by Dana Reviewer \(account closed\) on 15 Dec 2026/)
+    ).toBeInTheDocument()
+  })
+
   it("falls back to the save time while the case is loading", () => {
     detail = { isPending: true, isError: false, refetch: vi.fn() }
     render(<PacketPreview caseId="case_001" />)

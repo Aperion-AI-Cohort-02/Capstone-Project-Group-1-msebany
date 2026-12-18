@@ -64,6 +64,12 @@ export type ApprovalRequest = Schemas["ApprovalRequest"]
 export type CreateCaseRequest = Schemas["CreateCaseRequest"]
 export type InjectionFlags = Schemas["InjectionFlags"]
 export type InjectionFlag = Schemas["InjectionFlag"]
+export type AdminUser = Schemas["AdminUser"]
+export type AdminUserList = Schemas["AdminUserList"]
+export type AdminUserLink = Schemas["AdminUserLink"]
+export type InviteRequest = Schemas["InviteRequest"]
+export type UserStatus = AdminUser["status"]
+export type AuditEvent = Schemas["AuditEvent"]
 
 /** Every backend (and proxy) error is {"error": {"code", "message"}} (api/errors.py). */
 export class ApiError extends Error {

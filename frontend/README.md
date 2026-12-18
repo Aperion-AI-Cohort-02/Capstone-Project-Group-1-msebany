@@ -157,6 +157,26 @@ sample" is clicked. `e2e/evaluation.spec.ts` checks every card against
 `e2e/fixtures/evaluation_dev.json`, the API's real answer for the committed reports
 (`scripts/make_e2e_evaluation_fixture.py`; a backend test fails when it is out of date).
 
+## Admin users and role-aware UI
+
+`/admin/users` (ACC-10, `components/features/AdminUsersView.tsx`) lists accounts from
+`GET /admin/users`: debounced search, role and status filters (deleted accounts only when the
+status filter includes them), sortable columns, 25 a page, and a row menu. "Invite user"
+(`InviteUserDialog.tsx`, React Hook Form + Zod in `lib/invite-schema.ts`) shows the one-time
+invite link once, with a Copy button and whether the email was sent. `/admin/users/[id]`
+(`AdminUserDetail.tsx`) shows the profile, the role select, the actions the status allows and
+recent activity (`GET /admin/audit` by actor and target). Every action has a confirm dialog that
+names the person (`AccountActionDialogs.tsx`); Delete needs the username typed. The admin's own
+account offers no role change, sign-out, disable or delete. Data: `hooks/use-admin.ts`.
+
+The role reaches client components through `SessionRoleProvider` (set by `AppShell` from the
+session); `useCan(permission)` reads `lib/auth/roles.ts`, a copy of `ROLE_PERMISSIONS` in
+`src/priorauth/api/permissions.py` (`roles.test.ts` fails when they differ). Only admins see the
+Admin sidebar group; viewers see no New case and no decision buttons, with a short reason. This
+only hides controls: `proxy.ts`, `/api/uploads` and FastAPI refuse the actions themselves. A
+deleted approver shows as "username (account closed)" on the case and packet pages
+(`CaseDetail.reviewer_account_closed`).
+
 End-to-end tests and screenshots (`e2e/dashboard.spec.ts` and `e2e/processing.spec.ts`, which
 cover the list, the empty and loading states, mid-run progress and both kinds of reconnect;
 `e2e/new-case.spec.ts`, `e2e/approval.spec.ts` (decision dialogs, rollback, injection warning,

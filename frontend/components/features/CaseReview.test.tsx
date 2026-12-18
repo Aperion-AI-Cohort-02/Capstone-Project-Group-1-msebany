@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { CaseReview, DISCLAIMER } from "@/components/features/CaseReview"
 import { ApiError, type CaseDetail, type InjectionFlags } from "@/lib/api/client"
 import { seriousAxeViolations } from "@/lib/test/axe"
+import { AsReviewer } from "@/lib/test/session"
 import { REVIEW_CASE } from "@/lib/test/review-fixtures"
 
 type QueryState = {
@@ -66,7 +67,7 @@ beforeEach(() => {
 
 describe("CaseReview", () => {
   it("shows the review with route, QA result, disclaimer, criteria, missing docs and risk", () => {
-    render(<CaseReview caseId="case_026" />)
+    render(<CaseReview caseId="case_026" />, { wrapper: AsReviewer })
     expect(screen.getByRole("heading", { level: 1, name: "case_026" })).toBeInTheDocument()
     expect(screen.getByText("Expedited")).toBeInTheDocument()
     expect(screen.getByText("QA passed")).toBeInTheDocument()
@@ -78,7 +79,7 @@ describe("CaseReview", () => {
   })
 
   it("shows the cited line when a citation is chosen", async () => {
-    render(<CaseReview caseId="case_026" />)
+    render(<CaseReview caseId="case_026" />, { wrapper: AsReviewer })
     expect(screen.getByText(/Choose a citation/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Show source order.pdf p1 L7" }))
     expect(screen.getByText("order.pdf, page 1, line 7")).toBeInTheDocument()
@@ -94,10 +95,10 @@ describe("CaseReview", () => {
   })
 
   it("links to the packet once it is saved", () => {
-    render(<CaseReview caseId="case_026" />)
+    render(<CaseReview caseId="case_026" />, { wrapper: AsReviewer })
     expect(screen.queryByRole("link", { name: "View packet" })).toBeNull()
     query = ready({ ...REVIEW_CASE, packet_saved: true })
-    render(<CaseReview caseId="case_026" />)
+    render(<CaseReview caseId="case_026" />, { wrapper: AsReviewer })
     expect(screen.getByRole("link", { name: "View packet" })).toHaveAttribute(
       "href",
       "/cases/case_026/packet"
@@ -106,7 +107,7 @@ describe("CaseReview", () => {
 
   it("shows skeletons while loading", () => {
     query = { isPending: true, isError: false, refetch: vi.fn() }
-    render(<CaseReview caseId="case_026" />)
+    render(<CaseReview caseId="case_026" />, { wrapper: AsReviewer })
     expect(screen.getByLabelText("Loading case")).toHaveAttribute("aria-busy", "true")
   })
 
@@ -118,7 +119,7 @@ describe("CaseReview", () => {
       error: new ApiError(502, "backend_unavailable", "The server did not answer."),
       refetch,
     }
-    render(<CaseReview caseId="case_026" />)
+    render(<CaseReview caseId="case_026" />, { wrapper: AsReviewer })
     expect(screen.getByRole("alert")).toHaveTextContent("Could not load case_026.")
     expect(screen.getByRole("alert")).toHaveTextContent("The server did not answer.")
     await userEvent.click(screen.getByRole("button", { name: "Retry" }))
@@ -127,7 +128,7 @@ describe("CaseReview", () => {
 
   it("shows run progress until the criteria are checked", () => {
     query = ready({ ...REVIEW_CASE, readiness: null, packet: null, status: "new" })
-    render(<CaseReview caseId="case_026" />)
+    render(<CaseReview caseId="case_026" />, { wrapper: AsReviewer })
     expect(screen.getByText("Run progress for case_026")).toBeInTheDocument()
   })
 
@@ -137,7 +138,7 @@ describe("CaseReview", () => {
       // Reloaded after "Check criteria" but before the gate: the progress screen follows or
       // continues the run (P-37) instead of showing a half-made review.
       query = ready({ ...REVIEW_CASE, status })
-      render(<CaseReview caseId="case_026" />)
+      render(<CaseReview caseId="case_026" />, { wrapper: AsReviewer })
       expect(screen.getByText("Run progress for case_026")).toBeInTheDocument()
     }
   )
@@ -145,7 +146,7 @@ describe("CaseReview", () => {
   it("keeps a run started here on screen, even before the case loads or while it runs", () => {
     search = new URLSearchParams("start=1")
     query = { isPending: true, isError: false, refetch: vi.fn() }
-    const { rerender } = render(<CaseReview caseId="case_026" />)
+    const { rerender } = render(<CaseReview caseId="case_026" />, { wrapper: AsReviewer })
     expect(screen.getByText("Run progress for case_026")).toBeInTheDocument()
 
     query = ready({ ...REVIEW_CASE, status: "running" })
@@ -159,12 +160,12 @@ describe("CaseReview", () => {
   })
 
   it("has no serious axe violations", async () => {
-    const { container } = render(<CaseReview caseId="case_026" />)
+    const { container } = render(<CaseReview caseId="case_026" />, { wrapper: AsReviewer })
     expect(await seriousAxeViolations(container)).toEqual([])
   })
 
   it("offers the decision at the gate", () => {
-    render(<CaseReview caseId="case_026" />)
+    render(<CaseReview caseId="case_026" />, { wrapper: AsReviewer })
     const bar = screen.getByRole("region", { name: "Decision" })
     for (const name of ["Approve packet", "Request changes", "Reject"]) {
       expect(within(bar).getByRole("button", { name })).toBeInTheDocument()
@@ -189,7 +190,7 @@ describe("CaseReview", () => {
         ],
       },
     }
-    const { container } = render(<CaseReview caseId="case_026" />)
+    const { container } = render(<CaseReview caseId="case_026" />, { wrapper: AsReviewer })
     expect(screen.getByRole("heading", { name: /Instruction-like text found/ })).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Show line order.pdf p1 L7" }))
     expect(screen.getByText("order.pdf, page 1, line 7")).toBeInTheDocument()
