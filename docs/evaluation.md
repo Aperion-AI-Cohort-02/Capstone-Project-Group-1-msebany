@@ -20,7 +20,7 @@ so the decision logic itself is not the source of the misses.
 | Item | Value |
 |---|---|
 | Cases | 40 synthetic cases built by `priorauth.generator` with seed 2026 (`data/cases/BUILD_INFO.json`): 15 dev, 25 test. 34 of them contain at least one scanned or faxed image-only PDF. |
-| Code | Commit `8a58fe3` (branch `feat/p52-final-evaluation`). The dev runs were committed in that commit; the test split was run once afterwards, on the same code. No code was changed after the test numbers were seen. |
+| Code | Commit `8a58fe3` (branch `feat/p52-final-evaluation`, merged to `main` as `7aba629`). The dev runs were committed in that commit; the test split was run once afterwards, on the same code. No code was changed after the test numbers were seen. |
 | As-of date | Each case's own as-of date from `gold.json` |
 | OCR | Tesseract 5.4.0, 300 DPI, median 3×3 (`intake/text.py`) |
 | Gemini | `gemini-3.8-flash` for intake gap-filling, the letter and reviewer answers; `gemini-embedding-001` for policy search. Temperature 0, JSON output. |
