@@ -212,9 +212,9 @@ texts, so a read-only filesystem (Vercel) never needs to embed them. Lookup orde
 then the runtime cache `<cache_dir>/policy_embeddings.json`, then a fresh embed request; if
 none works, BM25 alone. After changing the policy text or `PRIORAUTH_GEMINI_EMBED_MODEL`,
 rebuild and commit the file (needs a key; only the public policy text is sent):
-`python -m priorauth.policy.build_index`. A test fails until you do. Recall@3:
-`python -c "from priorauth.policy.search import policy_recall_at_3 as r; print(r(False), r(True))"`
-(0.762 BM25, 0.810 hybrid).
+`python -m priorauth.policy.build_index`. A test fails until you do. Recall@3 into
+`reports/policy_recall.json`: `python -m priorauth.evaluation.policy_eval` (0.762 BM25, 0.810
+hybrid). Final results of every metric, dev and test: [docs/evaluation.md](docs/evaluation.md).
 
 ## Data and licenses
 
