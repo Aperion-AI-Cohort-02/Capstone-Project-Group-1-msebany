@@ -11,6 +11,7 @@ import {
   adminKeys,
   useAdminUser,
   useAdminUsers,
+  useAuditLog,
   useChangeRole,
   useDeleteUser,
   useInviteUser,
@@ -103,6 +104,46 @@ describe("useUserActivity", () => {
     const queries = fetchMock.mock.calls.map(([r]) => new URL(r.url).search)
     expect(queries.some((q) => q.includes("actor=u-1"))).toBe(true)
     expect(queries.some((q) => q.includes("target=u-1"))).toBe(true)
+  })
+})
+
+describe("useAuditLog", () => {
+  it("sends the filters and paging as the query string", async () => {
+    fetchMock.mockResolvedValue(Response.json({ items: [], total: 0, offset: 50, limit: 50 }))
+    const { Wrapper } = wrapper()
+    const query = {
+      from: "2026-12-10T00:00:00.000Z",
+      user: "u-1",
+      action: "user.disabled",
+      offset: 50,
+      limit: 50,
+    }
+    const { result } = renderHook(() => useAuditLog(query), { wrapper: Wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    const url = new URL(fetchMock.mock.calls[0]![0].url)
+    expect(url.pathname).toBe("/api/admin/audit")
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      from: "2026-12-10T00:00:00.000Z",
+      user: "u-1",
+      action: "user.disabled",
+      offset: "50",
+      limit: "50",
+    })
+    expect(result.current.data?.total).toBe(0)
+  })
+
+  it("turns a 403 into an ApiError", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json(
+        { error: { code: "forbidden", message: "Your role does not allow this." } },
+        { status: 403 }
+      )
+    )
+    const { Wrapper } = wrapper()
+    const { result } = renderHook(() => useAuditLog({ offset: 0, limit: 50 }), { wrapper: Wrapper })
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(result.current.error).toBeInstanceOf(ApiError)
+    expect(result.current.error?.status).toBe(403)
   })
 })
 

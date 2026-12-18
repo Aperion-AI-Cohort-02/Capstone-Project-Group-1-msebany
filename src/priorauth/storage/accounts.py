@@ -40,6 +40,7 @@ from sqlalchemy import (
     String,
     Table,
     Text,
+    and_,
     func,
     insert,
     or_,
@@ -449,12 +450,13 @@ def list_audit_events(
     actor: str | None = None,
     action: str | None = None,
     target: str | None = None,
+    user: str | None = None,
     offset: int = 0,
     limit: int | None = 50,
 ) -> tuple[list[dict[str, Any]], int]:
     """Audit rows newest first and the total matching. since is inclusive, until exclusive.
     actor matches the actor's id or username, target the target's id or label (usernames in
-    any letter case)."""
+    any letter case), user either of them: what a person did and what was done to them."""
     where = []
     if since is not None:
         where.append(audit_events.c.at >= since)
@@ -474,6 +476,20 @@ def list_audit_events(
             or_(
                 audit_events.c.target_id == target,
                 func.lower(audit_events.c.target_label) == func.lower(target),
+            )
+        )
+    if user:
+        where.append(
+            or_(
+                audit_events.c.actor_id == user,
+                func.lower(audit_events.c.actor_username) == func.lower(user),
+                and_(
+                    audit_events.c.target_type == "user",
+                    or_(
+                        audit_events.c.target_id == user,
+                        func.lower(audit_events.c.target_label) == func.lower(user),
+                    ),
+                ),
             )
         )
     total = conn.execute(select(func.count()).select_from(audit_events).where(*where)).scalar()

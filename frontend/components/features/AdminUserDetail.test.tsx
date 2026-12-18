@@ -52,6 +52,10 @@ describe("AdminUserDetail", () => {
     expect(screen.getByText("a.reviewer@example.org")).toBeInTheDocument()
     expect(await screen.findByText(/by admin1$/)).toBeInTheDocument()
     expect(await screen.findByText("Decided case case_7cba")).toBeInTheDocument()
+    // View all opens the audit log filtered to this person (actor or target).
+    expect(
+      screen.getByRole("link", { name: "View all activity in the audit log" })
+    ).toHaveAttribute("href", "/admin/audit?user=u-reviewer1")
     for (const name of [
       "Send password reset link",
       "Sign out everywhere",

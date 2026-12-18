@@ -21,6 +21,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/audit.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Audit Csv
+         * @description The filtered log as CSV (newest first, at most MAX_CSV_ROWS rows); writes
+         *     audit.exported with the number of rows.
+         */
+        get: operations["export_audit_csv_admin_audit_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/users": {
         parameters: {
             query?: never;
@@ -1678,6 +1699,8 @@ export interface operations {
     get_audit_admin_audit_get: {
         parameters: {
             query?: {
+                offset?: number;
+                limit?: number;
                 /** @description Inclusive */
                 from?: string | null;
                 /** @description Exclusive */
@@ -1687,8 +1710,8 @@ export interface operations {
                 action?: string | null;
                 /** @description Id or label */
                 target?: string | null;
-                offset?: number;
-                limit?: number;
+                /** @description User id or username, as the actor or the target */
+                user?: string | null;
             };
             header?: never;
             path?: never;
@@ -1703,6 +1726,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditEventList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    export_audit_csv_admin_audit_csv_get: {
+        parameters: {
+            query?: {
+                /** @description Inclusive */
+                from?: string | null;
+                /** @description Exclusive */
+                to?: string | null;
+                /** @description User id or username */
+                actor?: string | null;
+                action?: string | null;
+                /** @description Id or label */
+                target?: string | null;
+                /** @description User id or username, as the actor or the target */
+                user?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
                 };
             };
             /** @description Validation Error */

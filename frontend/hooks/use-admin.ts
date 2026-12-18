@@ -10,8 +10,10 @@ import {
   type AdminUserLink,
   type AdminUserList,
   type AuditEvent,
+  type AuditEventList,
   type InviteRequest,
 } from "@/lib/api/client"
+import type { AuditQuery } from "@/lib/audit-labels"
 import type { operations } from "@/lib/api/schema"
 import type { Role } from "@/lib/auth/roles"
 
@@ -33,6 +35,7 @@ export const adminKeys = {
   user: (userId: string) => [...adminKeys.users(), "detail", userId] as const,
   // Under users(): every change to a person refreshes their activity too.
   activity: (userId: string) => [...adminKeys.users(), "activity", userId] as const,
+  audit: (query: AuditQuery) => [...adminKeys.all, "audit", query] as const,
 }
 
 /** GET /admin/users: one page of people (search q, role, statuses, sort, offset, limit). */
@@ -76,6 +79,17 @@ export function useUserActivity(userId: string) {
         .sort((a, b) => b.at.localeCompare(a.at) || b.id - a.id)
         .slice(0, ACTIVITY_LIMIT)
     },
+  })
+}
+
+/** GET /admin/audit: one page of the audit log (filters, offset, limit), newest first. The
+ * rows stay on screen while the next page loads. Needs audit:read (admins). */
+export function useAuditLog(query: AuditQuery) {
+  return useQuery<AuditEventList, ApiError>({
+    queryKey: adminKeys.audit(query),
+    placeholderData: (previous) => previous,
+    queryFn: async ({ signal }) =>
+      unwrap(await api.GET("/admin/audit", { params: { query }, signal })),
   })
 }
 

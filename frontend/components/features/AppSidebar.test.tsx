@@ -47,14 +47,19 @@ describe("AppSidebar", () => {
     renderSidebar("reviewer")
     expect(screen.queryByRole("navigation", { name: "Admin" })).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Users" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Audit log" })).not.toBeInTheDocument()
   })
 
-  it("shows the Admin group with Users to an admin", () => {
+  it("shows the Admin group with Users and the audit log to an admin", () => {
     renderSidebar("admin")
     const admin = screen.getByRole("navigation", { name: "Admin" })
     expect(within(admin).getByRole("link", { name: "Users" })).toHaveAttribute(
       "href",
       "/admin/users"
+    )
+    expect(within(admin).getByRole("link", { name: "Audit log" })).toHaveAttribute(
+      "href",
+      "/admin/audit"
     )
   })
 

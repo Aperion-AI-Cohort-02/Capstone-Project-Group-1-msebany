@@ -52,6 +52,7 @@ ROUTE_PERMISSIONS = {
     ("GET", "/cases/{case_id}/packet.pdf"): "packet:read",
     ("GET", "/evaluation/summary"): "evaluation:read",
     ("GET", "/admin/audit"): "audit:read",
+    ("GET", "/admin/audit.csv"): "audit:read",
     ("GET", "/admin/users"): "users:read",
     ("GET", "/admin/users/{user_id}"): "users:read",
     ("POST", "/admin/users"): "users:manage",

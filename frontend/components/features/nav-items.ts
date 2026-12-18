@@ -1,4 +1,11 @@
-import { CircleHelpIcon, FilePlus2Icon, GaugeIcon, ListChecksIcon, UsersIcon } from "lucide-react"
+import {
+  CircleHelpIcon,
+  FilePlus2Icon,
+  GaugeIcon,
+  ListChecksIcon,
+  ScrollTextIcon,
+  UsersIcon,
+} from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 
 import { can, type Permission } from "@/lib/auth/roles"
@@ -13,10 +20,10 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/help", label: "Help", icon: CircleHelpIcon },
 ]
 
-/** The Admin group: only admins see it (proxy.ts also sends others to /forbidden). The
- * audit log page joins it in ACC-14. */
+/** The Admin group: only admins see it (proxy.ts also sends others to /forbidden). */
 export const ADMIN_NAV_ITEMS: readonly NavItem[] = [
   { href: "/admin/users", label: "Users", icon: UsersIcon, permission: "users:read" },
+  { href: "/admin/audit", label: "Audit log", icon: ScrollTextIcon, permission: "audit:read" },
 ]
 
 /** The items this role may use. */
