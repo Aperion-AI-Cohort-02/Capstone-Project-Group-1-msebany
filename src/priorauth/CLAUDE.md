@@ -100,6 +100,16 @@
   (limits.client_ip_key); bcrypt rehashed to Argon2id on success. Audit
   auth.login_failed {reason} names the target only when the account exists, never a typed
   unknown username; nothing logs passwords or usernames. Tests patch internal_auth._now.
+- Accept invite (ACC-11; guide ch. 6), also in internal_auth.py: POST /internal/auth/invite/check
+  {token} -> {username, display_name}; POST /internal/auth/invite/accept {token, password} ->
+  204. ONE 400 invalid_token (same body) for unknown, used, expired, reset-purpose, replaced by a
+  resend, or user no longer invited. Weak password: 422 weak_password with error.reason (the
+  check_password rule; ApiError(reason=...)), nothing changed, the link still works. Accept hashes
+  outside the transaction, then in ONE transaction marks the token used (WHERE used_at IS NULL
+  and not expired) and activates the user (WHERE status = 'invited'), each must change one row
+  or everything rolls back (a second parallel accept gets invalid_token); audit
+  user.invite_accepted with the new user as actor. Never signs anyone in. limits.INVITE
+  (10/minute per X-Client-IP, each route). The token is never logged; tests/api/test_invite.py.
 - Audit log (ACC-07; guide ch. 9). What is recorded, always through accounts/audit.record
   (allow-listed detail keys per action):
   - access.denied {permission, method, path}: every 403 (api/deps.require).

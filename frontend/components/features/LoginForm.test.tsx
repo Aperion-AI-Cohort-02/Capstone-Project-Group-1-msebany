@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { seriousAxeViolations } from "@/lib/test/axe"
@@ -7,7 +7,7 @@ let search = new URLSearchParams()
 vi.mock("next/navigation", () => ({ useSearchParams: () => search }))
 vi.mock("@/app/login/actions", () => ({ login: vi.fn() }))
 
-import { LoginForm, SESSION_ENDED_MESSAGE } from "./LoginForm"
+import { ACCOUNT_READY_MESSAGE, LoginForm, SESSION_ENDED_MESSAGE } from "./LoginForm"
 
 afterEach(() => {
   search = new URLSearchParams()
@@ -28,5 +28,14 @@ describe("LoginForm", () => {
     render(<LoginForm />)
     expect(screen.queryByRole("status")).toBeNull()
     expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument()
+  })
+
+  it("fills in the username and says the account is ready after an accepted invite", async () => {
+    search = new URLSearchParams("username=cnew&reason=ready")
+    const { container } = render(<LoginForm />)
+    expect(screen.getByRole("status")).toHaveTextContent(ACCOUNT_READY_MESSAGE)
+    expect(screen.getByLabelText("Username")).toHaveValue("cnew")
+    await waitFor(() => expect(screen.getByLabelText("Password")).toHaveFocus())
+    expect(await seriousAxeViolations(container)).toEqual([])
   })
 })

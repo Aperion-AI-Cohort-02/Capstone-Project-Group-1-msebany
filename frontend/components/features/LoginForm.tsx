@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { CircleAlertIcon, InfoIcon, LoaderCircleIcon } from "lucide-react"
 import { useSearchParams } from "next/navigation"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 
 import { login } from "@/app/login/actions"
@@ -16,15 +16,25 @@ import { loginSchema, type LoginValues } from "@/lib/auth/login-schema"
  * role or password changed): /login?reason=ended. */
 export const SESSION_ENDED_MESSAGE = "Your session has ended. Please sign in again."
 
+/** Shown after someone set their password from an invite link: /login?username=<u>&reason=ready. */
+export const ACCOUNT_READY_MESSAGE = "Your account is ready. Sign in with your new password."
+
 export function LoginForm() {
   const searchParams = useSearchParams()
   const callbackUrl = searchParams.get("callbackUrl")
-  const sessionEnded = searchParams.get("reason") === "ended"
+  const reason = searchParams.get("reason")
+  const notice =
+    reason === "ended" ? SESSION_ENDED_MESSAGE : reason === "ready" ? ACCOUNT_READY_MESSAGE : null
+  const presetUsername = (searchParams.get("username") ?? "").slice(0, 64)
   const [formError, setFormError] = useState<string | null>(null)
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { username: "", password: "" },
+    defaultValues: { username: presetUsername, password: "" },
   })
+  const { setFocus } = form
+  useEffect(() => {
+    if (presetUsername) setFocus("password") // the username is filled in: type the password
+  }, [presetUsername, setFocus])
   const { errors, isSubmitting } = form.formState
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -40,13 +50,13 @@ export function LoginForm() {
   return (
     <form onSubmit={onSubmit} noValidate aria-describedby={formError ? "login-error" : undefined}>
       <FieldGroup>
-        {sessionEnded && !formError ? (
+        {notice && !formError ? (
           <p
             role="status"
             className="flex gap-2 rounded-md border border-info/30 bg-info-muted px-3 py-2 text-sm"
           >
             <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-info" />
-            {SESSION_ENDED_MESSAGE}
+            {notice}
           </p>
         ) : null}
         {formError ? (

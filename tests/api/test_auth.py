@@ -119,6 +119,8 @@ def test_docs_and_openapi_list_every_endpoint(api):
         ("post", "/admin/users/{user_id}/delete"),
         ("post", "/internal/auth/login"),
         ("post", "/internal/auth/session"),
+        ("post", "/internal/auth/invite/check"),
+        ("post", "/internal/auth/invite/accept"),
     }
     assert {(m, p) for p, ops in paths.items() for m in ops} == expected
     # The key is a documented security scheme, so /docs has an Authorize button.
