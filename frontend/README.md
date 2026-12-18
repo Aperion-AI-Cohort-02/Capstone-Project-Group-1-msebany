@@ -11,7 +11,9 @@ npm run dev   # http://localhost:3000 (sign in with an account from the backend,
 ```
 
 Set these in `frontend/.env.local` (git-ignored). All are server-only: never prefix them with
-`NEXT_PUBLIC_`.
+`NEXT_PUBLIC_`. This is the whole list: `AUTH_SOURCE` and `DEMO_USERS` were removed in ACC-17
+and are ignored if still set. The backend's own variables (accounts, email, lockout) are in the
+root README, "Accounts".
 
 | Variable                       | Purpose                                                                                                                                                                                                                                                                                                    |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -76,7 +78,14 @@ The browser never calls the backend. Everything goes through the Next.js server:
   `x-forwarded-for` value), `X-User-Id` and `X-Session-Version`;
   drops any such headers sent by the browser (the role is never sent: FastAPI reads it from the
   database); refuses `auth`, `uploads` and `internal` paths; and streams the response back
-  unbuffered (Server-Sent Events for runs).
+  unbuffered (Server-Sent Events for runs). FastAPI (`api/deps.current_user`) accepts a call
+  only when `X-User-Id` and `X-Session-Version` match an active user and `X-Reviewer` is that
+  user's username. A role change, disable, delete, password change or "Sign out everywhere"
+  raises the session version, so the next call gets `401 session_revoked` and the browser is
+  sent to `/login?reason=ended`. A missing permission is `403 forbidden` (audited).
+- Sign-in, invite, forgot and reset password never use this proxy: server code in
+  `lib/server/accounts.ts` (used by `auth.ts` and the page actions) calls FastAPI's
+  `/internal/auth/*` with `X-API-Key` and `X-Client-IP` (rate limits are per address).
 - `app/api/uploads/route.ts`: Vercel Blob client-upload tokens for signed-in users whose role may
   create cases (admin, reviewer; a viewer gets 403 `forbidden`, since this route never reaches
   FastAPI) (PDF, DOCX, PNG, JPEG; 10 MB; limits in `lib/uploads.ts`). The backend checks every
@@ -232,8 +241,7 @@ sign-in time and address, Sign out everywhere behind a confirm dialog). A passwo
 Sign out everywhere ends this session too: `endSessionAction` opens `/login?reason=ended`.
 Saving the name calls `refreshSessionAction` (Auth.js `update()`), which re-checks the session
 with the backend at once, so the menu shows the new name without waiting for the 5-minute
-re-check. With the demo sign-in there is no account: the page says so. `e2e/account.spec.ts`
-(mocked `/api/me`) runs axe and takes screenshots in light and dark mode at 1280 and 768 px.
+re-check. `e2e/account.spec.ts` (mocked `/api/me`) runs axe and takes screenshots in light and dark mode at 1280 and 768 px.
 
 End-to-end tests and screenshots (`e2e/dashboard.spec.ts` and `e2e/processing.spec.ts`, which
 cover the list, the empty and loading states, mid-run progress and both kinds of reconnect;

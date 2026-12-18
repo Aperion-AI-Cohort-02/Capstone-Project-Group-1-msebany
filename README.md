@@ -85,19 +85,36 @@ docker run --rm -v "$PWD/tests:/app/tests:ro" -v "$PWD/data/cases:/app/data/case
 
 ## Accounts
 
-Reviewer accounts live in the database (`users`, `auth_tokens`, `audit_events`; created on
-the backend's next start). The command line needs `DATABASE_URL` and writes an audit row for
-every change (actor `system:cli`). It never prints a password or hash; the one-time link it
-prints is a secret, so send it only to that person.
+Everyone signs in with their own account. Accounts live in the database (`users`,
+`auth_tokens`, `audit_events`; the backend creates the tables on its next start). Nobody
+signs up alone: an admin invites a person, and the invite link lets them choose a password.
+Every change to an account, and every case event, is written to the audit log.
+
+| Role | Can | Cannot |
+|---|---|---|
+| `viewer` | See cases, reviews, packets and the evaluation page; own account | Create cases, run, approve, chat, send feedback |
+| `reviewer` | Everything a viewer can, plus create cases, start runs, approve / reject / request changes, chat, feedback | See or change accounts, read the audit log |
+| `admin` | Everything a reviewer can, plus manage users (invite, role, disable, unlock, reset, delete) and read and export the audit log | Change their own role, or demote, disable or delete the last active admin |
+
+Roles and their permissions: `src/priorauth/api/permissions.py` (`ROLE_PERMISSIONS`, mirrored in
+`frontend/lib/auth/roles.ts`). How to use the screens: [docs/user-guide.md](docs/user-guide.md).
+Invite, unlock, break-glass and key rotation: [docs/runbooks/accounts.md](docs/runbooks/accounts.md).
+
+**Seeding a new database.** The command line (`python -m priorauth.accounts`) needs
+`DATABASE_URL` and writes an audit row for every change (actor `system:cli`). It never prints a
+password or hash; the one-time link it prints is a secret, so send it only to that person.
+
+1. Create the first admin with `create-admin` (below).
+2. The admin signs in and invites everyone else: Admin → Users → Invite user.
 
 ```bash
-# Once: copy the demo logins into the users table (active reviewers, same passwords).
-# Set DEMO_USERS in this shell (the command does not read frontend/.env.local); safe to rerun.
-uv run python -m priorauth.accounts import-demo-users
-
 # The first admin: prints a set-password link (valid INVITE_TTL_HOURS, 72 h; base APP_BASE_URL)
 uv run python -m priorauth.accounts create-admin --username <name> --display-name "<name>" [--email <address>]
 #   or type the password instead (hidden, twice; never as an argument):  ... --password-prompt
+
+# Tests and throwaway stacks only: add active reviewers from username:bcrypt-hash pairs in
+# DEMO_USERS, set in this shell (it does not read frontend/.env.local); safe to rerun.
+uv run python -m priorauth.accounts import-demo-users
 
 # Break-glass, when no admin can sign in
 uv run python -m priorauth.accounts reset-link --username <name>   # reset link, 30 min
@@ -109,8 +126,22 @@ it with `X-API-Key`; the browser proxy never forwards `/internal/*`). After `LOC
 (default 10) wrong passwords in a row an account is locked for `LOCKOUT_MINUTES` (default 15);
 `unlock` above clears it sooner.
 
-Switching a deployment from the old `DEMO_USERS` sign-in to accounts (Vercel settings per
-environment, checks, rollback): [docs/runbooks/accounts-switch.md](docs/runbooks/accounts-switch.md).
+Backend settings for accounts (environment or `.env`, read by `priorauth.config.Settings`):
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DATABASE_URL` | (none) | Users, tokens and the audit log live here, with the case data |
+| `BACKEND_API_KEY` | (none) | Shared with the Next.js server; unset = every route but `/health` answers 503 |
+| `ALLOWED_ORIGINS` | `http://localhost:3000` | CORS origins, comma-separated |
+| `APP_BASE_URL` | `http://localhost:3000` | Start of invite and reset links; never taken from a request header |
+| `INVITE_TTL_HOURS` / `RESET_TTL_MINUTES` | `72` / `30` | Link lifetimes |
+| `LOCKOUT_THRESHOLD` / `LOCKOUT_MINUTES` | `10` / `15` | Wrong passwords in a row before a lock, and its length |
+| `PASSWORD_MIN_LENGTH` | `15` | Shortest password accepted (8–128) |
+| `PWNED_PASSWORDS` | `on` | Refuse passwords found in breaches (HIBP range API); always off with `PRIORAUTH_OFFLINE` |
+| `EMAIL_MODE`, `RESEND_API_KEY`, `EMAIL_FROM` | see below | How emails are sent |
+
+The history of the switch from the old `DEMO_USERS` sign-in (Vercel settings per environment,
+checks, rollback): [docs/runbooks/accounts-switch.md](docs/runbooks/accounts-switch.md).
 
 Invite, reset and "password changed" emails are sent by the backend (`priorauth.email`) in
 one of four modes, set with `EMAIL_MODE`:
@@ -140,6 +171,9 @@ command, never in a file in the repo.
 | `src/priorauth/agents/` | Coordinator, Readiness & Risk, Packet & QA (LangGraph) | #4 |
 | `src/priorauth/api/`, `ui/` | FastAPI service, Streamlit review screen | #4 |
 | `src/priorauth/evaluation/` | Metrics, baselines, ablations | #1 |
+| `src/priorauth/accounts/`, `email/` | Passwords, tokens, audit helper, account CLI; invite and reset emails | #2 |
+| `src/priorauth/api/permissions.py`, `deps.py` | Roles, permissions, `current_user`, `require()` | #3 |
+| `frontend/` | Next.js app: sign-in, review screens, admin area | #4 |
 
 Changes to `schemas.py` or the policy's clause IDs affect every area, so agree on them
 as a team first.
