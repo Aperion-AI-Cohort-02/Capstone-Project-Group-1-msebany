@@ -38,6 +38,9 @@ function post(config: BackendConfig, path: string, body: unknown, ip?: string) {
     "X-API-Key": config.apiKey,
   }
   if (ip) headers["X-Client-IP"] = ip
+  // A Vercel preview API sits behind Vercel Authentication: without this header every
+  // sign-in call would get Vercel's own 401 page instead of FastAPI (backend.ts).
+  if (config.bypass) headers["x-vercel-protection-bypass"] = config.bypass
   return fetch(`${config.url}${path}`, {
     method: "POST",
     headers,
@@ -52,8 +55,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null
 }
 
-/** The user when the backend accepts the password; null for every refusal (one 401 for
- * all of them); throws BackendSignInError when it cannot say (so the form shows "not
+/** Is this 401 FastAPI's answer with this error code? Any other 401 (a wrong or missing
+ * BACKEND_API_KEY, Vercel's protection page without the bypass) is a configuration fault:
+ * reading it as "wrong password" or "session revoked" would hide it and sign everyone out. */
+async function isRefusal(response: Response, code: string): Promise<boolean> {
+  if (response.status !== 401) return false
+  const body: unknown = await response.json().catch(() => null)
+  return isRecord(body) && isRecord(body.error) && body.error.code === code
+}
+
+/** The user when the backend accepts the password; null for every refusal (one 401
+ * invalid_credentials for all of them); throws BackendSignInError when it cannot say (so the form shows "not
  * available" instead of "incorrect"). */
 export async function backendLogin(
   username: string,
@@ -69,7 +81,7 @@ export async function backendLogin(
   } catch {
     throw new BackendSignInError(502)
   }
-  if (response.status === 401) return null
+  if (await isRefusal(response, "invalid_credentials")) return null
   if (!response.ok) throw new BackendSignInError(response.status)
   const body: unknown = await response.json().catch(() => null)
   if (
@@ -109,7 +121,7 @@ export async function checkSession(
   } catch {
     return { kind: "unavailable" }
   }
-  if (response.status === 401) return { kind: "revoked" }
+  if (await isRefusal(response, "session_revoked")) return { kind: "revoked" }
   if (!response.ok) return { kind: "unavailable" }
   const body: unknown = await response.json().catch(() => null)
   if (
