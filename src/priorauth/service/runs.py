@@ -34,6 +34,7 @@ from langgraph.types import Command
 from pydantic import BaseModel
 
 from priorauth.config import get_settings
+from priorauth.logs import log_context
 from priorauth.schemas import (
     ApprovalDecision,
     CaseState,
@@ -129,11 +130,15 @@ def status(graph, case_id: str) -> RunStatus:
 def iter_steps(graph, graph_input: CaseState | None, case_id: str) -> Iterator[StepEvent]:
     """Run the graph from graph_input (None = from the checkpoint) until it pauses or ends."""
     run_id = uuid4()
-    yield StepEvent(kind="run_started", case_id=case_id, run_id=str(run_id))
-    for update in graph.stream(graph_input, thread_config(case_id, run_id), stream_mode="updates"):
-        for node in update:
-            if node != "__interrupt__":
-                yield StepEvent(kind="step_finished", case_id=case_id, node=node)
+    # Log lines from the graph's steps carry the ids (priorauth.logs); the run id is the
+    # LangSmith trace id. Set here, in the thread that runs the graph.
+    with log_context(case_id=case_id, run_id=run_id, trace_id=run_id):
+        yield StepEvent(kind="run_started", case_id=case_id, run_id=str(run_id))
+        config = thread_config(case_id, run_id)
+        for update in graph.stream(graph_input, config, stream_mode="updates"):
+            for node in update:
+                if node != "__interrupt__":
+                    yield StepEvent(kind="step_finished", case_id=case_id, node=node)
     waiting = is_waiting_for_approval(graph, thread_config(case_id))
     yield StepEvent(kind="awaiting_approval" if waiting else "finished", case_id=case_id)
 
@@ -261,6 +266,8 @@ async def resume_with_decision(
         raise ValueError("a decision is required")
     if not is_waiting_for_approval(graph, thread_config(case_id)):
         raise ValueError(f"{case_id} is not waiting for approval")
-    return await asyncio.to_thread(
-        resume, graph, thread_config(case_id, uuid4()), decision, reviewer, note
-    )
+    run_id = uuid4()
+    with log_context(case_id=case_id, run_id=run_id, trace_id=run_id):
+        return await asyncio.to_thread(
+            resume, graph, thread_config(case_id, run_id), decision, reviewer, note
+        )
