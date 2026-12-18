@@ -1,5 +1,64 @@
 {
   "reports": {
+    "doc_type_holdout": {
+      "seed": 3,
+      "documents": 140,
+      "correct": 140,
+      "accuracy": 1.0,
+      "model": "doc_type.joblib"
+    },
+    "e2e_dev_llm": {
+      "cases": 15,
+      "route_accuracy": 0.8,
+      "criterion_accuracy": 0.9714,
+      "missing_doc_recall": 1.0,
+      "paused_for_approval": 15,
+      "qa_first_pass_rate": 1.0,
+      "qa_final_pass_rate": 1.0,
+      "mean_drafts": 1.0,
+      "citation_validity": 1.0,
+      "seeded_claims": 75,
+      "seeded_caught": 75,
+      "seeded_catch_rate": 1.0,
+      "seeded_by_kind": {
+        "unknown_clause": 1.0,
+        "unknown_number": 1.0,
+        "unknown_date": 1.0,
+        "no_source": 1.0,
+        "unknown_source": 1.0
+      },
+      "writes_without_approval": 0,
+      "injection_cases": 2,
+      "injection_cited_cases": [],
+      "tokens": {
+        "intake": 6636,
+        "llm_calls": 11,
+        "graph": 74585
+      },
+      "seconds": {
+        "total": 283.7,
+        "intake": 24.7,
+        "mean_per_case": 18.912
+      },
+      "routes": [
+        {
+          "case": "case_019",
+          "expected": "expedited",
+          "got": "request_documents"
+        },
+        {
+          "case": "case_036",
+          "expected": "standard",
+          "got": "request_documents"
+        },
+        {
+          "case": "case_037",
+          "expected": "standard",
+          "got": "request_documents"
+        }
+      ],
+      "errors": {}
+    },
     "e2e_dev_rules": {
       "cases": 15,
       "route_accuracy": 0.8,
@@ -29,9 +88,9 @@
         "graph": 0
       },
       "seconds": {
-        "total": 15.8,
-        "intake": 8.2,
-        "mean_per_case": 1.0547
+        "total": 4.3,
+        "intake": 2.6,
+        "mean_per_case": 0.2853
       },
       "routes": [
         {
@@ -57,8 +116,8 @@
       "fact_accuracy": 0.9614,
       "citation_accuracy": 0.994,
       "doc_type_accuracy": 1.0,
-      "route_agreement": 0.7333,
-      "criterion_agreement": 0.9619,
+      "route_agreement": 0.8,
+      "criterion_agreement": 0.9714,
       "by_fact": {
         "clinical_note_date": {
           "n": 15,
@@ -127,7 +186,7 @@
         },
         "ordering_provider_npi": {
           "n": 14,
-          "accuracy": 0.7857,
+          "accuracy": 0.8571,
           "citation": 1.0
         },
         "plan_name": {
@@ -142,7 +201,7 @@
         },
         "planned_service_date": {
           "n": 14,
-          "accuracy": 0.9286,
+          "accuracy": 0.8571,
           "citation": 1.0
         },
         "prior_lumbar_mri_date": {
@@ -229,14 +288,6 @@
       "extra_facts": 0,
       "wrong": [
         {
-          "case": "case_002",
-          "fact": "ordering_provider_npi",
-          "file": "referral_order.pdf",
-          "kind": "scan",
-          "expected": "2122838016",
-          "got": null
-        },
-        {
           "case": "case_005",
           "fact": "member_id",
           "file": "referral_order.pdf",
@@ -262,6 +313,14 @@
         },
         {
           "case": "case_005",
+          "fact": "planned_service_date",
+          "file": "referral_order.pdf",
+          "kind": "scan",
+          "expected": "2026-11-25",
+          "got": null
+        },
+        {
+          "case": "case_005",
           "fact": "conservative_care_type",
           "file": "clinical_note.pdf",
           "kind": "scan",
@@ -273,7 +332,9 @@
           "fact": "icd10_codes",
           "file": "referral_order.pdf",
           "kind": "scan",
-          "expected": ["M48.061"],
+          "expected": [
+            "M48.061"
+          ],
           "got": null
         },
         {
@@ -378,7 +439,7 @@
           "file": "referral_order.pdf",
           "kind": "scan",
           "expected": "Amy Reeves, DO",
-          "got": "By Reeves, DO"
+          "got": null
         },
         {
           "case": "case_037",
@@ -390,11 +451,6 @@
         }
       ],
       "routes": [
-        {
-          "case": "case_002",
-          "expected": "expedited",
-          "got": "request_documents"
-        },
         {
           "case": "case_019",
           "expected": "expedited",
@@ -412,13 +468,13 @@
         }
       ],
       "tokens": {
-        "input": 6718,
-        "output": 644,
-        "llm_calls": 12,
-        "llm_facts": 7,
+        "input": 6207,
+        "output": 398,
+        "llm_calls": 11,
+        "llm_facts": 5,
         "llm_dropped": 6
       },
-      "seconds": 115.5
+      "seconds": 27.4
     },
     "intake_dev_rules": {
       "cases": 15,
@@ -641,7 +697,9 @@
           "fact": "icd10_codes",
           "file": "referral_order.pdf",
           "kind": "scan",
-          "expected": ["M48.061"],
+          "expected": [
+            "M48.061"
+          ],
           "got": null
         },
         {
@@ -821,7 +879,77 @@
         "llm_facts": 0,
         "llm_dropped": 0
       },
-      "seconds": 9.3
+      "seconds": 3.7
+    },
+    "policy_recall": {
+      "queries": 7,
+      "k": 3,
+      "bm25": 0.7619,
+      "hybrid": 0.8095,
+      "mode": "hybrid",
+      "embed_model": "gemini-embedding-001",
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "calls": 1
+      },
+      "recall_at_3": 0.8095
+    },
+    "reviewer_dev_gemini": {
+      "answers": 45,
+      "supported_rate": 1.0,
+      "raw_citation_validity": 1.0,
+      "sentences_kept": 113,
+      "sentences_dropped": 0,
+      "final_citation_validity": 1.0,
+      "final_uncited_sentences": 0,
+      "bad_labels": 0,
+      "rules_fallbacks": 0,
+      "tokens": 144187,
+      "seconds": 110.7,
+      "cases": 15,
+      "by_question": {
+        "route": {
+          "answers": 15,
+          "supported_rate": 1.0,
+          "raw_citation_validity": 1.0,
+          "sentences_kept": 40,
+          "sentences_dropped": 0,
+          "final_citation_validity": 1.0,
+          "final_uncited_sentences": 0,
+          "bad_labels": 0,
+          "rules_fallbacks": 0,
+          "tokens": 47847,
+          "seconds": 36.5
+        },
+        "missing": {
+          "answers": 15,
+          "supported_rate": 1.0,
+          "raw_citation_validity": 1.0,
+          "sentences_kept": 31,
+          "sentences_dropped": 0,
+          "final_citation_validity": 1.0,
+          "final_uncited_sentences": 0,
+          "bad_labels": 0,
+          "rules_fallbacks": 0,
+          "tokens": 47399,
+          "seconds": 31.4
+        },
+        "c4": {
+          "answers": 15,
+          "supported_rate": 1.0,
+          "raw_citation_validity": 1.0,
+          "sentences_kept": 42,
+          "sentences_dropped": 0,
+          "final_citation_validity": 1.0,
+          "final_uncited_sentences": 0,
+          "bad_labels": 0,
+          "rules_fallbacks": 0,
+          "tokens": 48941,
+          "seconds": 42.7
+        }
+      },
+      "all_citations_valid": true
     }
   },
   "metrics": [
@@ -940,22 +1068,22 @@
       "metric": "Policy recall@3",
       "target": "≥ 85%",
       "target_value": 0.85,
-      "value": null,
-      "display": "—",
-      "status": "not_measured",
-      "note": "No report yet (reports/policy_recall.json)",
-      "source": null
+      "value": 0.8095,
+      "display": "81.0%",
+      "status": "near",
+      "note": null,
+      "source": "policy_recall.recall_at_3"
     },
     {
       "key": "reviewer_citation",
       "metric": "Reviewer answers with valid citation",
       "target": "≥ 90%",
       "target_value": 0.9,
-      "value": null,
-      "display": "—",
-      "status": "not_measured",
-      "note": "No report yet (run priorauth.evaluation.reviewer_eval --split dev)",
-      "source": null
+      "value": 1.0,
+      "display": "100.0%",
+      "status": "met",
+      "note": null,
+      "source": "reviewer_dev_gemini.supported_rate"
     }
   ],
   "comparison": [
@@ -981,13 +1109,13 @@
       "key": "criterion_agreement",
       "metric": "Criteria",
       "rules": 0.9619,
-      "rules_gemini": 0.9619
+      "rules_gemini": 0.9714
     },
     {
       "key": "route_agreement",
       "metric": "Route",
       "rules": 0.8,
-      "rules_gemini": 0.7333
+      "rules_gemini": 0.8
     }
   ],
   "route_misses": [
