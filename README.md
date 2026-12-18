@@ -83,6 +83,45 @@ docker run --rm -v "$PWD/tests:/app/tests:ro" -v "$PWD/data/cases:/app/data/case
   PYTHONPATH=/tmp/pt python -m pytest -q -p no:cacheprovider tests/test_intake_ocr.py"
 ```
 
+## Accounts
+
+Reviewer accounts live in the database (`users`, `auth_tokens`, `audit_events`; created on
+the backend's next start). The command line needs `DATABASE_URL` and writes an audit row for
+every change (actor `system:cli`). It never prints a password or hash; the one-time link it
+prints is a secret, so send it only to that person.
+
+```bash
+# Once: copy the demo logins into the users table (active reviewers, same passwords).
+# Set DEMO_USERS in this shell (the command does not read frontend/.env.local); safe to rerun.
+uv run python -m priorauth.accounts import-demo-users
+
+# The first admin: prints a set-password link (valid INVITE_TTL_HOURS, 72 h; base APP_BASE_URL)
+uv run python -m priorauth.accounts create-admin --username <name> --display-name "<name>" [--email <address>]
+#   or type the password instead (hidden, twice; never as an argument):  ... --password-prompt
+
+# Break-glass, when no admin can sign in
+uv run python -m priorauth.accounts reset-link --username <name>   # reset link, 30 min
+uv run python -m priorauth.accounts unlock --username <name>       # clear the sign-in lock
+```
+
+Sign-in goes through `POST /internal/auth/login` (server to server: the Next.js server calls
+it with `X-API-Key`; the browser proxy never forwards `/internal/*`). After `LOCKOUT_THRESHOLD`
+(default 10) wrong passwords in a row an account is locked for `LOCKOUT_MINUTES` (default 15);
+`unlock` above clears it sooner.
+
+Invite, reset and "password changed" emails are sent by the backend (`priorauth.email`) in
+one of four modes, set with `EMAIL_MODE`:
+
+| `EMAIL_MODE` | What happens | Default |
+|---|---|---|
+| `off` | Nothing is sent; the admin copies the link from the screen | when `PRIORAUTH_ENV` is not `local` |
+| `console` | The whole email, link included, is printed in the backend terminal; refused unless `PRIORAUTH_ENV=local` | when `PRIORAUTH_ENV=local` |
+| `outbox` | Each email is written as a JSON file under `<cache dir>/outbox/` (e2e tests, manual QA) | |
+| `resend` | Sent through the Resend REST API; needs `RESEND_API_KEY` and `EMAIL_FROM` (an address on a domain verified in Resend) | |
+
+Against a hosted database, put its `DATABASE_URL` in a temporary shell variable for the one
+command, never in a file in the repo.
+
 ## Layout
 
 | Path | Contents | Owner |

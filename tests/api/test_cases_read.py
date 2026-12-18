@@ -3,7 +3,7 @@
 from priorauth.api.models import document_infos
 from priorauth.schemas import CaseDocument, DocumentType
 
-from .support import CASE_001, assert_error
+from .support import CASE_001, assert_error, make_api
 
 
 def test_list_cases_empty(api):
@@ -87,3 +87,32 @@ def test_document_infos_join_intake_by_stored_name_without_text():
 def test_unknown_case_is_404(api):
     assert_error(api.get("/cases/case_404"), 404, "case_not_found")
     assert_error(api.get("/cases/..%2Fx"), 404, "not_found")
+
+
+def test_detail_marks_a_deleted_approver_account_closed(tmp_path):
+    api = make_api(tmp_path, auth_source="backend")
+    case_id = api.new_case()
+    assert api.post(f"/cases/{case_id}/runs", role="reviewer").status_code == 200
+    r = api.post(f"/cases/{case_id}/approval", role="reviewer", json={"decision": "approved"})
+    assert r.status_code == 200, r.text
+    body = api.get(f"/cases/{case_id}", role="admin").json()
+    assert body["approval"]["reviewer"] == "reviewer1"
+    assert body["reviewer_account_closed"] is False
+
+    reviewer_id = api.users["reviewer"]["id"]
+    r = api.post(
+        f"/admin/users/{reviewer_id}/delete",
+        role="admin",
+        json={"confirm_username": "reviewer1"},
+    )
+    assert r.status_code == 200, r.text
+    body = api.get(f"/cases/{case_id}", role="admin").json()
+    assert body["approval"]["reviewer"] == "reviewer1"  # the name stays on record
+    assert body["reviewer_account_closed"] is True
+
+
+def test_detail_without_an_account_is_not_closed(api):
+    case_id = api.new_case()
+    api.run(case_id)
+    assert api.decide(case_id, "approved").status_code == 200
+    assert api.get(f"/cases/{case_id}").json()["reviewer_account_closed"] is False

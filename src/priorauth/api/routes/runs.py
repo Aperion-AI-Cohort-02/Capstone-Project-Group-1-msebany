@@ -23,10 +23,11 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 
 from priorauth.api import limits
-from priorauth.api.deps import Runtime, case_row_dep, runtime_dep
+from priorauth.api.deps import CurrentUser, Runtime, case_row_dep, require, runtime_dep
 from priorauth.api.errors import ApiError
 from priorauth.api.limits import limiter
 from priorauth.api.models import RunStatusResponse
+from priorauth.api.routes._audit import record_case_event
 from priorauth.service import runs
 from priorauth.service.cases import run_events
 from priorauth.service.runs import StepEvent
@@ -81,12 +82,14 @@ async def stream_run(runtime: Runtime, case_id: str) -> AsyncIterator[str]:
 async def post_run(
     request: Request,
     case_id: str,
+    user: Annotated[CurrentUser, Depends(require("runs:start"))],
     runtime: Annotated[Runtime, Depends(runtime_dep)],
     _row: Annotated[dict, Depends(case_row_dep)],
 ) -> StreamingResponse:
     """Run (or continue) the case's graph until the approval gate, streaming progress."""
     if runtime.db.claim_run(case_id) is None:
         raise ApiError(409, "run_in_progress", "A run for this case is already in progress.")
+    record_case_event(request, user, "case.run_started", case_id)
     return StreamingResponse(
         stream_run(runtime, case_id),
         media_type="text/event-stream",
@@ -94,7 +97,12 @@ async def post_run(
     )
 
 
-@router.get("/cases/{case_id}/status", response_model=RunStatusResponse, responses={404: {}})
+@router.get(
+    "/cases/{case_id}/status",
+    dependencies=[Depends(require("cases:read"))],
+    response_model=RunStatusResponse,
+    responses={404: {}},
+)
 def get_status(
     case_id: str,
     runtime: Annotated[Runtime, Depends(runtime_dep)],

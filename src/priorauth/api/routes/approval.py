@@ -18,10 +18,18 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 
 from priorauth.api import limits
-from priorauth.api.deps import Runtime, case_row_dep, reviewer_dep, runtime_dep
+from priorauth.api.deps import (
+    CurrentUser,
+    Runtime,
+    case_row_dep,
+    require,
+    reviewer_dep,
+    runtime_dep,
+)
 from priorauth.api.errors import ApiError
 from priorauth.api.limits import limiter
 from priorauth.api.models import ApprovalRequest, CaseDetail
+from priorauth.api.routes._audit import record_case_event
 from priorauth.api.routes._feedback import send_feedback_safely
 from priorauth.api.routes.cases import load_case_detail
 from priorauth.schemas import ApprovalDecision
@@ -44,6 +52,7 @@ async def post_approval(
     request: Request,
     case_id: str,
     body: ApprovalRequest,
+    user: Annotated[CurrentUser, Depends(require("cases:decide"))],
     reviewer: Annotated[str, Depends(reviewer_dep)],
     runtime: Annotated[Runtime, Depends(runtime_dep)],
     _row: Annotated[dict, Depends(case_row_dep)],
@@ -61,6 +70,7 @@ async def post_approval(
             reviewer,
             note,
         )
+        record_case_event(request, user, "case.decided", case_id, decision=body.decision)
         await _send_decision(runtime, case_id, body.decision, note)
     except ValueError:  # not waiting at the gate: nothing changed, give the lock back
         runtime.db.set_status(case_id, previous)

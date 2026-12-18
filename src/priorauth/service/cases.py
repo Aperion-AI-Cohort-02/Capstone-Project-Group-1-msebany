@@ -24,6 +24,7 @@ from typing import Any
 from priorauth.schemas import ApprovalDecision, CaseState, ReviewerMessage
 from priorauth.service import runs
 from priorauth.service.runs import StepEvent
+from priorauth.storage.accounts import get_user_by_username
 
 WORK_SUBDIR = "api-cases"
 
@@ -125,6 +126,18 @@ class CaseRecord:
     run_id: str | None  # the latest run's LangSmith id
     current_step: str | None = None
     history: list[str] = field(default_factory=list)
+    reviewer_closed: bool = False  # the deciding reviewer's account was deleted
+
+
+def account_closed(db, username: str | None) -> bool:
+    """True when username names a deleted account (Reviewer Accounts Guide ch. 5): pages
+    that show who decided a case add "(account closed)". A name with no account (a demo
+    login, the CLI) is not closed."""
+    if not username:
+        return False
+    with db.engine.connect() as conn:
+        user = get_user_by_username(conn, username)
+    return user is not None and user["status"] == "deleted"
 
 
 def _state(graph, case_id: str) -> CaseState | None:
@@ -148,6 +161,7 @@ def case_record(graph, db, case_id: str) -> CaseRecord | None:
         run_id=db.latest_run_id(case_id),
         current_step=st.current_step if st else None,
         history=st.steps if st else [],
+        reviewer_closed=account_closed(db, state.approval.reviewer) if state else False,
     )
 
 

@@ -4,6 +4,7 @@ import { auth } from "@/auth"
 import {
   backendConfig,
   backendPath,
+  clientIp,
   errorResponse,
   passThrough,
   upstreamHeaders,
@@ -11,8 +12,9 @@ import {
 
 /**
  * /api/* → BACKEND_URL/* (GET and POST, the only methods the backend allows).
- * Needs a signed-in session; adds X-API-Key (BACKEND_API_KEY) and X-Reviewer (the login) on
- * the server, and streams the response back unbuffered (SSE for POST /cases/{id}/runs).
+ * Needs a signed-in session; adds X-API-Key (BACKEND_API_KEY), X-Reviewer (the login) and, with
+ * AUTH_SOURCE=backend, X-User-Id and X-Session-Version from the session, plus X-Client-IP, on
+ * the server (browser copies of these headers are dropped), and streams the response back unbuffered (SSE for POST /cases/{id}/runs).
  */
 async function forward(request: NextRequest, ctx: RouteContext<"/api/[...path]">) {
   const session = await auth()
@@ -33,7 +35,12 @@ async function forward(request: NextRequest, ctx: RouteContext<"/api/[...path]">
   try {
     upstream = await fetch(`${config.url}${target}${request.nextUrl.search}`, {
       method: request.method,
-      headers: upstreamHeaders(request.headers, config, reviewer),
+      headers: upstreamHeaders(request.headers, config, {
+        reviewer,
+        userId: session?.user?.id,
+        sessionVersion: session?.user?.sessionVersion,
+        clientIp: clientIp(request.headers),
+      }),
       body: hasBody ? request.body : undefined,
       // @ts-expect-error duplex is required by Node's fetch for a streamed body; not yet in lib.dom
       duplex: hasBody ? "half" : undefined,

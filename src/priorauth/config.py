@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from dotenv import dotenv_values
-from pydantic import AliasChoices, Field, SecretStr, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 DEFAULT_MODEL = "gemini-3.8-flash"
@@ -97,6 +97,38 @@ class Settings(BaseSettings):
     tesseract_cmd: Path | None = Field(None, validation_alias=TESSERACT_ENV)
     # Same default as schemas.RunGuards.max_tokens; a new run's guards use this value.
     token_budget: int = Field(200_000, gt=0, validation_alias="PRIORAUTH_TOKEN_BUDGET")
+    # Reviewer accounts (accounts/passwords.py). 15 = NIST SP 800-63B-4 minimum when the
+    # password is the only factor (decision D1); 8 is the floor even with MFA.
+    password_min_length: int = Field(15, ge=8, le=128, validation_alias="PASSWORD_MIN_LENGTH")
+    # Have I Been Pwned range check (accounts/pwned.py); always off with PRIORAUTH_OFFLINE.
+    pwned_passwords: Literal["on", "off"] = Field("on", validation_alias="PWNED_PASSWORDS")
+    # Start of invite and reset links. Never taken from a request header: a forged Host would
+    # send links to someone else's site. http(s) only, no trailing slash.
+    app_base_url: str = Field("http://localhost:3000", validation_alias="APP_BASE_URL")
+    invite_ttl_hours: int = Field(72, gt=0, validation_alias="INVITE_TTL_HOURS")
+    reset_ttl_minutes: int = Field(30, gt=0, validation_alias="RESET_TTL_MINUTES")
+    # Account lockout (api/routes/internal_auth.py): after this many wrong passwords in a row
+    # the account is locked for lockout_minutes. Short locks limit deliberate lock-outs.
+    lockout_threshold: int = Field(10, gt=0, validation_alias="LOCKOUT_THRESHOLD")
+    lockout_minutes: int = Field(15, gt=0, validation_alias="LOCKOUT_MINUTES")
+    # The old demo logins (username:bcrypt-hash,...), read only by
+    # `python -m priorauth.accounts import-demo-users`. Removed with the demo path (ACC-17).
+    demo_users: SecretStr | None = Field(None, validation_alias="DEMO_USERS")
+    # Who the API caller is (api/deps.current_user). demo = trust X-Reviewer as a reviewer, as
+    # before accounts (admin-only permissions refused); backend = the users table, checked on
+    # every request. Switched together with the Next.js AUTH_SOURCE; "demo" goes in ACC-17.
+    auth_source: Literal["demo", "backend"] = Field("demo", validation_alias="AUTH_SOURCE")
+    # How invite, reset and "password changed" emails go out (priorauth.email): off = nothing
+    # is sent (the admin copies the link), console = printed in the terminal (local only),
+    # outbox = JSON files under cache_dir/outbox (e2e tests), resend = the Resend REST API.
+    # Unset: console when env is "local", else off.
+    email_mode: Literal["off", "console", "outbox", "resend"] | None = Field(
+        None, validation_alias="EMAIL_MODE"
+    )
+    resend_api_key: SecretStr | None = Field(None, validation_alias="RESEND_API_KEY")
+    # Sender for resend mode, on a verified domain:
+    # "PriorAuth Intelligence <no-reply@example.org>".
+    email_from: str | None = Field(None, validation_alias="EMAIL_FROM")
 
     @field_validator("gemini_api_key", mode="before")
     @classmethod
@@ -111,6 +143,15 @@ class Settings(BaseSettings):
         if isinstance(v, str):
             v = v.strip()
             return v if v.lower().startswith(("https://", "http://")) else None
+        return v
+
+    @field_validator("app_base_url", mode="before")
+    @classmethod
+    def _http_base_url(cls, v: object) -> object:
+        if isinstance(v, str):
+            v = v.strip().rstrip("/")
+            if not v.lower().startswith(("https://", "http://")):
+                raise ValueError("APP_BASE_URL must start with http:// or https://")
         return v
 
     @field_validator("offline", mode="before")
@@ -128,6 +169,14 @@ class Settings(BaseSettings):
         if isinstance(v, str):
             return [o.strip() for o in v.split(",") if o.strip()]
         return v
+
+    @model_validator(mode="after")
+    def _default_email_mode(self) -> Settings:
+        # Printing links is fine on your own computer; anywhere else they would end up in
+        # shared logs, so the default there is to send nothing.
+        if self.email_mode is None:
+            self.email_mode = "console" if self.env == "local" else "off"
+        return self
 
 
 @lru_cache(maxsize=1)

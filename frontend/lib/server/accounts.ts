@@ -1,0 +1,274 @@
+import "server-only"
+
+import { backendConfig, type BackendConfig } from "@/lib/server/backend"
+
+/**
+ * Server-to-server calls to FastAPI's sign-in routes (/internal/auth/*, ACC-05), used by
+ * Auth.js when AUTH_SOURCE=backend. They carry X-API-Key, so they run on the Next.js server
+ * only; the browser proxy refuses the "internal" segment. Passwords are sent once, in the
+ * body, and never logged.
+ */
+
+export type BackendUser = {
+  id: string
+  username: string
+  displayName: string
+  role: string
+  sessionVersion: number
+}
+
+export type SessionCheck =
+  | { kind: "active"; role: string; displayName: string; username: string }
+  | { kind: "revoked" }
+  | { kind: "unavailable" }
+
+/** Thrown when sign-in cannot be decided (backend down, misconfigured, rate limited). */
+export class BackendSignInError extends Error {
+  constructor(readonly status: number) {
+    super(`Sign-in backend unavailable (HTTP ${status})`)
+    this.name = "BackendSignInError"
+  }
+}
+
+const TIMEOUT_MS = 10_000
+function post(config: BackendConfig, path: string, body: unknown, ip?: string) {
+  const headers: Record<string, string> = {
+    "content-type": "application/json",
+    accept: "application/json",
+    "X-API-Key": config.apiKey,
+  }
+  if (ip) headers["X-Client-IP"] = ip
+  return fetch(`${config.url}${path}`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body),
+    cache: "no-store",
+    redirect: "manual",
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  })
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null
+}
+
+/** The user when the backend accepts the password; null for every refusal (one 401 for
+ * all of them); throws BackendSignInError when it cannot say (so the form shows "not
+ * available" instead of "incorrect"). */
+export async function backendLogin(
+  username: string,
+  password: string,
+  ip: string,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<BackendUser | null> {
+  const config = backendConfig(env)
+  if (!config) throw new BackendSignInError(503)
+  let response: Response
+  try {
+    response = await post(config, "/internal/auth/login", { username, password }, ip)
+  } catch {
+    throw new BackendSignInError(502)
+  }
+  if (response.status === 401) return null
+  if (!response.ok) throw new BackendSignInError(response.status)
+  const body: unknown = await response.json().catch(() => null)
+  if (
+    !isRecord(body) ||
+    typeof body.id !== "string" ||
+    typeof body.username !== "string" ||
+    typeof body.display_name !== "string" ||
+    typeof body.role !== "string" ||
+    typeof body.session_version !== "number"
+  ) {
+    throw new BackendSignInError(502)
+  }
+  return {
+    id: body.id,
+    username: body.username,
+    displayName: body.display_name,
+    role: body.role,
+    sessionVersion: body.session_version,
+  }
+}
+
+/** Is this session still valid? "unavailable" when the backend cannot answer: the caller
+ * keeps the session and asks again next time (every API call is checked by FastAPI anyway). */
+export async function checkSession(
+  userId: string,
+  sessionVersion: number,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<SessionCheck> {
+  const config = backendConfig(env)
+  if (!config) return { kind: "unavailable" }
+  let response: Response
+  try {
+    response = await post(config, "/internal/auth/session", {
+      user_id: userId,
+      session_version: sessionVersion,
+    })
+  } catch {
+    return { kind: "unavailable" }
+  }
+  if (response.status === 401) return { kind: "revoked" }
+  if (!response.ok) return { kind: "unavailable" }
+  const body: unknown = await response.json().catch(() => null)
+  if (
+    !isRecord(body) ||
+    typeof body.role !== "string" ||
+    typeof body.display_name !== "string" ||
+    typeof body.username !== "string"
+  ) {
+    return { kind: "unavailable" }
+  }
+  return {
+    kind: "active",
+    role: body.role,
+    displayName: body.display_name,
+    username: body.username,
+  }
+}
+
+// --- invite and reset links (ACC-11, ACC-12) -----------------------------------------------
+// The token comes from the link's fragment, read in the browser, and travels here in a server
+// action's body; it goes to FastAPI in a JSON body, never in a URL, and is never logged.
+
+export type InviteCheck =
+  | { kind: "valid"; username: string; displayName: string }
+  | { kind: "invalid" }
+  | { kind: "rate_limited" }
+  | { kind: "unavailable" }
+
+export type InviteAccept =
+  | { kind: "accepted" }
+  | { kind: "invalid" }
+  | { kind: "weak"; reason: string; message: string }
+  | { kind: "rate_limited" }
+  | { kind: "unavailable" }
+
+type Failure = { kind: "invalid" } | { kind: "rate_limited" } | { kind: "unavailable" }
+
+async function postLink(
+  path: string,
+  body: unknown,
+  ip: string,
+  env: NodeJS.ProcessEnv
+): Promise<Response | Failure> {
+  const config = backendConfig(env)
+  if (!config) return { kind: "unavailable" }
+  let response: Response
+  try {
+    response = await post(config, path, body, ip)
+  } catch {
+    return { kind: "unavailable" }
+  }
+  if (response.status === 400) return { kind: "invalid" } // one answer for every bad link
+  if (response.status === 429) return { kind: "rate_limited" }
+  return response
+}
+
+async function checkLink(
+  path: string,
+  token: string,
+  ip: string,
+  env: NodeJS.ProcessEnv
+): Promise<InviteCheck> {
+  const response = await postLink(path, { token }, ip, env)
+  if (!(response instanceof Response)) return response
+  if (!response.ok) return { kind: "unavailable" }
+  const body: unknown = await response.json().catch(() => null)
+  if (!isRecord(body) || typeof body.username !== "string" || typeof body.display_name !== "string")
+    return { kind: "unavailable" }
+  return { kind: "valid", username: body.username, displayName: body.display_name }
+}
+
+async function setPasswordFromLink(
+  path: string,
+  token: string,
+  password: string,
+  ip: string,
+  env: NodeJS.ProcessEnv
+): Promise<InviteAccept> {
+  const response = await postLink(path, { token, password }, ip, env)
+  if (!(response instanceof Response)) return response
+  if (response.status === 204) return { kind: "accepted" }
+  if (response.status === 422) {
+    const body: unknown = await response.json().catch(() => null)
+    const error = isRecord(body) && isRecord(body.error) ? body.error : null
+    if (
+      error?.code === "weak_password" &&
+      typeof error.reason === "string" &&
+      typeof error.message === "string"
+    ) {
+      return { kind: "weak", reason: error.reason, message: error.message }
+    }
+  }
+  return { kind: "unavailable" }
+}
+
+/** Is this invite link usable? Returns the invited person's username and name if so. */
+export function inviteCheck(
+  token: string,
+  ip: string,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<InviteCheck> {
+  return checkLink("/internal/auth/invite/check", token, ip, env)
+}
+
+/** Set the invited person's password. Never signs them in. */
+export function inviteAccept(
+  token: string,
+  password: string,
+  ip: string,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<InviteAccept> {
+  return setPasswordFromLink("/internal/auth/invite/accept", token, password, ip, env)
+}
+
+// --- forgot and reset password (ACC-12) ----------------------------------------------------
+// Same rules as invite links: the reset token travels in JSON bodies only and is never logged.
+
+export type ForgotPassword = { kind: "sent" } | { kind: "rate_limited" } | { kind: "unavailable" }
+
+/** Ask for a reset link. FastAPI answers the same whether or not an account matches, so
+ * "sent" says only that the request was taken, never that an account exists. */
+export async function passwordForgot(
+  usernameOrEmail: string,
+  ip: string,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<ForgotPassword> {
+  const config = backendConfig(env)
+  if (!config) return { kind: "unavailable" }
+  let response: Response
+  try {
+    response = await post(
+      config,
+      "/internal/auth/password/forgot",
+      { username_or_email: usernameOrEmail },
+      ip
+    )
+  } catch {
+    return { kind: "unavailable" }
+  }
+  if (response.status === 202) return { kind: "sent" }
+  if (response.status === 429) return { kind: "rate_limited" }
+  return { kind: "unavailable" }
+}
+
+/** Is this reset link usable? Returns the account's username and name if so. */
+export function resetCheck(
+  token: string,
+  ip: string,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<InviteCheck> {
+  return checkLink("/internal/auth/password/reset/check", token, ip, env)
+}
+
+/** Set a new password from a reset link (ends every session). Never signs the person in. */
+export function resetAccept(
+  token: string,
+  password: string,
+  ip: string,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<InviteAccept> {
+  return setPasswordFromLink("/internal/auth/password/reset", token, password, ip, env)
+}

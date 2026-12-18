@@ -65,6 +65,41 @@ describe("/api proxy", () => {
     expect(headers.get("accept")).toBe("application/json")
   })
 
+  it("adds the backend identity headers from the session and drops browser copies", async () => {
+    authMock.mockResolvedValue({
+      user: { name: "reviewer1", id: "u_123", sessionVersion: 4, role: "viewer" },
+    })
+    await GET(
+      req("/api/cases", {
+        headers: {
+          "X-User-Id": "u_admin",
+          "X-Session-Version": "99",
+          "X-Client-IP": "10.9.9.9",
+          "X-Role": "admin",
+          "x-forwarded-for": "203.0.113.7, 10.0.0.1",
+        },
+      }),
+      ctx(["cases"])
+    )
+    const headers = new Headers(fetchMock.mock.calls[0]![1].headers)
+    expect(headers.get("x-user-id")).toBe("u_123")
+    expect(headers.get("x-session-version")).toBe("4")
+    expect(headers.get("x-client-ip")).toBe("203.0.113.7")
+    expect(headers.get("x-reviewer")).toBe("reviewer1")
+    // The role is never sent: FastAPI reads it from the database.
+    expect(headers.get("x-role")).toBeNull()
+    expect(headers.get("x-forwarded-for")).toBeNull()
+  })
+
+  it("sends no user id or version for a demo session, and loopback without x-forwarded-for", async () => {
+    authMock.mockResolvedValue({ user: { name: "reviewer1", id: "reviewer1", role: "reviewer" } })
+    await GET(req("/api/cases", { headers: { "X-User-Id": "u_admin" } }), ctx(["cases"]))
+    const headers = new Headers(fetchMock.mock.calls[0]![1].headers)
+    expect(headers.get("x-user-id")).toBeNull()
+    expect(headers.get("x-session-version")).toBeNull()
+    expect(headers.get("x-client-ip")).toBe("127.0.0.1")
+  })
+
   it("forwards a POST body", async () => {
     await POST(
       req("/api/cases/case_001/approval", {
@@ -80,18 +115,31 @@ describe("/api proxy", () => {
     expect(await new Response(init.body).json()).toEqual({ decision: "approved" })
   })
 
-  it.each([[[".."]], [["cases", "..", "health"]], [["auth", "session"]], [["uploads"]], [[]]])(
-    "refuses the path %j",
-    async (path) => {
-      const res = await GET(req("/api/x"), ctx(path))
-      expect(res.status).toBe(404)
-      expect(fetchMock).not.toHaveBeenCalled()
-    }
-  )
+  it.each([
+    [[".."]],
+    [["cases", "..", "health"]],
+    [["auth", "session"]],
+    [["uploads"]],
+    [["internal", "auth", "login"]],
+    [["internal", "auth", "session"]],
+    [[]],
+    // ACC-16: a decoded "/" (from %2F) in a segment would reach /internal after uvicorn
+    // decodes the path again; "\" and "%" (double encoding) likewise.
+    [["internal/auth", "session"]],
+    [["internal/auth/login"]],
+    [["cases", "a/b"]],
+    [["cases", "..\\internal"]],
+    [["internal%2Fauth", "session"]],
+    [["cases", "a%2Fb"]],
+  ])("refuses the path %j", async (path) => {
+    const res = await GET(req("/api/x"), ctx(path))
+    expect(res.status).toBe(404)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
 
-  it("encodes each segment, so a segment cannot add path parts", async () => {
-    await GET(req("/api/cases/a%2Fb"), ctx(["cases", "a/b?x=1"]))
-    expect(fetchMock.mock.calls[0]![0]).toBe("http://backend.test:8080/cases/a%2Fb%3Fx%3D1")
+  it("encodes each segment, so a segment cannot add a query or fragment", async () => {
+    await GET(req("/api/cases/a%3Fx%3D1"), ctx(["cases", "a?x=1#y"]))
+    expect(fetchMock.mock.calls[0]![0]).toBe("http://backend.test:8080/cases/a%3Fx%3D1%23y")
   })
 
   it("passes backend errors through with their status", async () => {

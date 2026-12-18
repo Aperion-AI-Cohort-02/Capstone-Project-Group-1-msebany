@@ -7,10 +7,11 @@ being ignored.
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from priorauth.accounts.passwords import MAX_LENGTH as PASSWORD_MAX_LENGTH
 from priorauth.schemas import (
     Approval,
     CaseDocument,
@@ -160,6 +161,10 @@ class CaseDetail(BaseModel):
     readiness: Readiness | None
     packet: Packet | None
     approval: Approval
+    reviewer_account_closed: bool = Field(
+        False,
+        description='The account of approval.reviewer was deleted: show "(account closed)".',
+    )
     reviewer_chat: list[ReviewerMessage]
     guards: RunGuards | None
     errors: list[str]
@@ -255,6 +260,141 @@ class PacketResponse(BaseModel):
     packet: Packet
     readiness: Readiness
     saved_at: datetime
+
+
+class AuditEvent(BaseModel):
+    """One audit row (Reviewer Accounts Guide ch. 9). details holds only the small,
+    allow-listed facts of its action (accounts/audit.DETAIL_KEYS)."""
+
+    id: int
+    at: datetime
+    actor_id: str | None
+    actor_username: str | None
+    action: str
+    target_type: Literal["user", "case", "system"] | None
+    target_id: str | None
+    target_label: str | None
+    outcome: Literal["success", "failure", "denied"]
+    ip: str | None
+    user_agent: str | None
+    details: dict[str, Any]
+
+
+class AuditEventList(BaseModel):
+    """One page of the audit log, newest first; total counts every matching row."""
+
+    items: list[AuditEvent]
+    total: int
+    offset: int
+    limit: int
+
+
+# --- admin users (Reviewer Accounts Guide ch. 4) -------------------------------------------
+
+Role = Literal["admin", "reviewer", "viewer"]
+UserStatus = Literal["invited", "active", "disabled", "deleted"]
+USERNAME_PATTERN = r"^[A-Za-z0-9._-]{1,64}$"
+EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"  # shape only; the invite email proves it works
+
+
+class AdminUser(BaseModel):
+    """One account as an admin sees it. Never a password hash, a token or a token hash;
+    failed sign-ins only as a count."""
+
+    id: str
+    username: str
+    display_name: str
+    email: str | None
+    role: Role
+    status: UserStatus
+    created_at: datetime
+    created_by: str | None
+    last_login_at: datetime | None
+    password_changed_at: datetime | None
+    failed_attempts: int
+    locked_until: datetime | None
+    locked: bool = Field(description="Signed-in is refused until locked_until")
+    invite_expires_at: datetime | None = Field(
+        None, description="When the newest unused invite link stops working (invited only)"
+    )
+    deleted_at: datetime | None
+
+
+class AdminUserList(BaseModel):
+    """One page of users; total counts every matching user."""
+
+    items: list[AdminUser]
+    total: int
+    offset: int
+    limit: int
+
+
+class AdminUserLink(BaseModel):
+    """A user plus a one-time link: shown to the admin only in this response (copy link),
+    and emailed when email_sent is true."""
+
+    user: AdminUser
+    invite_url: str | None = None
+    reset_url: str | None = None
+    email_sent: bool
+
+
+class InviteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    username: str = Field(pattern=USERNAME_PATTERN, description="Cannot be changed later")
+    display_name: str = Field(min_length=1, max_length=100)
+    email: str = Field(max_length=254, pattern=EMAIL_PATTERN)
+    role: Role
+
+
+class RoleRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: Role
+
+
+class DeleteUserRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    confirm_username: str = Field(
+        min_length=1, max_length=64, description="Must equal the user's username"
+    )
+
+
+# --- my account (Reviewer Accounts Guide ch. 10) -------------------------------------------
+
+DisplayName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+
+
+class Me(BaseModel):
+    """The signed-in person's own account. Never a password hash or a token."""
+
+    id: str
+    username: str
+    display_name: str
+    email: str | None
+    role: Role
+    last_login_at: datetime | None = Field(description="When this person last signed in")
+    last_login_ip: str | None = Field(description="From the audit log's last sign-in, if any")
+    password_changed_at: datetime | None
+
+
+class ProfileRequest(BaseModel):
+    """Only the display name: username, role and email are an admin's to change (ch. 10)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: DisplayName
+
+
+class PasswordChangeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    current_password: str = Field(min_length=1, max_length=4 * PASSWORD_MAX_LENGTH)
+    # Room above PASSWORD_MAX_LENGTH so an over-long password gets weak_password/too_long,
+    # not a validation error; the cap still keeps a 1 MB "password" from the hasher.
+    new_password: str = Field(min_length=1, max_length=4 * PASSWORD_MAX_LENGTH)
 
 
 def document_infos(rows: list[dict], documents: list[CaseDocument]) -> list[DocumentInfo]:

@@ -7,6 +7,8 @@ const BASE_URL = process.env.BASE_URL?.trim().replace(/\/+$/, "")
 
 export default defineConfig({
   testDir: "./e2e",
+  // The account specs need the real backend: playwright.accounts.config.ts (npm run test:e2e:accounts).
+  testIgnore: "accounts/**",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

@@ -8,7 +8,15 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query, Request, status
 
 from priorauth.api import limits
-from priorauth.api.deps import Runtime, case_row_dep, fetcher_dep, runtime_dep, storage_dep
+from priorauth.api.deps import (
+    CurrentUser,
+    Runtime,
+    case_row_dep,
+    fetcher_dep,
+    require,
+    runtime_dep,
+    storage_dep,
+)
 from priorauth.api.errors import ApiError
 from priorauth.api.limits import limiter
 from priorauth.api.models import (
@@ -21,6 +29,7 @@ from priorauth.api.models import (
     StepInfo,
     document_infos,
 )
+from priorauth.api.routes._audit import record_case_event
 from priorauth.schemas import Approval
 from priorauth.service.cases import CaseRecord, case_kpis, case_record, case_summaries
 from priorauth.service.uploads import (
@@ -60,19 +69,24 @@ def database_dep() -> Database:
 def post_case(
     request: Request,
     body: CreateCaseRequest,
+    user: Annotated[CurrentUser, Depends(require("cases:create"))],
     storage: Annotated[Storage, Depends(storage_dep)],
     db: Annotated[Database, Depends(database_dep)],
     fetcher: Annotated[Fetcher, Depends(fetcher_dep)],
 ) -> CreateCaseResponse:
     if body.sample_case is not None:
         case_id = create_sample_case(body.sample_case, as_of=body.as_of, storage=storage, db=db)
+        source, documents = "sample", None
     else:
         uploads = [Upload(f.url, f.name) for f in body.files or []]
         case_id = create_case(uploads, as_of=body.as_of, storage=storage, db=db, fetcher=fetcher)
+        source, documents = "upload", len(uploads)
+    counts = {} if documents is None else {"documents": documents}
+    record_case_event(request, user, "case.created", case_id, source=source, **counts)
     return CreateCaseResponse(case_id=case_id)
 
 
-@router.get("/cases", response_model=CaseList)
+@router.get("/cases", dependencies=[Depends(require("cases:read"))], response_model=CaseList)
 def list_cases(
     runtime: Annotated[Runtime, Depends(runtime_dep)],
     status: Annotated[str | None, Query(max_length=32)] = None,
@@ -113,7 +127,7 @@ def list_cases(
     return CaseList(items=items, total=total, page=page, page_size=PAGE_SIZE)
 
 
-@router.get("/cases/kpis", response_model=CaseKpis)
+@router.get("/cases/kpis", dependencies=[Depends(require("cases:read"))], response_model=CaseKpis)
 def get_case_kpis(runtime: Annotated[Runtime, Depends(runtime_dep)]) -> CaseKpis:
     """Counts for the dashboard's cards, over every case."""
     k = case_kpis(runtime.graph, runtime.db)
@@ -141,6 +155,7 @@ def case_detail(rec: CaseRecord) -> CaseDetail:
         readiness=s.readiness if s else None,
         packet=s.packet if s else None,
         approval=s.approval if s else Approval(),
+        reviewer_account_closed=rec.reviewer_closed,
         reviewer_chat=s.reviewer_chat if s else [],
         guards=s.guards if s else None,
         errors=s.errors if s else [],
@@ -157,7 +172,12 @@ def load_case_detail(runtime: Runtime, case_id: str) -> CaseDetail:
     return case_detail(rec)
 
 
-@router.get("/cases/{case_id}", response_model=CaseDetail, responses={404: {}})
+@router.get(
+    "/cases/{case_id}",
+    dependencies=[Depends(require("cases:read"))],
+    response_model=CaseDetail,
+    responses={404: {}},
+)
 def get_case(
     case_id: str,
     runtime: Annotated[Runtime, Depends(runtime_dep)],

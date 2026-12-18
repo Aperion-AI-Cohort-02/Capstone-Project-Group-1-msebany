@@ -1,13 +1,23 @@
 import NextAuth, { type NextAuthConfig } from "next-auth"
 import Credentials from "next-auth/providers/credentials"
 
-import { verifyDemoUser } from "@/lib/auth/demo-users"
-import { loginSchema } from "@/lib/auth/login-schema"
+import { authorizedResponse } from "@/lib/auth/authorized"
+import {
+  nextToken,
+  nowSeconds,
+  sessionSettings,
+  sessionUser,
+  signedInUser,
+} from "@/lib/auth/session-token"
+import { checkSession } from "@/lib/server/accounts"
+import { authorizeCredentials } from "@/lib/server/authorize"
 
 /**
- * Auth.js v5: demo reviewers from DEMO_USERS (lib/auth/demo-users.ts), JWT sessions in an
- * encrypted cookie (AUTH_SECRET). The reviewer name later goes to the backend as X-Reviewer
- * (P-31 proxy); the browser never sees BACKEND_API_KEY.
+ * Auth.js v5, JWT sessions in an encrypted cookie (AUTH_SECRET). AUTH_SOURCE picks the
+ * sign-in: "demo" (default) checks DEMO_USERS, "backend" asks FastAPI's /internal/auth/login
+ * (lib/server/authorize.ts). With "backend" the token carries the user id and session version
+ * and is re-checked every AUTH_SESSION_RECHECK_SECONDS (lib/auth/session-token.ts). The /api
+ * proxy sends the identity to FastAPI as headers; the browser never sees BACKEND_API_KEY.
  */
 export const authConfig = {
   pages: { signIn: "/login" },
@@ -19,27 +29,37 @@ export const authConfig = {
         username: { label: "Username" },
         password: { label: "Password", type: "password" },
       },
-      authorize: async (credentials) => {
-        const parsed = loginSchema.safeParse(credentials)
-        if (!parsed.success) return null
-        return verifyDemoUser(parsed.data.username, parsed.data.password)
-      },
+      authorize: (credentials, request) => authorizeCredentials(credentials, request),
     }),
   ],
   callbacks: {
-    // Used by proxy.ts: every page but /login needs a session. API calls without one get a
-    // 401 JSON error (the client shows it) instead of a redirect to the login page's HTML.
-    authorized: ({ auth, request }) => {
-      if (auth?.user) return true
-      if (request.nextUrl.pathname.startsWith("/api/")) {
-        return Response.json(
-          { error: { code: "not_signed_in", message: "Please sign in again." } },
-          { status: 401 }
-        )
-      }
-      return false
+    // Returning null ends the session: Auth.js clears the cookie (revoked, too old, or a
+    // token without an id and version when AUTH_SOURCE=backend).
+    // trigger "update" (updateSession, after My account saves the display name): re-check now.
+    // The data passed to update() is ignored; only the backend's answer reaches the token.
+    jwt: ({ token, user, trigger }) =>
+      nextToken({
+        token,
+        user: signedInUser(user),
+        now: nowSeconds(),
+        settings: sessionSettings(),
+        check: checkSession,
+        force: trigger === "update",
+      }),
+    session: ({ session, token }) => {
+      Object.assign(session.user, sessionUser(token))
+      return session
     },
+    // Used by proxy.ts (lib/auth/authorized.ts): sign-in for every page but /login, 401 JSON
+    // for API calls without a session, role admin for /admin pages.
+    authorized: ({ auth, request }) => authorizedResponse(auth?.user, request.nextUrl),
   },
 } satisfies NextAuthConfig
 
-export const { handlers, auth, signIn, signOut } = NextAuth(authConfig)
+export const {
+  handlers,
+  auth,
+  signIn,
+  signOut,
+  unstable_update: updateSession,
+} = NextAuth(authConfig)

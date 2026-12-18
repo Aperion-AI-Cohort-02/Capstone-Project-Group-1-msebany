@@ -4,6 +4,7 @@ import {
   citationSpoken,
   citationText,
   displayFileName,
+  reviewerLabel,
   riskFactorLabel,
   sameRef,
 } from "@/lib/review-labels"
@@ -47,5 +48,13 @@ describe("citations", () => {
     expect(sameRef({ file: "a", page: 1, line: 2 }, { file: "a", page: 1, line: 2 })).toBe(true)
     expect(sameRef({ file: "a", page: 1, line: 2 }, { file: "a", page: 1, line: 3 })).toBe(false)
     expect(sameRef(null, { file: "a" })).toBe(false)
+  })
+})
+
+describe("reviewerLabel", () => {
+  it("adds (account closed) only for a deleted account", () => {
+    expect(reviewerLabel("reviewer1", true)).toBe("reviewer1 (account closed)")
+    expect(reviewerLabel("reviewer1", false)).toBe("reviewer1")
+    expect(reviewerLabel("reviewer1", undefined)).toBe("reviewer1")
   })
 })

@@ -12,12 +12,13 @@ from __future__ import annotations
 import asyncio
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import Response
 
-from priorauth.api.deps import Runtime, case_row_dep, runtime_dep
+from priorauth.api.deps import CurrentUser, Runtime, case_row_dep, require, runtime_dep
 from priorauth.api.errors import ApiError
 from priorauth.api.models import PacketResponse
+from priorauth.api.routes._audit import record_case_event
 from priorauth.schemas import Packet, Readiness
 from priorauth.service.packet import packet_pdf
 from priorauth.tracing import flush_traces
@@ -32,7 +33,12 @@ def _approved_packet(runtime: Runtime, case_id: str) -> dict:
     return row
 
 
-@router.get("/cases/{case_id}/packet", response_model=PacketResponse, responses={404: {}})
+@router.get(
+    "/cases/{case_id}/packet",
+    dependencies=[Depends(require("packet:read"))],
+    response_model=PacketResponse,
+    responses={404: {}},
+)
 def get_packet(
     case_id: str,
     runtime: Annotated[Runtime, Depends(runtime_dep)],
@@ -54,7 +60,9 @@ def get_packet(
     responses={200: {"content": {"application/pdf": {}}}, 404: {}},
 )
 async def get_packet_pdf(
+    request: Request,
     case_id: str,
+    user: Annotated[CurrentUser, Depends(require("packet:read"))],
     runtime: Annotated[Runtime, Depends(runtime_dep)],
     _row: Annotated[dict, Depends(case_row_dep)],
 ) -> Response:
@@ -64,6 +72,7 @@ async def get_packet_pdf(
         await asyncio.to_thread(flush_traces)
     if pdf is None:
         raise ApiError(404, "packet_not_found", "This case has no approved packet.")
+    record_case_event(request, user, "case.packet_downloaded", case_id)
     return Response(
         content=pdf,
         media_type="application/pdf",

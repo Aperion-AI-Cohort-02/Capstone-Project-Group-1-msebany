@@ -17,7 +17,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import JSONResponse, Response
 
-from priorauth.api.deps import Runtime, case_row_dep, runtime_dep
+from priorauth.api.deps import Runtime, case_row_dep, require, runtime_dep
 from priorauth.api.errors import ApiError
 from priorauth.api.models import DocumentPage, InjectionFlag, InjectionFlags, NumberedLine
 from priorauth.service.documents import DocumentTextError, document_page
@@ -29,6 +29,7 @@ router = APIRouter(tags=["documents"])
 
 @router.get(
     "/cases/{case_id}/documents/{doc_id}",
+    dependencies=[Depends(require("cases:read"))],
     response_class=Response,
     responses={200: {"content": {"application/octet-stream": {}}}, 404: {}},
 )
@@ -59,6 +60,7 @@ async def get_document(
 
 @router.get(
     "/cases/{case_id}/documents/{doc_id}/text",
+    dependencies=[Depends(require("cases:read"))],
     response_model=DocumentPage,
     responses={404: {}, 422: {}},
 )
@@ -97,7 +99,12 @@ async def get_document_text(
     )
 
 
-@router.get("/cases/{case_id}/injection-flags", response_model=InjectionFlags, responses={404: {}})
+@router.get(
+    "/cases/{case_id}/injection-flags",
+    dependencies=[Depends(require("cases:read"))],
+    response_model=InjectionFlags,
+    responses={404: {}},
+)
 async def get_injection_flags(
     case_id: str,
     runtime: Annotated[Runtime, Depends(runtime_dep)],

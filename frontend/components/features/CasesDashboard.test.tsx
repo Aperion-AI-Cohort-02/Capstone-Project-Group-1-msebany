@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { CasesDashboard } from "@/components/features/CasesDashboard"
 import { ApiError, type CaseKpis, type CaseList, type CaseSummary } from "@/lib/api/client"
 import { seriousAxeViolations } from "@/lib/test/axe"
+import { AsReviewer, asRole } from "@/lib/test/session"
 
 type Query<T> = {
   isPending: boolean
@@ -79,7 +80,7 @@ beforeEach(() => {
 
 describe("CasesDashboard", () => {
   it("shows the queue counts and the cases with masked members, status words and risk", () => {
-    render(<CasesDashboard />)
+    render(<CasesDashboard />, { wrapper: AsReviewer })
     const summary = screen.getByRole("region", { name: "Queue summary" })
     expect(
       within(summary).getByRole("button", { name: /Awaiting review\s*12/ })
@@ -101,30 +102,37 @@ describe("CasesDashboard", () => {
   })
 
   it("never shows more than the masked name", () => {
-    const { container } = render(<CasesDashboard />)
+    const { container } = render(<CasesDashboard />, { wrapper: AsReviewer })
     expect(container.textContent).not.toMatch(/Doe|Jane/)
   })
 
   it("shows skeleton rows while loading", () => {
     list = { isPending: true, isError: false, refetch: vi.fn() }
     kpis = { isPending: true, isError: false, refetch: vi.fn() }
-    render(<CasesDashboard />)
+    render(<CasesDashboard />, { wrapper: AsReviewer })
     expect(screen.getByRole("table", { name: "Cases" })).toHaveAttribute("aria-busy", "true")
     expect(screen.getAllByRole("row")).toHaveLength(6)
   })
 
   it("invites the first upload when there are no cases", () => {
     list = ok(page([]))
-    render(<CasesDashboard />)
+    render(<CasesDashboard />, { wrapper: AsReviewer })
     expect(screen.getByRole("heading", { name: "No cases yet" })).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "New case" })).toHaveAttribute("href", "/cases/new")
     expect(screen.queryByRole("region", { name: "Queue summary" })).not.toBeInTheDocument()
   })
 
+  it("offers a viewer no New case link", () => {
+    list = ok(page([]))
+    render(<CasesDashboard />, { wrapper: asRole("viewer") })
+    expect(screen.getByRole("heading", { name: "No cases yet" })).toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "New case" })).not.toBeInTheDocument()
+  })
+
   it("says when filters match nothing, and clears them", async () => {
     search = new URLSearchParams("risk=high&sort=risk")
     list = ok(page([]))
-    render(<CasesDashboard />)
+    render(<CasesDashboard />, { wrapper: AsReviewer })
     expect(
       screen.getByRole("heading", { name: "No cases match these filters" })
     ).toBeInTheDocument()
@@ -140,7 +148,7 @@ describe("CasesDashboard", () => {
       error: new ApiError(503, "unavailable", "Service unavailable."),
       refetch,
     }
-    render(<CasesDashboard />)
+    render(<CasesDashboard />, { wrapper: AsReviewer })
     const alert = screen.getByRole("alert")
     expect(alert).toHaveTextContent("Could not load the cases.")
     expect(alert).toHaveTextContent("Service unavailable.")
@@ -149,7 +157,7 @@ describe("CasesDashboard", () => {
   })
 
   it("sorts from the column headers and reports the order", async () => {
-    render(<CasesDashboard />)
+    render(<CasesDashboard />, { wrapper: AsReviewer })
     const updated = screen.getByRole("columnheader", { name: /Updated/ })
     expect(updated).toHaveAttribute("aria-sort", "descending")
     expect(screen.getByRole("columnheader", { name: /Risk/ })).toHaveAttribute("aria-sort", "none")
@@ -159,7 +167,7 @@ describe("CasesDashboard", () => {
 
   it("reads sort and filters from the URL into the API query", () => {
     search = new URLSearchParams("sort=risk&order=asc&route=expedited&page=2")
-    render(<CasesDashboard />)
+    render(<CasesDashboard />, { wrapper: AsReviewer })
     expect(listParams.last).toEqual({ sort: "risk", order: "asc", route: "expedited", page: 2 })
     expect(screen.getByRole("columnheader", { name: /Risk/ })).toHaveAttribute(
       "aria-sort",
@@ -168,7 +176,7 @@ describe("CasesDashboard", () => {
   })
 
   it("filters from the selects and from a queue count, which toggles", async () => {
-    render(<CasesDashboard />)
+    render(<CasesDashboard />, { wrapper: AsReviewer })
     fireEvent.change(screen.getByLabelText("Risk"), { target: { value: "high" } })
     expect(replace).toHaveBeenLastCalledWith("/?risk=high", { scroll: false })
 
@@ -178,7 +186,7 @@ describe("CasesDashboard", () => {
 
   it("shows an active queue count as pressed and clears it on a second click", async () => {
     search = new URLSearchParams("status=awaiting_approval")
-    render(<CasesDashboard />)
+    render(<CasesDashboard />, { wrapper: AsReviewer })
     const card = screen.getByRole("button", { name: /Awaiting review/ })
     expect(card).toHaveAttribute("aria-pressed", "true")
     await userEvent.setup().click(card)
@@ -187,7 +195,7 @@ describe("CasesDashboard", () => {
 
   it("pages through long lists", async () => {
     list = ok({ ...page([item()], 45), page: 1 })
-    render(<CasesDashboard />)
+    render(<CasesDashboard />, { wrapper: AsReviewer })
     expect(screen.getByText("Page 1 of 3")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled()
     await userEvent.setup().click(screen.getByRole("button", { name: "Next" }))
@@ -195,7 +203,7 @@ describe("CasesDashboard", () => {
   })
 
   it("has no serious accessibility problems", async () => {
-    const { container } = render(<CasesDashboard />)
+    const { container } = render(<CasesDashboard />, { wrapper: AsReviewer })
     expect(await seriousAxeViolations(container)).toEqual([])
   })
 })

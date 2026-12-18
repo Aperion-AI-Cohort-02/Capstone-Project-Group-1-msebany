@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { AppFooter } from "@/components/features/AppFooter"
 import { AppSidebar } from "@/components/features/AppSidebar"
 import { isActive } from "@/components/features/nav-items"
+import { SessionRoleProvider } from "@/components/features/SessionRoleProvider"
 import { initials } from "@/lib/initials"
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -12,14 +13,16 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 const pathname = vi.hoisted(() => ({ value: "/" }))
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.value }))
 
-function renderSidebar() {
+function renderSidebar(role = "reviewer") {
   return render(
-    <TooltipProvider>
-      <SidebarProvider defaultOpen>
-        <AppSidebar />
-        <SidebarTrigger aria-label="Show or hide navigation" />
-      </SidebarProvider>
-    </TooltipProvider>
+    <SessionRoleProvider person={{ username: `${role}1`, role }}>
+      <TooltipProvider>
+        <SidebarProvider defaultOpen>
+          <AppSidebar />
+          <SidebarTrigger aria-label="Show or hide navigation" />
+        </SidebarProvider>
+      </TooltipProvider>
+    </SessionRoleProvider>
   )
 }
 
@@ -38,6 +41,37 @@ describe("AppSidebar", () => {
       ["Evaluation", "/evaluation"],
       ["Help", "/help"],
     ])
+  })
+
+  it("hides the Admin group from a reviewer", () => {
+    renderSidebar("reviewer")
+    expect(screen.queryByRole("navigation", { name: "Admin" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Users" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Audit log" })).not.toBeInTheDocument()
+  })
+
+  it("shows the Admin group with Users and the audit log to an admin", () => {
+    renderSidebar("admin")
+    const admin = screen.getByRole("navigation", { name: "Admin" })
+    expect(within(admin).getByRole("link", { name: "Users" })).toHaveAttribute(
+      "href",
+      "/admin/users"
+    )
+    expect(within(admin).getByRole("link", { name: "Audit log" })).toHaveAttribute(
+      "href",
+      "/admin/audit"
+    )
+  })
+
+  it("hides New case from a viewer", () => {
+    renderSidebar("viewer")
+    const nav = screen.getByRole("navigation", { name: "Main navigation" })
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map((link) => link.textContent)
+    ).toEqual(["Cases", "Evaluation", "Help"])
+    expect(screen.queryByRole("navigation", { name: "Admin" })).not.toBeInTheDocument()
   })
 
   it("marks the current page", () => {

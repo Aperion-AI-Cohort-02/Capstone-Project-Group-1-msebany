@@ -1,6 +1,7 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client"
 
 import { auth } from "@/auth"
+import { canCreateCases } from "@/lib/auth/roles"
 import { errorResponse } from "@/lib/server/backend"
 import {
   ALLOWED_UPLOAD_TYPES,
@@ -10,7 +11,9 @@ import {
 } from "@/lib/uploads"
 
 /**
- * POST /api/uploads: short-lived Vercel Blob client-upload tokens for signed-in reviewers.
+ * POST /api/uploads: short-lived Vercel Blob client-upload tokens for signed-in users whose
+ * role may create cases (cases:create). This route never reaches FastAPI, so it checks the
+ * role itself (from the session, re-checked with the backend every few minutes).
  * The browser uploads the file straight to Blob with the token, then sends the Blob URL to
  * POST /api/cases; the backend fetches it and checks the bytes. BLOB_READ_WRITE_TOKEN stays on
  * the server (handleUpload reads it from the environment).
@@ -21,6 +24,9 @@ import {
 export async function POST(request: Request): Promise<Response> {
   const session = await auth()
   if (!session?.user?.name) return errorResponse(401, "not_signed_in", "Please sign in again.")
+  if (!canCreateCases(session.user.role)) {
+    return errorResponse(403, "forbidden", "Your role does not allow this.")
+  }
 
   if (!process.env.BLOB_READ_WRITE_TOKEN) {
     return errorResponse(503, "uploads_not_configured", "File uploads are not configured.")

@@ -29,10 +29,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
+import { useCan } from "@/components/features/SessionRoleProvider"
 import { Textarea } from "@/components/ui/textarea"
 import { useDecision } from "@/hooks/use-cases"
 import type { ApprovalRequest, CaseDetail } from "@/lib/api/client"
-import { ROUTE_LABELS } from "@/lib/review-labels"
+import { ROUTE_LABELS, reviewerLabel } from "@/lib/review-labels"
 
 export const NOTE_MAX = 2000
 
@@ -81,6 +82,7 @@ export function ApprovalActions({
   disclaimer: string
 }) {
   const router = useRouter()
+  const canDecide = useCan("cases:decide")
   const decision = useDecision(detail.case_id)
   const [open, setOpen] = useState<Open>(null)
 
@@ -131,7 +133,13 @@ export function ApprovalActions({
       ) : null}
 
       <div aria-live="polite" className="contents">
-        {detail.waiting_for_approval ? (
+        {detail.waiting_for_approval && !canDecide ? (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <InfoIcon aria-hidden className="size-4 shrink-0" />
+            Waiting for a reviewer. Your role can read this case but cannot approve, reject or
+            request changes.
+          </p>
+        ) : detail.waiting_for_approval ? (
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
             <Button
               type="button"
@@ -212,7 +220,7 @@ function Decided({ detail, saving }: { detail: CaseDetail; saving: boolean }) {
           <span className="text-muted-foreground">Saving the decision…</span>
         ) : a.reviewer ? (
           <span className="text-muted-foreground">
-            by {a.reviewer}
+            by {reviewerLabel(a.reviewer, detail.reviewer_account_closed)}
             {a.decided_at ? ` · ${formatWhen(a.decided_at)}` : null}
           </span>
         ) : null}

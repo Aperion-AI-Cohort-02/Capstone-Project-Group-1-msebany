@@ -14,10 +14,11 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 
 from priorauth.api import limits
-from priorauth.api.deps import Runtime, case_row_dep, runtime_dep
+from priorauth.api.deps import CurrentUser, Runtime, case_row_dep, require, runtime_dep
 from priorauth.api.errors import ApiError
 from priorauth.api.limits import limiter
 from priorauth.api.models import ChatRequest
+from priorauth.api.routes._audit import record_case_event
 from priorauth.schemas import ReviewerMessage
 from priorauth.service.cases import chat
 from priorauth.tracing import flush_traces
@@ -35,6 +36,7 @@ async def post_chat(
     request: Request,
     case_id: str,
     body: ChatRequest,
+    user: Annotated[CurrentUser, Depends(require("chat:ask"))],
     runtime: Annotated[Runtime, Depends(runtime_dep)],
     _row: Annotated[dict, Depends(case_row_dep)],
 ) -> ReviewerMessage:
@@ -42,7 +44,7 @@ async def post_chat(
     if previous is None:
         raise ApiError(409, "run_in_progress", "A run for this case is in progress.")
     try:
-        return await chat(runtime.graph, runtime.db, case_id, body.question)
+        message = await chat(runtime.graph, runtime.db, case_id, body.question)
     except ValueError:
         raise ApiError(
             409, "not_waiting_for_approval", "Questions can be asked only at the approval step."
@@ -50,3 +52,5 @@ async def post_chat(
     finally:
         runtime.db.set_status(case_id, previous)  # asking never changes the case's status
         await asyncio.to_thread(flush_traces)
+    record_case_event(request, user, "case.chat_asked", case_id)  # never the question or answer
+    return message

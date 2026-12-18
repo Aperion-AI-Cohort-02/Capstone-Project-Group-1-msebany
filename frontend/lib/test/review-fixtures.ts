@@ -11,6 +11,7 @@ export const REVIEW_CASE: CaseDetail = {
   current_step: "await_approval",
   waiting_for_approval: true,
   packet_saved: false,
+  reviewer_account_closed: false,
   run_id: "run-1",
   trace_url: null,
   updated_at: "2026-12-16T10:00:00Z",
