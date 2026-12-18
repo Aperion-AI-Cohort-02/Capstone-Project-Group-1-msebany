@@ -128,7 +128,7 @@ export async function checkSession(
   }
 }
 
-// --- invite links (ACC-11) ----------------------------------------------------------------
+// --- invite and reset links (ACC-11, ACC-12) -----------------------------------------------
 // The token comes from the link's fragment, read in the browser, and travels here in a server
 // action's body; it goes to FastAPI in a JSON body, never in a URL, and is never logged.
 
@@ -147,7 +147,7 @@ export type InviteAccept =
 
 type Failure = { kind: "invalid" } | { kind: "rate_limited" } | { kind: "unavailable" }
 
-async function postInvite(
+async function postLink(
   path: string,
   body: unknown,
   ip: string,
@@ -166,13 +166,13 @@ async function postInvite(
   return response
 }
 
-/** Is this invite link usable? Returns the invited person's username and name if so. */
-export async function inviteCheck(
+async function checkLink(
+  path: string,
   token: string,
   ip: string,
-  env: NodeJS.ProcessEnv = process.env
+  env: NodeJS.ProcessEnv
 ): Promise<InviteCheck> {
-  const response = await postInvite("/internal/auth/invite/check", { token }, ip, env)
+  const response = await postLink(path, { token }, ip, env)
   if (!(response instanceof Response)) return response
   if (!response.ok) return { kind: "unavailable" }
   const body: unknown = await response.json().catch(() => null)
@@ -181,14 +181,14 @@ export async function inviteCheck(
   return { kind: "valid", username: body.username, displayName: body.display_name }
 }
 
-/** Set the invited person's password. Never signs them in. */
-export async function inviteAccept(
+async function setPasswordFromLink(
+  path: string,
   token: string,
   password: string,
   ip: string,
-  env: NodeJS.ProcessEnv = process.env
+  env: NodeJS.ProcessEnv
 ): Promise<InviteAccept> {
-  const response = await postInvite("/internal/auth/invite/accept", { token, password }, ip, env)
+  const response = await postLink(path, { token, password }, ip, env)
   if (!(response instanceof Response)) return response
   if (response.status === 204) return { kind: "accepted" }
   if (response.status === 422) {
@@ -203,4 +203,72 @@ export async function inviteAccept(
     }
   }
   return { kind: "unavailable" }
+}
+
+/** Is this invite link usable? Returns the invited person's username and name if so. */
+export function inviteCheck(
+  token: string,
+  ip: string,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<InviteCheck> {
+  return checkLink("/internal/auth/invite/check", token, ip, env)
+}
+
+/** Set the invited person's password. Never signs them in. */
+export function inviteAccept(
+  token: string,
+  password: string,
+  ip: string,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<InviteAccept> {
+  return setPasswordFromLink("/internal/auth/invite/accept", token, password, ip, env)
+}
+
+// --- forgot and reset password (ACC-12) ----------------------------------------------------
+// Same rules as invite links: the reset token travels in JSON bodies only and is never logged.
+
+export type ForgotPassword = { kind: "sent" } | { kind: "rate_limited" } | { kind: "unavailable" }
+
+/** Ask for a reset link. FastAPI answers the same whether or not an account matches, so
+ * "sent" says only that the request was taken, never that an account exists. */
+export async function passwordForgot(
+  usernameOrEmail: string,
+  ip: string,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<ForgotPassword> {
+  const config = backendConfig(env)
+  if (!config) return { kind: "unavailable" }
+  let response: Response
+  try {
+    response = await post(
+      config,
+      "/internal/auth/password/forgot",
+      { username_or_email: usernameOrEmail },
+      ip
+    )
+  } catch {
+    return { kind: "unavailable" }
+  }
+  if (response.status === 202) return { kind: "sent" }
+  if (response.status === 429) return { kind: "rate_limited" }
+  return { kind: "unavailable" }
+}
+
+/** Is this reset link usable? Returns the account's username and name if so. */
+export function resetCheck(
+  token: string,
+  ip: string,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<InviteCheck> {
+  return checkLink("/internal/auth/password/reset/check", token, ip, env)
+}
+
+/** Set a new password from a reset link (ends every session). Never signs the person in. */
+export function resetAccept(
+  token: string,
+  password: string,
+  ip: string,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<InviteAccept> {
+  return setPasswordFromLink("/internal/auth/password/reset", token, password, ip, env)
 }

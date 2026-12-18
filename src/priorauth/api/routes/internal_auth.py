@@ -33,17 +33,29 @@ reads the token from the link's fragment and sends it here in a body, never in a
   guarded by its old state (unused, invited), so of two parallel accepts only one wins.
 - It never signs the person in: they go to the sign-in page with their new password.
 - The token is never logged or stored; only its SHA-256 is looked up.
+
+POST /internal/auth/password/forgot, /password/reset/check and /password/reset (ACC-12, guide
+ch. 7):
+- Forgot always answers 202 with the same body. The lookup, the new token (older reset links
+  deleted) and the email run in a BackgroundTask after the response, so unknown, no-email,
+  disabled and valid accounts also take the same time. Limits: FORGOT per address (slowapi)
+  and FORGOT_PER_ACCOUNT_PER_HOUR per account (counted in the audit log); over the account
+  limit nothing is sent, and the answer is still the same.
+- Reset check and reset work like invite check and accept, for a "reset" token of an ACTIVE
+  user (a disabled or deleted account cannot reset). Reset also raises session_version
+  (every device signed out), clears the lockout and sends the "password changed" email.
 """
 
 from __future__ import annotations
 
 import asyncio
+import logging
 from datetime import datetime, timedelta
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import or_, select, update
+from sqlalchemy import func, or_, select, update
 
 from priorauth.accounts.audit import record
 from priorauth.accounts.passwords import (
@@ -53,21 +65,29 @@ from priorauth.accounts.passwords import (
     hash_password,
     verify_password,
 )
-from priorauth.accounts.tokens import hash_token
+from priorauth.accounts.tokens import hash_token, new_token
 from priorauth.api import limits
 from priorauth.api.deps import _session_ended, accounts_db, settings_dep
 from priorauth.api.errors import ApiError
 from priorauth.api.limits import client_ip_key, limiter
 from priorauth.config import Settings
+from priorauth.email import password_changed_email, reset_email
+from priorauth.service.admin_users import account_link, send_quietly
 from priorauth.storage.accounts import (
+    add_token,
+    audit_events,
     auth_tokens,
+    delete_tokens,
     find_token_by_hash,
     get_user,
+    get_user_by_email,
     get_user_by_username,
     users,
     utcnow,
 )
 from priorauth.storage.db import Database
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/internal/auth", tags=["internal-auth"])
 
@@ -308,20 +328,28 @@ def check_session(request: Request, body: SessionRequest) -> SessionResponse:
     )
 
 
-def _find_invite(conn: Any, token: str, now: datetime) -> tuple[dict, dict]:
-    """The invite token row and its user, or invalid_token for every kind of failure."""
+def _find_token(
+    conn: Any, token: str, now: datetime, purpose: str, status: str, invalid: ApiError
+) -> tuple[dict, dict]:
+    """The token row and its user, or `invalid` for every kind of failure: unknown, used,
+    expired, another purpose, or a user who is not (any more) in `status`."""
     row = find_token_by_hash(conn, hash_token(token)) if token else None
     if (
         row is None
-        or row["purpose"] != "invite"
+        or row["purpose"] != purpose
         or row["used_at"] is not None
         or row["expires_at"] <= now
     ):
-        raise _invalid_token()
+        raise invalid
     user = get_user(conn, row["user_id"])
-    if user is None or user["status"] != "invited":
-        raise _invalid_token()
+    if user is None or user["status"] != status:
+        raise invalid
     return row, user
+
+
+def _find_invite(conn: Any, token: str, now: datetime) -> tuple[dict, dict]:
+    """The invite token row and its (still invited) user, or invalid_token."""
+    return _find_token(conn, token, now, "invite", "invited", _invalid_token())
 
 
 def _accept_invite(
@@ -405,3 +433,228 @@ async def accept_invite(
     db = _db(request)
     await asyncio.to_thread(_accept_invite, db, settings, request, body.token, body.password)
     return Response(status_code=204)
+
+
+# --- forgot and reset password (ACC-12, guide ch. 7) ------------------------------------
+
+
+class ForgotRequest(BaseModel):
+    username_or_email: str = Field(min_length=1, max_length=254)
+
+
+class ForgotResponse(BaseModel):
+    message: str
+
+
+class ResetCheckRequest(BaseModel):
+    token: str = Field(max_length=TOKEN_MAX)
+
+
+class ResetCheckResponse(BaseModel):
+    username: str
+    display_name: str
+
+
+class ResetRequest(BaseModel):
+    token: str = Field(max_length=TOKEN_MAX)
+    password: str = Field(min_length=1, max_length=4 * MAX_LENGTH)  # see InviteAcceptRequest
+
+
+INVALID_RESET_TOKEN = (
+    "This reset link is not valid any more. Ask for a new one on the Forgot password page."
+)
+
+
+def _forgot_message(settings: Settings) -> str:
+    return (
+        f"If an account matches, we sent a link. It works for {settings.reset_ttl_minutes} minutes."
+    )
+
+
+def _invalid_reset_token() -> ApiError:
+    return ApiError(400, "invalid_token", INVALID_RESET_TOKEN)
+
+
+def _find_reset(conn: Any, token: str, now: datetime) -> tuple[dict, dict]:
+    """The reset token row and its (still active) user, or invalid_token: a disabled or
+    deleted account cannot reset its password, whatever links it still holds."""
+    return _find_token(conn, token, now, "reset", "active", _invalid_reset_token())
+
+
+def _resets_in_last_hour(conn: Any, user_id: str, now: datetime) -> int:
+    """Reset links this account got in the last hour (self-service and admin), from the
+    audit log: exact across instances, and older tokens are deleted so cannot be counted."""
+    return conn.execute(
+        select(func.count())
+        .select_from(audit_events)
+        .where(
+            audit_events.c.action == "auth.password_reset_requested",
+            audit_events.c.target_id == user_id,
+            audit_events.c.at >= now - timedelta(hours=1),
+        )
+    ).scalar_one()
+
+
+def _find_account(conn: Any, username_or_email: str) -> dict | None:
+    typed = username_or_email.strip()
+    if "@" in typed:  # usernames cannot hold "@" (USERNAME_PATTERN)
+        return get_user_by_email(conn, typed)
+    return get_user_by_username(conn, typed)
+
+
+def _send_reset_link(
+    db: Database, settings: Settings, request: Request, username_or_email: str
+) -> None:
+    """The work behind forgot password, run after the response is sent (BackgroundTask), so
+    every answer takes the same time. Only an active account with an email, under its hourly
+    limit, gets a link. Never raises: a failure is logged by exception type only (never the
+    typed name, the address or the link)."""
+    try:
+        token, token_hash = new_token()
+        now = _now()
+        expires = now + timedelta(minutes=settings.reset_ttl_minutes)
+        with db.engine.begin() as conn:
+            user = _find_account(conn, username_or_email)
+            if user is None or user["status"] != "active" or not user["email"]:
+                return
+            if _resets_in_last_hour(conn, user["id"], now) >= limits.FORGOT_PER_ACCOUNT_PER_HOUR:
+                return
+            delete_tokens(conn, user["id"], "reset")
+            add_token(
+                conn,
+                user_id=user["id"],
+                purpose="reset",
+                token_hash=token_hash,
+                expires_at=expires,
+            )
+            record(
+                conn,
+                None,
+                "auth.password_reset_requested",
+                "user",
+                user["id"],
+                user["username"],
+                "success",
+                request,
+                ttl_minutes=settings.reset_ttl_minutes,
+            )
+        url = account_link(settings, "reset-password", token)
+        send_quietly(settings, user["email"], reset_email(user["display_name"], url, expires))
+    except Exception as exc:  # noqa: BLE001  the person already has their answer
+        logger.warning("forgot password failed: %s", type(exc).__name__)
+
+
+def _reset_password(
+    db: Database, settings: Settings, request: Request, token: str, password: str
+) -> dict:
+    """Set a new password from a reset link and end every session. Returns the user (for
+    the "password changed" email). Runs in a worker thread (hashing is slow)."""
+    with db.engine.connect() as conn:
+        row, user = _find_reset(conn, token, _now())
+    reason = check_password(password, user["username"], user["display_name"], settings=settings)
+    if reason is not None:
+        raise ApiError(422, "weak_password", WEAK_PASSWORD[reason], reason)
+    new_hash = hash_password(password)  # slow: outside the transaction
+    now = _now()
+    with db.engine.begin() as conn:  # an ApiError raised inside rolls everything back
+        used = conn.execute(
+            update(auth_tokens)
+            .where(
+                auth_tokens.c.id == row["id"],
+                auth_tokens.c.used_at.is_(None),
+                auth_tokens.c.expires_at > now,
+            )
+            .values(used_at=now)
+        )
+        if used.rowcount != 1:  # a parallel reset won, or the link ran out meanwhile
+            raise _invalid_reset_token()
+        changed = conn.execute(
+            update(users)
+            .where(users.c.id == user["id"], users.c.status == "active")
+            .values(
+                password_hash=new_hash,
+                password_changed_at=now,
+                session_version=users.c.session_version + 1,  # every device signed out
+                failed_attempts=0,
+                locked_until=None,
+                updated_at=now,
+            )
+        )
+        if changed.rowcount != 1:  # disabled or deleted by an admin meanwhile
+            raise _invalid_reset_token()
+        record(
+            conn,
+            user,
+            "auth.password_reset_completed",
+            "user",
+            user["id"],
+            user["username"],
+            "success",
+            request,
+        )
+    return {**user, "password_changed_at": now}
+
+
+def _send_password_changed(settings: Settings, user: dict) -> None:
+    send_quietly(
+        settings,
+        user["email"],
+        password_changed_email(user["display_name"], user["password_changed_at"]),
+    )
+
+
+@router.post(
+    "/password/forgot",
+    status_code=202,
+    response_model=ForgotResponse,
+    summary="Ask for a password reset link (Next.js server only)",
+    responses={202: {"description": "The same answer whether or not an account matches"}},
+)
+@limiter.limit(limits.FORGOT, key_func=client_ip_key)
+def forgot_password(
+    request: Request,
+    body: ForgotRequest,
+    background: BackgroundTasks,
+    settings: Annotated[Settings, Depends(settings_dep)],
+) -> ForgotResponse:
+    db = _db(request)
+    background.add_task(_send_reset_link, db, settings, request, body.username_or_email)
+    return ForgotResponse(message=_forgot_message(settings))
+
+
+@router.post(
+    "/password/reset/check",
+    response_model=ResetCheckResponse,
+    summary="Check a reset link before showing the new-password form (Next.js server only)",
+    responses={400: {"description": "invalid_token, the same body for every failure"}},
+)
+@limiter.limit(limits.RESET, key_func=client_ip_key)
+def check_reset(request: Request, body: ResetCheckRequest) -> ResetCheckResponse:
+    db = _db(request)
+    with db.engine.connect() as conn:
+        _, user = _find_reset(conn, body.token, _now())
+    return ResetCheckResponse(username=user["username"], display_name=user["display_name"])
+
+
+@router.post(
+    "/password/reset",
+    status_code=204,
+    summary="Set a new password from a reset link and end every session (Next.js server only)",
+    responses={
+        400: {"description": "invalid_token, the same body for every failure"},
+        422: {"description": "weak_password, with the failed rule in error.reason"},
+    },
+)
+@limiter.limit(limits.RESET, key_func=client_ip_key)
+async def reset_password(
+    request: Request,
+    body: ResetRequest,
+    background: BackgroundTasks,
+    settings: Annotated[Settings, Depends(settings_dep)],
+) -> Response:
+    db = _db(request)
+    user = await asyncio.to_thread(
+        _reset_password, db, settings, request, body.token, body.password
+    )
+    background.add_task(_send_password_changed, settings, user)
+    return Response(status_code=204)  # FastAPI attaches the background task

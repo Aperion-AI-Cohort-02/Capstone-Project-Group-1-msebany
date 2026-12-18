@@ -110,12 +110,32 @@
   or everything rolls back (a second parallel accept gets invalid_token); audit
   user.invite_accepted with the new user as actor. Never signs anyone in. limits.INVITE
   (10/minute per X-Client-IP, each route). The token is never logged; tests/api/test_invite.py.
+- Forgot and reset password (ACC-12; guide ch. 7), also in internal_auth.py:
+  POST /internal/auth/password/forgot {username_or_email} -> ALWAYS 202 with the same body. The
+  lookup (email if it holds "@", else username), the new reset token (RESET_TTL_MINUTES, older
+  reset tokens deleted), audit auth.password_reset_requested {ttl_minutes} (actor none, only on
+  a match) and the email run in a BackgroundTask after the response, so the time is the same
+  too; only an ACTIVE account WITH an email gets one. Limits: limits.FORGOT (5/hour per
+  X-Client-IP) and FORGOT_PER_ACCOUNT_PER_HOUR (3), counted from the account's
+  auth.password_reset_requested rows in the last hour (admin "Send reset link" counts too);
+  over it nothing is sent and the answer is unchanged. A failure in the task is logged by
+  exception type only. POST /password/reset/check {token} -> {username, display_name} and
+  POST /password/reset {token, password} -> 204 work like invite check/accept (one 400
+  invalid_token, 422 weak_password keeps the link) for a "reset" token of an ACTIVE user (a
+  disabled or deleted account cannot reset); reset also raises session_version (every device
+  signed out), clears failed_attempts and locked_until, sets password_changed_at, audits
+  auth.password_reset_completed (actor = the user) and sends the "password changed" email in a
+  BackgroundTask. limits.RESET (10/minute per X-Client-IP, each). Email helpers shared with
+  the admin service: service/admin_users.send_quietly and account_link.
+  tests/api/test_password_reset.py.
 - Audit log (ACC-07; guide ch. 9). What is recorded, always through accounts/audit.record
   (allow-listed detail keys per action):
   - access.denied {permission, method, path}: every 403 (api/deps.require).
   - auth.login_succeeded, auth.login_failed {reason}, auth.locked {minutes}: sign-in (ACC-05).
   - user.imported / user.invited / user.created {role}, auth.password_reset_requested,
     user.unlocked: the accounts CLI (actor "system:cli", ACC-03).
+  - auth.password_reset_requested {ttl_minutes} (forgot password, no actor; only when an
+    account matched) and auth.password_reset_completed (actor = the user): ACC-12.
   - Case events (api/routes/_audit.record_case_event; actor = the caller, target = the case):
     case.created {source: sample|upload, documents: count for uploads} (POST /cases),
     case.run_started (POST runs, after the run lock is taken), case.decided {decision}

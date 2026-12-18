@@ -191,6 +191,21 @@ for every unusable link. On success it clears the form and goes to
 through without a session, and `next.config.ts` sends `Referrer-Policy: no-referrer` for it. The
 sign-in and invite pages share `components/features/AuthLayout.tsx`.
 
+### Forgot and reset password (`/forgot-password`, `/reset-password`, public)
+
+"Forgot password?" under the sign-in form opens `/forgot-password`
+(`components/features/ForgotPasswordForm.tsx`, action in `app/forgot-password/actions.ts`). It
+always answers "If an account matches, we sent a link. It works for 30 minutes.", whatever was
+typed, and says "No email on your account? Ask your administrator." The emailed link is
+`APP_BASE_URL/reset-password#t=<token>`: `ResetPasswordForm.tsx` handles it like the invite page
+(token from the fragment, `/internal/auth/password/reset/check` first, then `/reset`), using the
+password fields shared with the invite form (`components/features/NewPasswordFields.tsx`). On
+success it goes to `/login?username=<u>&reason=changed` ("Your password was changed."); every
+other session of the account has ended. Both pages are public in `proxy.ts` and get
+`Referrer-Policy: no-referrer` in `next.config.ts`. The sign-in page says "Sign in with your
+PriorAuth Intelligence account." and shows the use notice "Authorized users only. Activity is
+recorded."
+
 End-to-end tests and screenshots (`e2e/dashboard.spec.ts` and `e2e/processing.spec.ts`, which
 cover the list, the empty and loading states, mid-run progress and both kinds of reconnect;
 `e2e/new-case.spec.ts`, `e2e/approval.spec.ts` (decision dialogs, rollback, injection warning,

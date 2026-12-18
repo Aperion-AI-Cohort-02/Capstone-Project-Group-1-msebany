@@ -513,6 +513,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/auth/password/forgot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask for a password reset link (Next.js server only) */
+        post: operations["forgot_password_internal_auth_password_forgot_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/auth/password/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set a new password from a reset link and end every session (Next.js server only) */
+        post: operations["reset_password_internal_auth_password_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/auth/password/reset/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check a reset link before showing the new-password form (Next.js server only) */
+        post: operations["check_reset_internal_auth_password_reset_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/internal/auth/session": {
         parameters: {
             query?: never;
@@ -1042,6 +1093,16 @@ export interface components {
              */
             score: 0 | 1;
         };
+        /** ForgotRequest */
+        ForgotRequest: {
+            /** Username Or Email */
+            username_or_email: string;
+        };
+        /** ForgotResponse */
+        ForgotResponse: {
+            /** Message */
+            message: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1270,6 +1331,25 @@ export interface components {
             missing_documents?: components["schemas"]["MissingDocument"][];
             risk?: components["schemas"]["RiskScore"] | null;
             route: components["schemas"]["Route"];
+        };
+        /** ResetCheckRequest */
+        ResetCheckRequest: {
+            /** Token */
+            token: string;
+        };
+        /** ResetCheckResponse */
+        ResetCheckResponse: {
+            /** Display Name */
+            display_name: string;
+            /** Username */
+            username: string;
+        };
+        /** ResetRequest */
+        ResetRequest: {
+            /** Password */
+            password: string;
+            /** Token */
+            token: string;
         };
         /** ReviewerMessage */
         ReviewerMessage: {
@@ -2881,6 +2961,115 @@ export interface operations {
             };
             /** @description invalid_credentials, the same body for every failure */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forgot_password_internal_auth_password_forgot_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotRequest"];
+            };
+        };
+        responses: {
+            /** @description The same answer whether or not an account matches */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForgotResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_password_internal_auth_password_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description invalid_token, the same body for every failure */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description weak_password, with the failed rule in error.reason */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    check_reset_internal_auth_password_reset_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResetCheckResponse"];
+                };
+            };
+            /** @description invalid_token, the same body for every failure */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

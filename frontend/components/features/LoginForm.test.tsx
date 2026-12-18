@@ -7,7 +7,12 @@ let search = new URLSearchParams()
 vi.mock("next/navigation", () => ({ useSearchParams: () => search }))
 vi.mock("@/app/login/actions", () => ({ login: vi.fn() }))
 
-import { ACCOUNT_READY_MESSAGE, LoginForm, SESSION_ENDED_MESSAGE } from "./LoginForm"
+import {
+  ACCOUNT_READY_MESSAGE,
+  LoginForm,
+  PASSWORD_CHANGED_MESSAGE,
+  SESSION_ENDED_MESSAGE,
+} from "./LoginForm"
 
 afterEach(() => {
   search = new URLSearchParams()
@@ -37,5 +42,31 @@ describe("LoginForm", () => {
     expect(screen.getByLabelText("Username")).toHaveValue("cnew")
     await waitFor(() => expect(screen.getByLabelText("Password")).toHaveFocus())
     expect(await seriousAxeViolations(container)).toEqual([])
+  })
+
+  it("fills in the username and says the password was changed after a reset", async () => {
+    search = new URLSearchParams("username=vera&reason=changed")
+    const { container } = render(<LoginForm />)
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Your password was changed. Sign in with your new password."
+    )
+    expect(PASSWORD_CHANGED_MESSAGE).toContain("Your password was changed")
+    expect(screen.getByLabelText("Username")).toHaveValue("vera")
+    await waitFor(() => expect(screen.getByLabelText("Password")).toHaveFocus())
+    expect(await seriousAxeViolations(container)).toEqual([])
+  })
+
+  it("ignores reasons that are object keys, not notices", () => {
+    search = new URLSearchParams("reason=toString")
+    render(<LoginForm />)
+    expect(screen.queryByRole("status")).toBeNull()
+  })
+
+  it("links to forgot password under the form", () => {
+    render(<LoginForm />)
+    const link = screen.getByRole("link", { name: "Forgot password?" })
+    expect(link).toHaveAttribute("href", "/forgot-password")
+    const button = screen.getByRole("button", { name: "Sign in" })
+    expect(button.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })

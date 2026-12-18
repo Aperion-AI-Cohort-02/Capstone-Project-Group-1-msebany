@@ -216,7 +216,7 @@ def _audit(conn: Connection, actor: Any, action: str, user: dict, request: Any, 
     record(conn, actor, action, "user", user["id"], user["username"], "success", request, **details)
 
 
-def _send(settings: Settings, to: str | None, email: Any) -> bool:
+def send_quietly(settings: Settings, to: str | None, email: Any) -> bool:
     """Send after the commit; never raises. Logs the exception type only (never the address
     or the link)."""
     if not to:
@@ -228,7 +228,7 @@ def _send(settings: Settings, to: str | None, email: Any) -> bool:
         return False
 
 
-def _link(settings: Settings, page: str, token: str) -> str:
+def account_link(settings: Settings, page: str, token: str) -> str:
     return f"{settings.app_base_url}/{page}#t={token}"
 
 
@@ -287,9 +287,9 @@ def invite(
             if get_user_by_username(conn, username) is not None:
                 raise AdminError(409, "username_taken", "This username is taken.") from None
         raise AdminError(409, "email_taken", "Another account uses this email address.") from None
-    url = _link(settings, "invite", token)
+    url = account_link(settings, "invite", token)
     inviter = getattr(actor, "display_name", None) or actor.username
-    sent = _send(
+    sent = send_quietly(
         settings,
         result["email"],
         invite_email(result["display_name"], result["username"], inviter, role, url, expires),
@@ -320,9 +320,9 @@ def resend_invite(
             conn, actor, "user.invite_resent", user, request, ttl_hours=settings.invite_ttl_hours
         )
         result = _view(conn, user_id)
-    url = _link(settings, "invite", token)
+    url = account_link(settings, "invite", token)
     inviter = getattr(actor, "display_name", None) or actor.username
-    sent = _send(
+    sent = send_quietly(
         settings,
         result["email"],
         invite_email(
@@ -423,8 +423,10 @@ def password_reset(
             ttl_minutes=settings.reset_ttl_minutes,
         )
         result = _view(conn, user_id)
-    url = _link(settings, "reset-password", token)
-    sent = _send(settings, result["email"], reset_email(result["display_name"], url, expires))
+    url = account_link(settings, "reset-password", token)
+    sent = send_quietly(
+        settings, result["email"], reset_email(result["display_name"], url, expires)
+    )
     return LinkResult(result, url, sent)
 
 

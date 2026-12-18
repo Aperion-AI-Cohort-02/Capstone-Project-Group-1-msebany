@@ -1,49 +1,30 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import {
-  CircleAlertIcon,
-  CircleCheckIcon,
-  CircleIcon,
-  LoaderCircleIcon,
-  RotateCwIcon,
-} from "lucide-react"
+import { LoaderCircleIcon, RotateCwIcon } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
-import { useForm, useWatch } from "react-hook-form"
-import { z } from "zod"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { useForm } from "react-hook-form"
 
 import { acceptInvite, checkInvite } from "@/app/invite/actions"
+import {
+  ErrorNotice as Notice,
+  NewPasswordFields,
+  newPasswordSchema,
+  type NewPasswordValues,
+  takeTokenFromLocation,
+} from "@/components/features/NewPasswordFields"
 import { Button } from "@/components/ui/button"
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { FieldGroup } from "@/components/ui/field"
 import { Skeleton } from "@/components/ui/skeleton"
-import { PASSWORD_MIN_LENGTH, passwordHints } from "@/lib/auth/password-rules"
-import { cn } from "@/lib/utils"
+
+export { tokenFromHash } from "@/components/features/NewPasswordFields"
 
 export const INVALID_INVITE = "This invite link is not valid any more."
 export const UNAVAILABLE =
   "Setting up accounts is not available right now. Try again in a few minutes, or ask your administrator."
 export const RATE_LIMITED = "Too many attempts from your network. Wait a minute and try again."
-
-/** The token is in the link's fragment (#t=...), which the browser never sends to a server:
- * it stays out of request logs and Referer headers. Never read it from the path or query. */
-export function tokenFromHash(hash: string): string | null {
-  const token = new URLSearchParams(hash.replace(/^#/, "")).get("t")
-  return token ? token : null
-}
-
-const schema = z
-  .object({
-    password: z.string().min(1, "Enter a password."),
-    confirm: z.string().min(1, "Repeat the password."),
-  })
-  .refine((v) => v.password === v.confirm, {
-    message: "The passwords do not match.",
-    path: ["confirm"],
-  })
-type Values = z.infer<typeof schema>
 
 type Invitee = { username: string; displayName: string }
 type View =
@@ -86,11 +67,7 @@ export function InviteForm() {
 
   useEffect(() => {
     if (tokenRef.current === null) {
-      tokenRef.current = tokenFromHash(window.location.hash)
-      // Take the token out of the address bar and history once it is in memory.
-      if (window.location.hash) {
-        window.history.replaceState(null, "", window.location.pathname)
-      }
+      tokenRef.current = takeTokenFromLocation()
     }
     void check()
   }, [check])
@@ -128,13 +105,11 @@ function SetPasswordForm({
 }) {
   const router = useRouter()
   const [formError, setFormError] = useState<string | null>(null)
-  const form = useForm<Values>({
-    resolver: zodResolver(schema),
+  const form = useForm<NewPasswordValues>({
+    resolver: zodResolver(newPasswordSchema),
     defaultValues: { password: "", confirm: "" },
   })
-  const { errors, isSubmitting } = form.formState
-  const password = useWatch({ control: form.control, name: "password" })
-  const hints = passwordHints(password, invitee.username, invitee.displayName)
+  const { isSubmitting } = form.formState
 
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null)
@@ -172,62 +147,11 @@ function SetPasswordForm({
           <span className="font-mono font-medium">{invitee.username}</span>.
         </p>
         {formError ? <Notice id="invite-error">{formError}</Notice> : null}
-        {/* Lets password managers save the new password under the right username. */}
-        <input
-          type="text"
-          name="username"
-          autoComplete="username"
-          value={invitee.username}
-          readOnly
-          hidden
+        <NewPasswordFields
+          form={form}
+          username={invitee.username}
+          displayName={invitee.displayName}
         />
-        <Field data-invalid={!!errors.password}>
-          <FieldLabel htmlFor="new-password">New password</FieldLabel>
-          <Input
-            id="new-password"
-            type="password"
-            autoComplete="new-password"
-            aria-invalid={!!errors.password}
-            aria-describedby="password-hint password-rules"
-            {...form.register("password")}
-          />
-          <FieldDescription id="password-hint">
-            At least {PASSWORD_MIN_LENGTH} characters. A few unrelated words work well.
-          </FieldDescription>
-          <ul id="password-rules" aria-label="Password rules" className="flex flex-col gap-1">
-            {hints.map((hint) => (
-              <li
-                key={hint.id}
-                className={cn(
-                  "flex items-center gap-2 text-sm",
-                  hint.met ? "text-success" : "text-muted-foreground"
-                )}
-              >
-                {hint.met ? (
-                  <CircleCheckIcon aria-hidden className="size-4 shrink-0" />
-                ) : (
-                  <CircleIcon aria-hidden className="size-4 shrink-0" />
-                )}
-                <span>
-                  {hint.label}
-                  <span className="sr-only">{hint.met ? ": done" : ": not yet"}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <FieldError errors={[errors.password]} />
-        </Field>
-        <Field data-invalid={!!errors.confirm}>
-          <FieldLabel htmlFor="repeat-password">Repeat password</FieldLabel>
-          <Input
-            id="repeat-password"
-            type="password"
-            autoComplete="new-password"
-            aria-invalid={!!errors.confirm}
-            {...form.register("confirm")}
-          />
-          <FieldError errors={[errors.confirm]} />
-        </Field>
         <Button type="submit" size="lg" disabled={isSubmitting} className="w-full">
           {isSubmitting ? <LoaderCircleIcon aria-hidden className="animate-spin" /> : null}
           {isSubmitting ? "Creating account…" : "Create account"}
@@ -253,19 +177,6 @@ function InvalidInvite() {
         <Link href="/login">Go to sign in</Link>
       </Button>
     </div>
-  )
-}
-
-function Notice({ id, children }: { id?: string; children: ReactNode }) {
-  return (
-    <p
-      id={id}
-      role="alert"
-      className="flex gap-2 rounded-md border border-destructive/30 bg-destructive-muted px-3 py-2 text-sm"
-    >
-      <CircleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-destructive" />
-      {children}
-    </p>
   )
 }
 

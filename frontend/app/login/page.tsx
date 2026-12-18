@@ -1,3 +1,4 @@
+import { ShieldCheckIcon } from "lucide-react"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
@@ -7,12 +8,19 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 export const metadata: Metadata = { title: "Sign in" }
 
+/** Use notice (guide ch. 11): common on healthcare systems; activity is in the audit log. */
+const USE_NOTICE = "Authorized users only. Activity is recorded."
+
 export default function LoginPage() {
   return (
-    <AuthLayout title="Sign in" description="Use your demo reviewer account.">
+    <AuthLayout title="Sign in" description="Sign in with your PriorAuth Intelligence account.">
       <Suspense fallback={<LoginFormSkeleton />}>
         <LoginForm />
       </Suspense>
+      <p className="flex gap-2 border-t pt-4 text-xs text-muted-foreground">
+        <ShieldCheckIcon aria-hidden className="size-4 shrink-0" />
+        {USE_NOTICE}
+      </p>
     </AuthLayout>
   )
 }

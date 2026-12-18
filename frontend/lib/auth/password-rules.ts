@@ -1,6 +1,6 @@
 /**
  * The password rules from FastAPI's accounts/passwords.py, as live hints for forms that set a
- * password (/invite now, reset and My account later). Hints only: the server decides, and it
+ * password (/invite and /reset-password now, My account later). Hints only: the server decides, and it
  * also refuses common and breached passwords, which the browser cannot check.
  */
 
