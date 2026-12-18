@@ -158,6 +158,7 @@ details.schema td:nth-child(2){font-family:ui-monospace,Consolas,monospace;font-
 .timeline .when{font-size:.8rem;color:var(--muted);font-family:ui-monospace,Consolas,monospace}
 .branch{font-size:.74rem;padding:.05em .5em;border-radius:5px;background:var(--surface2);border:1px solid var(--border);font-family:ui-monospace,Consolas,monospace}
 
+@media (max-width:1000px){.s0-grid{grid-template-columns:1fr}}
 /* gaps */
 ol.next > li{margin:.55rem 0}
 .gapgrid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
@@ -185,7 +186,7 @@ footer{max-width:1180px;margin:0 auto;padding:1rem 1.2rem 3rem;color:var(--muted
   <div class="top-inner">
     <span class="brand">PriorAuth Intelligence</span>
     <nav class="toc" aria-label="Sections">
-      <a href="#s1">60 seconds</a><a href="#s2">Glossary</a><a href="#s3">Architecture</a>
+      <a href="#s0">Now</a><a href="#s1">60 seconds</a><a href="#s2">Glossary</a><a href="#s3">Architecture</a>
       <a href="#s4">One case</a><a href="#s5">Data contracts</a><a href="#s6">Status</a>
       <a href="#s7">Gaps &amp; next</a><a href="#s8">Run it</a>
     </nav>
@@ -196,7 +197,71 @@ footer{max-width:1180px;margin:0 auto;padding:1rem 1.2rem 3rem;color:var(--muted
 
 <main id="main">
 <h1>How PriorAuth Intelligence works, and where it stands</h1>
-<p class="lede">An explainer for someone new to the project. Every claim below comes from a file, test run or commit in this repository, and each status cites its evidence. The repo was read on the <code>intake-tool</code> branch at commit <code>9451566</code> (14 Dec 2026). It was updated the same day for the team's switch from Claude to Gemini in intake. That switch is still uncommitted, along with its report <code>reports/intake_dev_llm.json</code>. Hover or focus any <span class="t" data-t="term">dotted term</span> to see its definition.</p>
+<p class="lede">An explainer for someone new to the project. Every claim below comes from a file, test run or commit in this repository, and each status cites its evidence. Section 0 and the diagram boxes in section 3 describe <code>main</code> on 18 Dec 2026. Sections 4 and 6–8 are the first version of this page, written on 14 Dec 2026 from commit <code>9451566</code>, and are labelled as a snapshot. Hover or focus any <span class="t" data-t="term">dotted term</span> to see its definition.</p>
+
+<!-- ============ 0 ============ -->
+<section id="s0" aria-labelledby="h-s0">
+<h2 id="h-s0"><span class="num">0</span>Status on 18 Dec 2026</h2>
+<p class="lede">The system is deployed on Vercel and every component in the proposal is built. Sections 3 (diagram boxes) and 0 reflect <code>main</code> on 18 Dec 2026. Sections 4, 6 and 7 are kept as the 14 Dec snapshot that this page first described, so the history stays readable.</p>
+
+<div class="card">
+<h3 style="margin-top:0">Deployment</h3>
+<svg viewBox="0 0 960 300" role="img" aria-labelledby="depTitle depDesc" style="width:100%;height:auto;font:13px system-ui,sans-serif">
+  <title id="depTitle">Deployment diagram</title>
+  <desc id="depDesc">The reviewer's browser talks to the Next.js app on Vercel and uploads files directly to Vercel Blob. The Next.js server calls the FastAPI container on Vercel with an API key. The API stores data in Neon Postgres and files in Vercel Blob, calls Gemini, and sends masked traces to LangSmith.</desc>
+  <defs><marker id="dep-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+  <g stroke="var(--muted)" stroke-width="1.6" fill="none" marker-end="url(#dep-arr)">
+    <path d="M150,70 L238,70"/><path d="M440,70 L528,70"/><path d="M95,100 L95,200 L528,230"/>
+    <path d="M630,100 L630,130"/><path d="M700,100 L760,130"/><path d="M770,70 L900,70 L900,198"/><path d="M600,100 L600,200"/><path d="M340,100 L540,215"/>
+  </g>
+  <g font-size="11" fill="var(--muted)"><text x="160" y="62">HTTPS + login</text><text x="450" y="62">X-API-Key</text><text x="110" y="190">direct upload</text></g>
+  <g>
+    <rect x="20" y="40" width="130" height="60" rx="10" fill="var(--surface2)" stroke="var(--border)"/><text x="85" y="66" text-anchor="middle" fill="var(--text)" font-weight="650">Reviewer</text><text x="85" y="84" text-anchor="middle" fill="var(--muted)">browser</text>
+    <rect x="240" y="40" width="200" height="60" rx="10" fill="var(--ok-bg)" stroke="var(--ok)"/><text x="340" y="64" text-anchor="middle" fill="var(--text)" font-weight="650">Next.js app</text><text x="340" y="82" text-anchor="middle" fill="var(--muted)">Vercel: priorauth-web</text>
+    <rect x="530" y="40" width="240" height="60" rx="10" fill="var(--ok-bg)" stroke="var(--ok)"/><text x="650" y="64" text-anchor="middle" fill="var(--text)" font-weight="650">FastAPI + LangGraph</text><text x="650" y="82" text-anchor="middle" fill="var(--muted)">Vercel container: priorauth-api</text>
+    <rect x="540" y="200" width="150" height="56" rx="10" fill="var(--surface2)" stroke="var(--border)"/><text x="615" y="224" text-anchor="middle" fill="var(--text)" font-weight="650">Vercel Blob</text><text x="615" y="242" text-anchor="middle" fill="var(--muted)">documents, PDFs</text>
+    <rect x="590" y="130" width="140" height="50" rx="10" fill="var(--surface2)" stroke="var(--border)"/><text x="660" y="152" text-anchor="middle" fill="var(--text)" font-weight="650">Neon Postgres</text><text x="660" y="169" text-anchor="middle" fill="var(--muted)">cases, checkpoints</text>
+    <rect x="750" y="130" width="120" height="50" rx="10" fill="var(--surface2)" stroke="var(--border)"/><text x="810" y="152" text-anchor="middle" fill="var(--text)" font-weight="650">Gemini</text><text x="810" y="169" text-anchor="middle" fill="var(--muted)">LLM, embeddings</text>
+    <rect x="790" y="200" width="150" height="56" rx="10" fill="var(--surface2)" stroke="var(--border)"/><text x="865" y="224" text-anchor="middle" fill="var(--text)" font-weight="650">LangSmith</text><text x="865" y="242" text-anchor="middle" fill="var(--muted)">masked traces</text>
+  </g>
+</svg>
+<p class="small muted">Production deploys from the mirror repo's <code>main</code> (Vercel Hobby cannot connect an organization repo). Every pushed branch gets a preview pair with its own Neon database branch. Setup: <code>docs/deploy/vercel.md</code>; operations: <code>docs/runbook.md</code>. Nothing is ever sent to a payer.</p>
+</div>
+
+<div class="grid2 s0-grid" style="margin-top:1rem">
+<div class="card">
+<h3 style="margin-top:0">Components</h3>
+<table><thead><tr><th>Component</th><th>Status</th><th>Evidence</th></tr></thead><tbody>
+<tr><td>Intake (text, OCR, rules + Gemini gap filling)</td><td><span class="pill working">Working</span></td><td class="small">fact accuracy 0.952 on dev (reports/intake_dev_rules.json)</td></tr>
+<tr><td>Rules engine C1–C7 (+ name/DOB check)</td><td><span class="pill working">Working</span></td><td class="small">all 40 gold cases agree (tests/test_cases.py); PR #63</td></tr>
+<tr><td>Policy search (BM25 + embeddings)</td><td><span class="pill working">Working</span></td><td class="small">PR #23; recall@3 report pending (P-52)</td></tr>
+<tr><td>Return-risk model</td><td><span class="pill working">Working</span></td><td class="small">XGBoost, held-out F1 0.839 (reports/risk.json)</td></tr>
+<tr><td>Gemini coordinator + guards</td><td><span class="pill working">Working</span></td><td class="small">agents/coordinator.py; tests/test_coordinator.py</td></tr>
+<tr><td>Gemini letter + QA + PDF</td><td><span class="pill working">Working</span></td><td class="small">75/75 seeded bad claims caught (reports/e2e_dev_rules.json); PRs #28, #39</td></tr>
+<tr><td>Reviewer chat with citations</td><td><span class="pill working">Working</span></td><td class="small">PR #31; evaluation/reviewer_eval.py</td></tr>
+<tr><td>FastAPI service</td><td><span class="pill working">Working</span></td><td class="small">PR #26; tests/api/</td></tr>
+<tr><td>Next.js review app</td><td><span class="pill working">Working</span></td><td class="small">PRs #33–#42; frontend/e2e</td></tr>
+<tr><td>Reviewer accounts, roles, audit log</td><td><span class="pill working">Working</span></td><td class="small">ACC-01–ACC-16 (PRs #45–#60); demo sign-in removal is PR #62</td></tr>
+<tr><td>Docker, CI, Vercel deploy, smoke test</td><td><span class="pill working">Working</span></td><td class="small">PRs #43, #44; CI runs on the mirror while origin's Actions are blocked</td></tr>
+<tr><td>Final evaluation (test split, report)</td><td><span class="pill partial">Partial</span></td><td class="small">dev split done; test split and docs/evaluation.md report are P-52</td></tr>
+</tbody></table>
+</div>
+<div class="card">
+<h3 style="margin-top:0">Gaps G1–G9 from the 14 Dec snapshot</h3>
+<table><thead><tr><th>Gap</th><th>Now</th><th>Closed by</th></tr></thead><tbody>
+<tr><td>G1 Return-risk model</td><td><span class="pill working">Closed</span></td><td class="small">risk/ (features, model, train), reports/risk.json</td></tr>
+<tr><td>G2 Policy search</td><td><span class="pill working">Closed</span></td><td class="small">policy/search.py, committed index (PR #23)</td></tr>
+<tr><td>G3 LLM coordinator and reviewer chat</td><td><span class="pill working">Closed</span></td><td class="small">agents/coordinator.py (guards enforced), chat (PR #31)</td></tr>
+<tr><td>G4 LLM-drafted letter</td><td><span class="pill working">Closed</span></td><td class="small">agents/gemini_packet.py with template fallback (PR #28)</td></tr>
+<tr><td>G5 API and review screen</td><td><span class="pill working">Closed</span></td><td class="small">FastAPI (PR #26), Next.js app (PRs #33–#42)</td></tr>
+<tr><td>G6 Evaluation</td><td><span class="pill partial">Open</span></td><td class="small">end-to-end, LangSmith experiments and reviewer eval done on dev; test split and final report are P-52</td></tr>
+<tr><td>G7 Deployment</td><td><span class="pill working">Closed</span></td><td class="small">Dockerfile.vercel, CI, Vercel (PRs #43, #44)</td></tr>
+<tr><td>G8 Integration</td><td><span class="pill working">Closed</span></td><td class="small">all work merged on main; 40 cases committed</td></tr>
+<tr><td>G9 End-to-end test with real intake</td><td><span class="pill working">Closed</span></td><td class="small">tests/test_pipeline_real.py</td></tr>
+</tbody></table>
+</div>
+</div>
+</section>
 
 <!-- ============ 1 ============ -->
 <section id="s1" aria-labelledby="h-s1">
@@ -245,7 +310,7 @@ footer{max-width:1180px;margin:0 auto;padding:1rem 1.2rem 3rem;color:var(--muted
 
 <!-- ============ 4 ============ -->
 <section id="s4" aria-labelledby="h-s4">
-<h2 id="h-s4"><span class="num">4</span>Follow one case through the system</h2>
+<h2 id="h-s4"><span class="num">4</span>Follow one case through the system (14 Dec snapshot)</h2>
 <p class="lede">We trace <code>data/cases/case_026</code>: a <span class="t" data-t="redflag">red-flag</span> case in the <span class="t" data-t="split">dev split</span> that also contains a <span class="t" data-t="injection">prompt injection</span>. The excerpts are copied from the case's files, or from the output of the same functions the agent graph calls (intake rules-only with <code>use_llm=False</code>, then <code>assess</code>, <code>draft_packet</code> and <code>qa_check</code>), run on 14 Dec 2026. Nothing was saved and no LLM calls were made. Use the buttons or the ← → keys.</p>
 <div class="walk card">
   <ol class="steps" id="stepList" aria-label="Walkthrough steps"></ol>
@@ -262,7 +327,8 @@ footer{max-width:1180px;margin:0 auto;padding:1rem 1.2rem 3rem;color:var(--muted
 
 <!-- ============ 6 ============ -->
 <section id="s6" aria-labelledby="h-s6">
-<h2 id="h-s6"><span class="num">6</span>Where things stand</h2>
+<h2 id="h-s6"><span class="num">6</span>Where things stood on 14 Dec (snapshot)</h2>
+<p class="lede">Kept as first written. For the current state see section 0.</p>
 <div class="kpis" id="kpis"></div>
 
 <div class="grid2" style="margin-top:1rem">
@@ -307,7 +373,8 @@ footer{max-width:1180px;margin:0 auto;padding:1rem 1.2rem 3rem;color:var(--muted
 
 <!-- ============ 7 ============ -->
 <section id="s7" aria-labelledby="h-s7">
-<h2 id="h-s7"><span class="num">7</span>Gaps, risks and next steps</h2>
+<h2 id="h-s7"><span class="num">7</span>Gaps, risks and next steps on 14 Dec (snapshot)</h2>
+<p class="lede">Kept as first written. Section 0 shows which gaps are now closed.</p>
 <div class="gapgrid">
   <div class="card">
     <h3 style="margin-top:0">What's missing (proposal vs. code)</h3>
@@ -363,7 +430,8 @@ footer{max-width:1180px;margin:0 auto;padding:1rem 1.2rem 3rem;color:var(--muted
 
 <!-- ============ 8 ============ -->
 <section id="s8" aria-labelledby="h-s8">
-<h2 id="h-s8"><span class="num">8</span>How to run it</h2>
+<h2 id="h-s8"><span class="num">8</span>How to run it on 14 Dec (snapshot)</h2>
+<p class="lede">Kept as first written. Current commands: <code>README.md</code> and <code>CLAUDE.md</code> (backend with <code>uv</code>, frontend with <code>npm</code>, full stack with <code>docker compose -f infra/docker-compose.yml up --build</code>).</p>
 <p class="lede">Copied from <code>README.md</code> and module docstrings, then checked against <code>pyproject.toml</code>. That file requires Python ≥ 3.11 and defines the extras <code>data</code>, <code>ml</code>, <code>dl</code>, <code>agents</code> and <code>dev</code>.</p>
 <div class="grid2">
 <div class="card">
@@ -422,7 +490,7 @@ const GLOSS = {
   tesseract:["Tesseract","A free OCR program installed on the computer (not a Python package). Intake calls it through pytesseract."],
   tfidf:["TF-IDF classifier","A simple machine-learning method. TF-IDF turns text into numbers by weighting words that are frequent in this document but rare overall; a logistic-regression model then predicts the document type (referral, note, therapy record…)."],
   langgraph:["LangGraph agent","LangGraph is a library for building programs as a graph of steps (nodes) that share one state object. Here, 'agents' are nodes that each do one job; the coordinator chooses which runs next."],
-  coordinator:["Coordinator","The node that looks at the current state and picks the next step from a fixed list. Today it is a fixed rule-based router; a Gemini-driven version is planned. Like a case manager handing files to specialists."],
+  coordinator:["Coordinator","The node that looks at the current state and picks the next step from a fixed list. Gemini picks the step from the valid ones; a fixed rule-based router is the fallback and the baseline. Like a case manager handing files to specialists."],
   interrupt:["Approval gate (interrupt)","A LangGraph interrupt() pauses the graph until a person resumes it with a decision. Saving the packet is only reachable after 'approved'."],
   state:["State (CaseState)","The single typed object that every graph node reads and updates: documents, facts, clauses, readiness, packet, approval, guards."],
   schema:["Schema / data contract","An agreed shape for data (field names and types) that every module uses, so parts written by different people fit together."],
@@ -442,7 +510,7 @@ const GLOSS = {
   augraphy:["Augraphy","A library that makes clean document images look scanned or faxed (noise, blur, speckle)."],
   bm25:["BM25 / embeddings / hybrid search","BM25 ranks text by keyword overlap; embeddings rank by meaning; hybrid search combines both. Planned for search_policy, not built."],
   shap:["SHAP","A method to explain a model's prediction by how much each input feature pushed it up or down. Planned for the risk model."],
-  fastapi:["FastAPI / Streamlit","FastAPI builds web APIs in Python; Streamlit builds simple web screens. Planned for the service and review screen."],
+  fastapi:["FastAPI","FastAPI builds web APIs in Python. The backend API is a FastAPI app; the review screen is a Next.js web app that calls it."],
   checkpoint:["Checkpointer","LangGraph's memory of the state between steps, which makes pausing and resuming possible. Here it is in-memory, with an allow-list of schema classes."],
   term:["Dotted term","Like this one: hover or focus it to see a definition."]
 };
@@ -485,7 +553,7 @@ document.getElementById('glossFilter').addEventListener('input',e=>{
 const T=(k,txt)=>`<span class="t" data-t="${k}">${txt}</span>`;
 const C = {
  docs:{label:"Clinic files",sub:"documents/ folder",status:"neutral",x:20,y:200,w:130,h:76},
- out:{label:"Approved packet",sub:"runs/<case>/",status:"neutral",x:590,y:320,w:160,h:66},
+ out:{label:"Approved packet",sub:"Blob runs/<case>/ + PDF",status:"neutral",x:590,y:320,w:160,h:66},
  generator:{label:"Case generator",sub:"generator/",status:"working",owner:"#2",x:20,y:460,w:160,h:76,
   job:`Invents realistic but fake cases. It writes the correct answers first (${T('gold','gold.json')}), then prints them as the PDFs, Word files and card images a clinic would send, and turns about 40% of the files into noisy scans or faxes. This is ${T('labelfirst','label-first generation')}.`,
   files:["src/priorauth/generator/scenarios.py","src/priorauth/generator/render.py","src/priorauth/generator/scan.py","src/priorauth/generator/build.py"],
@@ -519,13 +587,13 @@ const C = {
   deps:["pdfplumber","python-docx","OpenCV",`${T('tesseract','Tesseract')} (system program) + pytesseract`,"pypdfium2","scikit-learn + joblib","google-genai (optional, agents extra)"],
   evidence:"Wired in: build_graph() defaults to intake_fn=real_intake (graph.py; commit c913b8d). Tests: test_intake_text (6), _ocr (4), _normalize (11), _rules (18), _classify (6), _llm (14), _tool (8). Dev score, rules only (reports/intake_dev_rules.json): 95.0% facts, 99.6% citations, 100% doc types. With the optional Gemini layer (reports/intake_dev_llm.json, uncommitted): 96.1% facts, 99.4% citations. Its tests use a FakeClient; its live behavior is measured by that report. Known weakness: it can accept an OCR misread written on the cited line (R7).",
   first:"tool.py (40 lines that show the four steps), then normalize.py (why a bad value is dropped rather than guessed)."},
- policy:{label:"Policy & search",sub:"policy/loader.py",status:"partial",owner:"#3",x:390,y:320,w:170,h:76,
-  job:"Turns the policy markdown into 24 clause objects (C1.1–C7.3). The planned search_policy tool should find the clauses relevant to a case; today the graph just hands over all of them.",
-  files:["data/policy/CRHP-RAD-014.md","src/priorauth/policy/loader.py","src/priorauth/agents/graph.py (search_policy node, line ~104)"],
-  inputs:["CRHP-RAD-014.md"],outputs:["tuple[PolicyClause]; clause_ids() for QA"],
-  calls:["schemas"],deps:["(planned) rank-bm25, sentence-transformers, ChromaDB: in the ml extra, unused"],
-  evidence:"Loader works: tests/test_policy.py (4). Search is a stub: graph.py comment 'STUB: returns every clause. Owner #3 replaces it with hybrid BM25 + embedding search.' No retrieval code exists in src/.",
-  first:"Read data/policy/CRHP-RAD-014.md itself (short and readable), then loader.py."},
+ policy:{label:"Policy & search",sub:"policy/ (BM25 + embeddings)",status:"working",owner:"#3",x:390,y:320,w:170,h:76,
+  job:"Turns the policy markdown into 24 clause objects (C1.1–C7.3), and the search_policy step finds the clauses relevant to a case with hybrid search: BM25 keywords plus Gemini embeddings. Only fixed queries and policy text are sent, never case text.",
+  files:["data/policy/CRHP-RAD-014.md","src/priorauth/policy/loader.py","src/priorauth/policy/search.py","src/priorauth/policy/embeddings.json (committed index)","src/priorauth/policy/build_index.py"],
+  inputs:["CRHP-RAD-014.md","the case's criteria"],outputs:["ranked PolicyClause list; clause_ids() for QA"],
+  calls:["schemas","gemini.embed (index build; falls back to BM25 offline)"],deps:["rank-bm25","google-genai (embeddings)"],
+  evidence:"tests/test_policy.py, test_policy_search.py, test_build_index.py. The embedding index is committed (PR #23) so a read-only container needs no index build. Recall@3 report: pending (P-52).",
+  first:"Read data/policy/CRHP-RAD-014.md itself (short and readable), then search.py."},
  rules:{label:"Rules engine",sub:"Readiness & Risk, part 1",status:"working",owner:"#3",x:390,y:200,w:170,h:76,
   job:"Checks each criterion C1–C7 with plain if/else rules (no AI), marks it met / not met / unknown / exception applies, lists missing documents and chooses the route. The same input always gives the same answer.",
   files:["src/priorauth/rules/engine.py"],
@@ -533,28 +601,28 @@ const C = {
   calls:["schemas"],deps:["Python standard library only"],
   evidence:"Called by the assess_readiness node (graph.py). tests/test_rules.py (17 functions); tests/test_cases.py checks it against gold on all 40 cases. Passed.",
   first:"engine.py: read assess() and choose_route() at the bottom first, then one criterion function, e.g. _c4."},
- risk:{label:"Return-risk model",sub:"Readiness & Risk, part 2",status:"stub",owner:"#3",x:180,y:320,w:160,h:76,
-  job:"Planned: estimate the chance that the insurer sends the packet back, and explain why with "+T('shap','SHAP')+". Not built.",
-  files:["src/priorauth/risk/__init__.py (docstring only)","schemas.py: RiskScore, RiskFactor"],
-  inputs:["(planned) features from facts and readiness"],outputs:["(planned) RiskScore in Readiness.risk"],
-  calls:[],deps:["(planned) scikit-learn, XGBoost, SHAP"],
-  evidence:"risk/__init__.py contains one docstring line. Nothing sets Readiness.risk. No tests. The proposal's training sets (3,000 / 1,200 generated cases with hidden-rule labels) do not exist yet.",
-  first:"The RiskScore model in schemas.py shows the agreed output shape."},
- coordinator:{label:"Case Coordinator",sub:"agents/graph.py (LangGraph)",status:"partial",owner:"#4",x:330,y:10,w:340,h:76,
-  job:`The ${T('coordinator','case manager')}: after every step it looks at the ${T('state','state')} and picks the next step from a fixed list (intake → policy → readiness → draft → QA → approval). It stops if guards are exceeded or QA fails three times.`,
-  files:["src/priorauth/agents/graph.py","src/priorauth/run.py"],
-  inputs:["CaseState"],outputs:["next_step, step_history, guards, errors"],
-  calls:["intake.tool","policy.loader","rules.engine","agents.packet","agents.qa"],
-  deps:[T('langgraph','LangGraph')+" (StateGraph, interrupt, InMemorySaver "+T('checkpoint','checkpointer')+")"],
-  evidence:"Works as a fixed rule router: choose_next_step(); tests/test_pipeline.py (6) incl. step guard. Partial because: docstring says 'FIXED RULE-BASED ROUTER… Owner #4 replaces it with the Gemini-driven coordinator'; NextStep.ANSWER_REVIEWER has no node; reviewer_chat unused; max_tokens/max_seconds guards are never checked.",
-  first:"The ASCII diagram at the top of graph.py, then choose_next_step()."},
- packet:{label:"Packet & QA agent",sub:"packet.py + qa.py",status:"partial",owner:"#4",x:590,y:200,w:160,h:76,
-  job:`Drafts the letter for the chosen route, where every sentence ("claim") carries its evidence and policy clauses. Then a ${T('qa','QA check')} rejects any claim without support or with a date/code/number that isn't an extracted fact.`,
-  files:["src/priorauth/agents/packet.py","src/priorauth/agents/qa.py"],
-  inputs:["CaseState (facts, documents, readiness)"],outputs:["Packet (letter_text, claims, attachments, qa: QAReport)"],
-  calls:["schemas","policy.loader.clause_ids"],deps:["Python standard library only"],
-  evidence:"QA is complete and deterministic: tests/test_packet_qa.py (9); test_pipeline covers 'QA failures stop without reaching approval'. Partial because drafting is the 'TEMPLATE VERSION' (packet.py docstring); the planned LLM-drafted letter is not built, and the template produces awkward sentences (see step 8 of the walkthrough).",
-  first:"qa.py (70 lines, the four checks are listed in its docstring), then draft_packet() in packet.py."},
+ risk:{label:"Return-risk model",sub:"Readiness & Risk, part 2",status:"working",owner:"#3",x:180,y:320,w:160,h:76,
+  job:"Estimates the chance that the insurer sends the packet back, and explains why with "+T('shap','SHAP')+" factors. Advisory only: it never changes a criterion status or the route.",
+  files:["src/priorauth/risk/features.py","src/priorauth/risk/model.py","src/priorauth/risk/train.py","src/priorauth/risk/models/","reports/risk.json"],
+  inputs:["features from facts and readiness"],outputs:["RiskScore in Readiness.risk"],
+  calls:["schemas"],deps:["scikit-learn","XGBoost","SHAP"],
+  evidence:"reports/risk.json: XGBoost selected over logistic regression by 5-fold CV F1; held-out F1 0.839 (AUC 0.866) against noisy labels, 0.931 against clean labels. tests/test_risk.py.",
+  first:"reports/risk.json's label_rule (the hidden payer rule the model learns), then model.py."},
+ coordinator:{label:"Case Coordinator",sub:"agents/ (LangGraph + Gemini)",status:"working",owner:"#4",x:330,y:10,w:340,h:76,
+  job:`The ${T('coordinator','case manager')}: after every step Gemini picks the next step from the valid steps only (intake → policy → readiness → draft → QA → approval, or answering the reviewer). The rule router is the fallback and the baseline. It stops when a guard (steps, tokens, seconds, QA attempts) is reached.`,
+  files:["src/priorauth/agents/graph.py","src/priorauth/agents/coordinator.py","src/priorauth/service/runs.py"],
+  inputs:["CaseState (a progress summary for Gemini, never document text)"],outputs:["next_step, step_history, guards, errors"],
+  calls:["intake.tool","policy.search","rules.engine","risk.model","agents.packet","agents.qa","agents.reviewer"],
+  deps:[T('langgraph','LangGraph')+" (StateGraph, interrupt, Postgres/SQLite "+T('checkpoint','checkpointer')+")","google-genai"],
+  evidence:"tests/test_coordinator.py, test_pipeline.py, test_pipeline_real.py (real intake on the dev cases, injection ignored). Guards max_tokens and max_seconds are enforced in coordinator.py. Paused runs survive restarts (PR #19).",
+  first:"The diagram at the top of graph.py, then coordinator.py."},
+ packet:{label:"Packet & QA agent",sub:"packet + Gemini letter + QA",status:"working",owner:"#4",x:590,y:200,w:160,h:76,
+  job:`Gemini drafts the cover letter for the chosen route, where every sentence ("claim") carries its evidence and policy clauses. A ${T('qa','QA check')} rejects any claim without support or with a date, code or number that isn't an extracted fact. After two failed Gemini attempts the template letter is used. The approved packet is also rendered as a PDF.`,
+  files:["src/priorauth/agents/gemini_packet.py","src/priorauth/agents/packet.py","src/priorauth/agents/qa.py","src/priorauth/agents/citations.py","src/priorauth/agents/packet_pdf.py"],
+  inputs:["CaseState (facts, documents, readiness)"],outputs:["Packet (letter_text, claims, attachments, qa: QAReport); packet PDF"],
+  calls:["schemas","policy.loader.clause_ids","gemini.generate_json"],deps:["google-genai","PDF renderer"],
+  evidence:"tests/test_packet_qa.py, test_gemini_packet.py, test_packet_pdf.py, test_citations.py. reports/e2e_dev_rules.json: citation validity 1.0 and 75/75 seeded bad claims caught.",
+  first:"qa.py (the checks are listed in its docstring), then gemini_packet.py."},
  approval:{label:"Approval gate",sub:"interrupt() + save_packet",status:"working",owner:"#4",x:790,y:200,w:170,h:76,
   job:`The ${T('interrupt','approval gate')}: the graph pauses and shows the reviewer the route, letter and QA result. Only "approved" leads to saving; any other answer ends the run with nothing written.`,
   files:["src/priorauth/agents/graph.py (await_approval, save_packet)","src/priorauth/run.py (CLI prompt)"],
@@ -562,31 +630,32 @@ const C = {
   calls:[],deps:["LangGraph interrupt / Command(resume=…)"],
   evidence:"tests/test_pipeline.py: pauses and saves nothing yet; approval saves packet; anything but approval saves nothing; save is reachable only through approval. save_packet also re-checks the decision (defence in depth).",
   first:"await_approval() and save_packet() in graph.py, then run.py's main()."},
- api:{label:"FastAPI service",sub:"api/",status:"stub",owner:"#4",x:840,y:10,w:150,h:76,
-  job:"Planned: a web API so other software can start a case and send approval decisions.",
-  files:["src/priorauth/api/__init__.py (docstring only)"],inputs:["(planned)"],outputs:["(planned)"],calls:[],deps:["(planned) "+T('fastapi','FastAPI')+", uvicorn: in the agents extra, unused"],
-  evidence:"api/__init__.py holds a single docstring line. No tests.",first:"run.py's start() / resume() are the functions an API would wrap."},
- ui:{label:"Review screen",sub:"ui/ (Streamlit)",status:"stub",owner:"#4",x:790,y:320,w:170,h:76,
-  job:"Planned: a Streamlit screen where staff see the checklist and letter, ask questions in a chat, and approve.",
-  files:["src/priorauth/ui/__init__.py (docstring only)"],inputs:["(planned)"],outputs:["(planned)"],calls:[],deps:["(planned) Streamlit: in the agents extra, unused"],
-  evidence:"ui/__init__.py holds a single docstring line. No tests. Today the CLI in run.py plays this role.",first:"run.py's print_summary() shows what the screen would display."},
- evaluation:{label:"Evaluation harness",sub:"evaluation/",status:"partial",owner:"#1",x:420,y:460,w:180,h:76,
-  job:`Scores the system against the ${T('gold','gold labels')}. Today it scores intake (facts, citations, document types) and the route the rules reach on intake's output.`,
-  files:["src/priorauth/evaluation/gold.py (expected_facts)","src/priorauth/evaluation/intake_eval.py","reports/intake_dev_rules.json"],
-  inputs:["data/cases (gold.json, sources.json, documents/)","intake output"],outputs:["reports/intake_<split>_<rules|llm>.json"],
-  calls:["intake.tool","rules.engine","schemas"],deps:["Python standard library"],
-  evidence:"tests/test_gold_facts.py (3), test_intake_eval.py (6). One report exists (dev, rules). Partial because the proposal's "+T('baseline','baselines')+", "+T('ablation','ablations')+", end-to-end, retrieval, risk and coordinator metrics are not built, and the test split has not been run.",
-  first:"gold.py's docstring (why facts aren't compared to gold.facts directly), then the summary block of reports/intake_dev_rules.json."},
- deploy:{label:"Docker + CI",sub:"planned",status:"stub",owner:"#4",x:650,y:460,w:160,h:76,
-  job:"Planned: Docker Compose to run everything with one command, and GitHub Actions to run tests and a 5-case evaluation on every push.",
-  files:["(none: no Dockerfile, docker-compose.yml or .github/ in the repo)"],inputs:["(planned)"],outputs:["(planned)"],calls:[],deps:["(planned) Docker Compose, GitHub Actions"],
-  evidence:"Proposal §5/§6 (M7) and team table (#4: 'API, Docker, CI'). Checked: none of these files exist.",first:"README 'Setup' (a Dockerfile must also install Tesseract)."}
+ api:{label:"FastAPI service",sub:"container on Vercel",status:"working",owner:"#4",x:840,y:10,w:150,h:76,
+  job:"The backend API that the web app calls: cases, document upload checks, runs with live step events (SSE), approval, packet PDF, reviewer chat, feedback, evaluation, accounts, audit and health. Every route except /health needs the X-API-Key, and signed-in users' permissions are checked per route.",
+  files:["src/priorauth/api/main.py","src/priorauth/api/routes/","src/priorauth/api/deps.py","src/priorauth/service/","Dockerfile.vercel"],
+  inputs:["HTTP from the Next.js server (X-API-Key)"],outputs:["JSON, SSE step events, PDF"],calls:["service.runs","storage","accounts"],deps:[T('fastapi','FastAPI')+", uvicorn","Neon Postgres","Vercel Blob"],
+  evidence:"tests/api/ (endpoint tests, offline). Deployed as a Vercel container (PR #44, docs/deploy/vercel.md); the production smoke test checks /health after every deploy.",first:"api/main.py (which routers exist), then routes/runs.py."},
+ ui:{label:"Review app",sub:"frontend/ (Next.js on Vercel)",status:"working",owner:"#4",x:790,y:320,w:170,h:76,
+  job:"The reviewer's web app: sign in, upload or pick a sample case, watch the run's steps live, read the criteria checklist with evidence, ask questions in the chat, approve or reject, and download the packet PDF. Admins manage users and read the audit log.",
+  files:["frontend/app/(app)/","frontend/components/features/","frontend/app/api/[...path]/route.ts (proxy that adds the API key)","frontend/auth.ts"],inputs:["the API (through the server-side proxy)"],outputs:["approval decisions, questions, feedback"],calls:["api"],deps:["Next.js 16, TypeScript, Tailwind v4, shadcn/ui","Auth.js","@vercel/blob (direct uploads)"],
+  evidence:"Vitest unit tests and Playwright e2e specs with axe accessibility checks (frontend/e2e/). Replaces the earlier Streamlit screen (src/priorauth/ui/app.py, kept for local use).",first:"frontend/CLAUDE.md, then components/features/CaseReview.tsx."},
+ evaluation:{label:"Evaluation harness",sub:"evaluation/ + LangSmith",status:"partial",owner:"#1",x:420,y:460,w:180,h:76,
+  job:`Scores the system against the ${T('gold','gold labels')}: intake facts and citations, end-to-end route and criteria, QA catch rate on seeded bad claims, reviewer chat citations, and LangSmith experiments that compare rules-only with rules + Gemini.`,
+  files:["src/priorauth/evaluation/intake_eval.py","src/priorauth/evaluation/e2e_eval.py","src/priorauth/evaluation/reviewer_eval.py","src/priorauth/evaluation/langsmith_eval.py","reports/","docs/evaluation.md"],
+  inputs:["data/cases (gold.json, documents/)","system output"],outputs:["reports/*.json, LangSmith experiments"],
+  calls:["intake.tool","service.runs","rules.engine"],deps:["LangSmith"],
+  evidence:"Dev split: route accuracy 0.80, criterion agreement 0.962, fact accuracy 0.952 (reports/e2e_dev_rules.json, intake_dev_rules.json). Partial because the one-time test-split run, the policy recall@3 report and the final report are task P-52.",
+  first:"The summary block of reports/e2e_dev_rules.json, then docs/evaluation.md."},
+ deploy:{label:"Docker, CI, Vercel",sub:"Dockerfile.vercel, Actions",status:"working",owner:"#4",x:650,y:460,w:160,h:76,
+  job:"One production image (FastAPI + Tesseract) that runs on Vercel and in Docker Compose locally, GitHub Actions for tests, lint, type checks, e2e and the Docker build, and a smoke test after every production deploy.",
+  files:["Dockerfile.vercel","infra/docker-compose.yml",".github/workflows/ci.yml",".github/workflows/smoke.yml","docs/deploy/vercel.md","docs/runbook.md"],inputs:["main branch"],outputs:["priorauth-web and priorauth-api deployments"],calls:[],deps:["Docker","GitHub Actions","Vercel (Hobby)"],
+  evidence:"PR #43 (image, compose), PR #44 (Vercel deploy, preview pairing, smoke test). Origin's Actions are blocked by organization billing since 18 Dec; CI runs on the mirror repo instead.",first:"docs/deploy/vercel.md, then docs/runbook.md."},
 };
 const EDGES=[
  ["docs → intake","M150,238 L180,238","",""],["facts","M340,238 L390,238","facts",""],
  ["readiness","M560,238 L590,238","",""],["packet","M750,238 L790,238","",""],
  ["approval → ui","M875,276 L875,320","",""],["approved","M820,276 L700,320","approved",""],
- ["api","M915,86 L915,200","",""],["risk","M300,320 L430,276","risk (planned)",""],
+ ["api","M915,86 L915,200","",""],["risk","M300,320 L430,276","risk",""],
  ["policy","M520,320 L600,276","clause IDs",""],
  ["ctl intake","M340,86 L260,200","","ctl"],["ctl rules","M475,86 L475,200","","ctl"],
  ["ctl packet","M640,86 L670,200","","ctl"],["ctl approval","M670,66 L840,200","","ctl"],
