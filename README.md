@@ -1,255 +1,171 @@
 # PriorAuth Intelligence (Capstone Project, Group 1)
 
-A multi-agent system that prepares prior-authorization packets for a lumbar spine MRI
-(CPT 72148) under a fictional payer policy, CRHP-RAD-014. It is administrative only: it
-does not diagnose, decide medical necessity or submit anything to a payer. See
-[docs/proposal.docx](docs/proposal.docx).
+PriorAuth Intelligence prepares prior-authorization packets for a lumbar spine MRI (CPT 72148)
+under a fictional payer policy, CRHP-RAD-014. A clinic's documents go in: referral order,
+insurance card, clinical note, therapy record. A team of agents reads them, checks each policy
+criterion with a deterministic rules engine and drafts a cover letter in which every claim cites
+a document line. A quality check rejects any claim it cannot trace to a line. A person then
+reviews the result and approves, rejects or asks for changes. It is **administrative only**: it
+does not diagnose, does not decide medical necessity and never submits anything to a payer. All
+data is synthetic.
 
-## Setup
+**Live app:** <https://priorauth-web.vercel.app> (accounts by invitation; ask an admin) ·
+**API health:** <https://prior-auth-intelligence.vercel.app/health>
 
-The project uses Python 3.12 (`.python-version`) and exact dependency versions from
-`uv.lock`, the same versions CI and the Docker image install. Install
-[uv](https://docs.astral.sh/uv/) once:
-Windows `winget install astral-sh.uv`; macOS/Linux `curl -LsSf https://astral.sh/uv/install.sh | sh`.
-uv fetches Python 3.12 itself if it isn't installed.
+![Case review: each criterion with its status and cited lines; the cited line shown in its document](docs/images/review-screen.png)
 
-```bash
-uv sync --extra dev                # core + tests in .venv (tests needing other extras are skipped)
-uv sync --extra dev --extra data   # add the extras for your area: data, ml, agents, server, eval, dl
-uv sync --extra dev --extra data --extra ml --extra agents   # the full test suite (what CI runs)
-cp .env.example .env               # then fill in API keys (Windows cmd: copy .env.example .env)
-uv run pytest
-```
+## Architecture
 
-`uv run <cmd>` runs inside `.venv`. You can also activate it (Windows
-`.venv\Scripts\activate`, macOS/Linux `source .venv/bin/activate`) and run `pytest`
-directly. `uv sync` makes `.venv` match exactly the extras you name, removing any others,
-so list all the ones you want each time (`uv run` leaves installed extras alone).
+![Deployment: the reviewer's browser uses the Next.js app on Vercel, which calls the FastAPI and LangGraph container on Vercel with an API key; the API keeps data in Neon Postgres and files in Vercel Blob, calls Gemini and sends masked traces to LangSmith](docs/images/architecture.png)
 
-To change dependencies, edit `pyproject.toml`, run `uv lock`, and commit `uv.lock` with
-it. CI installs with `uv sync --locked` and fails if the two disagree.
-
-On Windows, keep the clone outside a OneDrive-synced folder. OneDrive can lock files
-inside `.venv`, and `uv sync` then fails to remove packages ("Access is denied").
-
-pip alternative (Python 3.12; installs the newest versions allowed by `pyproject.toml`,
-not the locked ones):
-
-```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
-pip install -e ".[dev]"            # or ".[dev,data,ml,agents]" for the full suite
-pytest
-```
-
-`server` is the runtime for the API (intake, policy search, risk scoring, agent graph,
-FastAPI, Postgres checkpointer), without training or data-generation packages. `dl` adds
-torch and transformers for the DistilBERT page classifier: a large install, only for
-whoever trains it.
-
-Runs paused for approval are kept as LangGraph checkpoints (`agents/graph.make_checkpointer`),
-so they survive a restart. `PRIORAUTH_CHECKPOINTER` picks the store: `auto` (default) uses
-Postgres when `DATABASE_URL` is set, else `<cache_dir>/review_checkpoints.sqlite`; `postgres`,
-`sqlite` and `memory` force one. Unit tests use `memory`; the CLI and the evaluation always
-run in memory. `tests/test_checkpointer.py` also resumes a run through Postgres when
-`PRIORAUTH_TEST_DATABASE_URL` is set (CI sets it to a Postgres service container).
-
-The intake tool also needs the Tesseract OCR program (not a pip package). Windows:
-`winget install UB-Mannheim.TesseractOCR` (found automatically in `C:\Program Files\Tesseract-OCR`);
-macOS: `brew install tesseract`; Debian/Ubuntu and Docker: `apt-get install tesseract-ocr`.
-If it lives elsewhere, set `TESSERACT_CMD` in `.env`. Without it, OCR tests are skipped and
-scanned files and insurance cards yield no facts.
-
-## Docker
-
-`Dockerfile.vercel` (repo root) is the production API image: FastAPI + Tesseract, only the
-`server` extra from `uv.lock`, a non-root user, port from `PORT` (default 8080). Vercel's
-Container Runtime builds it; Cloud Run can run the same image. It holds the sample cases'
-documents and the committed `reports/*.json`, never `.env`, tests or the cases' `clean/` text.
-
-```bash
-docker build -f Dockerfile.vercel -t priorauth-api .
-docker run -p 8080:8080 -e BACKEND_API_KEY=local-dev-only-key priorauth-api   # /docs, /health
-
-# Full stack: api + Postgres 16 + Next.js dev server (frontend/.env.local for the login)
-docker compose -f infra/docker-compose.yml up --build    # http://localhost:3000
-```
-
-OCR tests inside the image (tests and the full cases are mounted, pytest goes to `/tmp`):
-
-```bash
-docker run --rm -v "$PWD/tests:/app/tests:ro" -v "$PWD/data/cases:/app/data/cases:ro" \
-  priorauth-api sh -c "pip install -q --target /tmp/pt pytest && \
-  PYTHONPATH=/tmp/pt python -m pytest -q -p no:cacheprovider tests/test_intake_ocr.py"
-```
-
-## Accounts
-
-Everyone signs in with their own account. Accounts live in the database (`users`,
-`auth_tokens`, `audit_events`; the backend creates the tables on its next start). Nobody
-signs up alone: an admin invites a person, and the invite link lets them choose a password.
-Every change to an account, and every case event, is written to the audit log.
-
-| Role | Can | Cannot |
+| Part | Technology | Where |
 |---|---|---|
-| `viewer` | See cases, reviews, packets and the evaluation page; own account | Create cases, run, approve, chat, send feedback |
-| `reviewer` | Everything a viewer can, plus create cases, start runs, approve / reject / request changes, chat, feedback | See or change accounts, read the audit log |
-| `admin` | Everything a reviewer can, plus manage users (invite, role, disable, unlock, reset, delete) and read and export the audit log | Change their own role, or demote, disable or delete the last active admin |
+| Web app | Next.js 16, TypeScript, Tailwind v4, shadcn/ui, Auth.js | `frontend/`, Vercel project `priorauth-web` |
+| API | FastAPI, server-sent events for run progress | `src/priorauth/api/`, Vercel container `priorauth-api` (`Dockerfile.vercel`) |
+| Agents | LangGraph: coordinator, readiness and risk, packet and QA, reviewer answers | `src/priorauth/agents/` |
+| Intake | Tesseract OCR, TF-IDF page classifier, labelled-line rules; Gemini only fills gaps, with a cited line | `src/priorauth/intake/` |
+| Rules and risk | Deterministic rules for C1–C7; XGBoost return-risk score | `src/priorauth/rules/`, `risk/` |
+| Data | Postgres (Neon): cases, accounts, audit log, graph checkpoints; Vercel Blob: documents, PDFs | `src/priorauth/storage/` |
+| Tracing | LangSmith, prompts and answers masked | `src/priorauth/tracing.py` |
 
-Roles and their permissions: `src/priorauth/api/permissions.py` (`ROLE_PERMISSIONS`, mirrored in
-`frontend/lib/auth/roles.ts`). How to use the screens: [docs/user-guide.md](docs/user-guide.md).
-Invite, unlock, break-glass and key rotation: [docs/runbooks/accounts.md](docs/runbooks/accounts.md).
+Four rules hold everywhere: a packet is saved only after a person approves it; criterion statuses
+come from the rules engine, never from an LLM; document text is untrusted data and every LLM value
+must cite a real line; nothing is ever sent to a payer. The interactive tour of the design is
+[docs/architecture.html](docs/architecture.html) (open it in a browser).
 
-**Seeding a new database.** The command line (`python -m priorauth.accounts`) needs
-`DATABASE_URL` and writes an audit row for every change (actor `system:cli`). It never prints a
-password or hash; the one-time link it prints is a secret, so send it only to that person.
+## Quick start (Docker Compose)
 
-1. Create the first admin with `create-admin` (below).
-2. The admin signs in and invites everyone else: Admin → Users → Invite user.
+Runs the API, Postgres 16 and the web app on your machine, the same shape as production. Needs
+[Docker](https://docs.docker.com/get-docker/), Git and Node.js (only to make a random key in step 1).
 
 ```bash
-# The first admin: prints a set-password link (valid INVITE_TTL_HOURS, 72 h; base APP_BASE_URL)
-uv run python -m priorauth.accounts create-admin --username <name> --display-name "<name>" [--email <address>]
-#   or type the password instead (hidden, twice; never as an argument):  ... --password-prompt
+git clone https://github.com/Aperion-AI-Cohort-02/Capstone-Project-Group-1-msebany.git
+cd Capstone-Project-Group-1-msebany
 
-# Tests and throwaway stacks only: add active reviewers from username:bcrypt-hash pairs in
-# DEMO_USERS, set in this shell (it does not read frontend/.env.local); safe to rerun.
-uv run python -m priorauth.accounts import-demo-users
+# 1. The web app's cookie key (frontend/.env.local is git-ignored)
+node -e "console.log('AUTH_SECRET=' + require('crypto').randomBytes(32).toString('base64url'))" > frontend/.env.local
 
-# Break-glass, when no admin can sign in
-uv run python -m priorauth.accounts reset-link --username <name>   # reset link, 30 min
-uv run python -m priorauth.accounts unlock --username <name>       # clear the sign-in lock
+# 2. Build and start everything (the first build takes a few minutes)
+docker compose -f infra/docker-compose.yml up --build -d
+
+# 3. Your first account, an admin; type a password of at least 15 characters, twice
+docker compose -f infra/docker-compose.yml exec api python -m priorauth.accounts \
+  create-admin --username <name> --display-name "<Your Name>" --password-prompt
 ```
 
-Sign-in goes through `POST /internal/auth/login` (server to server: the Next.js server calls
-it with `X-API-Key`; the browser proxy never forwards `/internal/*`). After `LOCKOUT_THRESHOLD`
-(default 10) wrong passwords in a row an account is locked for `LOCKOUT_MINUTES` (default 15);
-`unlock` above clears it sooner.
+Open <http://localhost:3000>, sign in, choose **New case → Use a sample case → case_001**. The
+API docs are at <http://localhost:8080/docs>. Stop with
+`docker compose -f infra/docker-compose.yml down` (add `-v` to delete the data).
 
-Backend settings for accounts (environment or `.env`, read by `priorauth.config.Settings`):
+Without more settings the stack runs on rules only: no Gemini, no LangSmith, and uploading your
+own files is off (it needs a Vercel Blob token), so use the sample cases. To turn Gemini and
+LangSmith on, put `GEMINI_API_KEY` and the `LANGSMITH_*` variables in a root `.env` (start from
+`.env.example`); the API container reads it.
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `DATABASE_URL` | (none) | Users, tokens and the audit log live here, with the case data |
-| `BACKEND_API_KEY` | (none) | Shared with the Next.js server; unset = every route but `/health` answers 503 |
-| `ALLOWED_ORIGINS` | `http://localhost:3000` | CORS origins, comma-separated |
-| `APP_BASE_URL` | `http://localhost:3000` | Start of invite and reset links; never taken from a request header |
-| `INVITE_TTL_HOURS` / `RESET_TTL_MINUTES` | `72` / `30` | Link lifetimes |
-| `LOCKOUT_THRESHOLD` / `LOCKOUT_MINUTES` | `10` / `15` | Wrong passwords in a row before a lock, and its length |
-| `PASSWORD_MIN_LENGTH` | `15` | Shortest password accepted (8–128) |
-| `PWNED_PASSWORDS` | `on` | Refuse passwords found in breaches (HIBP range API); always off with `PRIORAUTH_OFFLINE` |
-| `EMAIL_MODE`, `RESEND_API_KEY`, `EMAIL_FROM` | see below | How emails are sent |
+## Development setup
 
-The history of the switch from the old `DEMO_USERS` sign-in (Vercel settings per environment,
-checks, rollback): [docs/runbooks/accounts-switch.md](docs/runbooks/accounts-switch.md).
+**Backend:** Python 3.12 and [uv](https://docs.astral.sh/uv/) (`winget install astral-sh.uv`,
+or `curl -LsSf https://astral.sh/uv/install.sh | sh`), plus Tesseract for OCR
+(`winget install UB-Mannheim.TesseractOCR`, `brew install tesseract` or
+`apt-get install tesseract-ocr`).
 
-Invite, reset and "password changed" emails are sent by the backend (`priorauth.email`) in
-one of four modes, set with `EMAIL_MODE`:
+```bash
+uv sync --extra dev --extra data --extra agents --extra ml --extra server
+cp .env.example .env            # optional: Gemini and LangSmith keys
 
-| `EMAIL_MODE` | What happens | Default |
-|---|---|---|
-| `off` | Nothing is sent; the admin copies the link from the screen | when `PRIORAUTH_ENV` is not `local` |
-| `console` | The whole email, link included, is printed in the backend terminal; refused unless `PRIORAUTH_ENV=local` | when `PRIORAUTH_ENV=local` |
-| `outbox` | Each email is written as a JSON file under `<cache dir>/outbox/` (e2e tests, manual QA) | |
-| `resend` | Sent through the Resend REST API; needs `RESEND_API_KEY` and `EMAIL_FROM` (an address on a domain verified in Resend) | |
+# The API on SQLite, no Postgres needed (Git Bash, macOS or Linux shell)
+export DATABASE_URL=sqlite:///.cache/priorauth.db PRIORAUTH_CHECKPOINTER=sqlite \
+       BACKEND_API_KEY=local-dev-only-key
+uv run python -m priorauth.accounts create-admin --username <name> --display-name "<Your Name>" --password-prompt
+uv run uvicorn priorauth.api.main:app --reload --port 8080     # http://localhost:8080/docs
+```
 
-Against a hosted database, put its `DATABASE_URL` in a temporary shell variable for the one
-command, never in a file in the repo.
+One case from the command line, with no API or database (it ends by asking for your decision):
+`uv run python -m priorauth.run data/cases/case_001 --as-of 2026-12-01`.
 
-## Layout
+**Frontend:** Node.js 22 or newer, in a second terminal.
 
-| Path | Contents | Owner |
-|---|---|---|
-| `data/policy/CRHP-RAD-014.md` | The payer policy, clauses C1.1–C7.3 | #3 |
-| `data/cases/` | Generated cases, one folder each, with `gold.json` | #2 |
-| `src/priorauth/schemas.py` | Shared data contracts (facts, criteria, packet, `CaseState`, `GoldCase`) | #1 |
-| `src/priorauth/generator/` | Synthetic case generator | #2 |
-| `src/priorauth/intake/` | `intake_documents` tool: OCR, page classifier, extraction | #2 |
-| `src/priorauth/policy/` | Policy loader and `search_policy` tool | #3 |
-| `src/priorauth/rules/` | Deterministic rules for C1–C7 | #3 |
-| `src/priorauth/risk/` | Return-risk model | #3 |
-| `src/priorauth/agents/` | Coordinator, Readiness & Risk, Packet & QA (LangGraph) | #4 |
-| `src/priorauth/api/`, `ui/` | FastAPI service, Streamlit review screen | #4 |
-| `src/priorauth/evaluation/` | Metrics, baselines, ablations | #1 |
-| `src/priorauth/accounts/`, `email/` | Passwords, tokens, audit helper, account CLI; invite and reset emails | #2 |
-| `src/priorauth/api/permissions.py`, `deps.py` | Roles, permissions, `current_user`, `require()` | #3 |
-| `frontend/` | Next.js app: sign-in, review screens, admin area | #4 |
+```bash
+cd frontend
+npm ci
+# frontend/.env.local needs AUTH_SECRET (as in the quick start, step 1), BACKEND_URL=http://localhost:8080
+# and BACKEND_API_KEY=local-dev-only-key (the same key as the API)
+npm run dev                     # http://localhost:3000
+```
 
-Changes to `schemas.py` or the policy's clause IDs affect every area, so agree on them
-as a team first.
+More detail: [docs/development.md](docs/development.md) (extras, checkpoints, the Docker image,
+accounts and email settings, code layout, the cases, intake, policy search) and
+[frontend/README.md](frontend/README.md) (every frontend variable, sign-in, scripts, e2e tests).
 
-## Evaluation cases
+## Tests
 
-`data/cases/` holds 40 cases: `case_001` is hand-written; `case_002`..`case_040` are
-generated label first by `priorauth.generator` (15 complete, 10 red-flag, 10 missing
-documents, 5 conflicting therapy dates; 5 contain prompt injections; 15 dev, 25 test).
-Each case folder has:
+```bash
+uv run pytest -q                                                    # backend, offline
+uv run ruff check src tests && uv run ruff format --check src tests
+cd frontend && npm run lint && npm run typecheck && npm test        # frontend
+```
 
-- `gold.json`: the true facts, criterion statuses and route (never shown to the agents)
-- `documents/`: what the clinic sends; the only folder the intake tool reads
-- `sources.json`: where each fact was written (file, page, line)
-- `clean/`: clean copies of the ~40% of files that are scanned or faxed (image-only
-  PDFs in `documents/`), for checking OCR; never read by intake
+Tests never call Gemini or LangSmith (`PRIORAUTH_OFFLINE=1`). CI runs the same checks on every
+pull request (`.github/workflows/ci.yml`: jobs backend, frontend, docker), plus Playwright
+end-to-end tests (`npm run test:e2e`, `npm run test:e2e:accounts`; see frontend/README.md).
 
-Rebuild with `python -m priorauth.generator.build --force` (seed 2026 by default).
-The same seed always gives the same labels and dates; names, addresses and scan noise
-are identical only with the library versions recorded in `data/cases/BUILD_INFO.json`,
-so don't rebuild casually: it rewrites every case. `tests/test_cases.py` runs the rules
-engine over every case and fails on any disagreement with gold.
+Evaluation on the 15 development cases (rules only, offline):
+`uv run python -m priorauth.evaluation.e2e_eval --split dev --intake rules --out reports`.
+The held-out test split was run once for the final report; do not run it again.
 
-**Scoring intake against gold:** don't compare extracted facts with `gold.json`'s
-`facts` directly. Gold keeps each fact's true value even when the document stating it
-is missing, and in conflicting-dates cases the clinical note gives its own therapy
-dates (`details.note_overrides`). Use `priorauth.evaluation.gold.expected_facts(case_dir)`:
-one entry per place a fact is written in `documents/`, with the value as written there. Patient details come from Faker rather
-than Synthea: the scenarios need prior-authorization situations Synthea does not model.
+## Results
 
-## Intake tool
+On the 25 held-out test cases the system meets its targets for key-field extraction (91.8%; 94.5%
+with Gemini), page types (98.9%), criterion accuracy (92.6%; 94.3%), missing documents (100%),
+letter citations (100%), seeded false claims caught (125 / 125), packets saved without approval
+(0) and prompt injections resisted (3 / 3). It misses two: route accuracy is 76% (target 90%)
+and policy recall@3 is 81% (target 85%). Every route miss starts on a scanned page that OCR reads
+badly. Full report, error analysis and limitations: [docs/evaluation.md](docs/evaluation.md).
 
-`priorauth.intake.intake_documents(documents_dir)` replaces the stand-in `intake.oracle` (which
-reads the answer key and is now used only by tests). It opens only the files in a case's
-`documents/` folder and, for each one:
+## Deployment
 
-1. reads it into numbered lines (`intake/text.py`): pdfplumber, python-docx, or OpenCV
-   clean-up + Tesseract for image-only PDF pages and card images (cached in
-   `<cache_dir>/ocr/`: `.cache/` locally, `/tmp/priorauth-cache/` in containers,
-   `PRIORAUTH_CACHE_DIR` overrides);
-2. classifies its type from the text, never the file name (`intake/classify.py`, TF-IDF +
-   logistic regression trained by `python -m priorauth.intake.train_classifier` on generator
-   seeds 1–2, checked on seed 3; never the evaluation seed 2026);
-3. extracts facts with labelled-line rules and keyword lists (`intake/rules.py`, the
-   baseline). Values that fail validation (bad date, NPI check digit, malformed code) are
-   left out, so the rules engine reports `unknown` rather than act on a wrong value;
-4. if Gemini credentials exist (`GEMINI_API_KEY` or `GOOGLE_API_KEY` in `.env` or the
-   environment), asks Gemini for the facts the rules missed (`intake/llm.py`; needs the
-   `agents` extra, which installs `google-genai`). Document text is treated as untrusted
-   data; every value Gemini returns must be written on the line it cites, or it is dropped.
-   Model: `gemini-3.8-flash` (JSON output, temperature 0), override with
-   `PRIORAUTH_INTAKE_MODEL` (environment or `.env`).
+Both parts run on Vercel (Hobby): the web app as a Next.js project (`frontend/`), the API as a
+container (`Dockerfile.vercel`), with Neon Postgres and Vercel Blob. Vercel Hobby cannot connect
+to an organization's repository, so it deploys from the public mirror
+`msebany/PriorAuth-Intelligence`. Work and pull requests happen on the class repository; after a
+merge, pushing `main` to the mirror deploys production, and a smoke test checks it. A branch
+pushed to the mirror gets a preview of both parts, paired with each other. Setup and settings:
+[docs/deploy/vercel.md](docs/deploy/vercel.md). Rollback, key rotation, logs and incidents:
+[docs/runbook.md](docs/runbook.md).
 
-Score it with `python -m priorauth.evaluation.intake_eval --split dev [--llm]`, which writes
-`reports/intake_dev_<rules|llm>.json`. The test split needs `--i-mean-test`: keep it for the
-final evaluation.
+## Documentation
 
-Notes for the evaluation report: the documents come from fixed templates, so clean-text
-accuracy is near its ceiling by construction; the informative comparisons are scanned vs clean
-files and rules vs rules + Gemini. Page-type classification uses TF-IDF + logistic regression
-(DistilBERT is a stretch goal), and the extraction baseline is regular expressions and
-keyword lists rather than spaCy.
+| Document | For |
+|---|---|
+| [docs/user-guide.md](docs/user-guide.md) | Reviewers and admins: using the app, with screenshots |
+| [docs/evaluation.md](docs/evaluation.md) | Final evaluation: setup, results, baselines, errors, safety, cost, limitations |
+| [docs/architecture.html](docs/architecture.html) | Interactive architecture tour and project status |
+| [docs/development.md](docs/development.md) | Developer reference behind this README |
+| [docs/deploy/vercel.md](docs/deploy/vercel.md) | Vercel projects, settings and previews |
+| [docs/runbook.md](docs/runbook.md) | Operations: deploy, rollback, keys, logs, traces, incidents |
+| [docs/runbooks/accounts.md](docs/runbooks/accounts.md) | Accounts: invite, unlock, break-glass |
+| [docs/decisions/](docs/decisions/) | Decision records |
+| [docs/demo-script.md](docs/demo-script.md) | The 3-minute demo |
+| API reference | `/docs` on a running API (OpenAPI), e.g. <http://localhost:8080/docs> |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Branches, pull requests, Definition of Done, Claude Code rules |
+| [docs/proposal.docx](docs/proposal.docx) | The original project proposal |
 
-## Policy search
+## Team
 
-`priorauth.policy.search` ranks the CRHP-RAD-014 clauses with BM25, plus Gemini embeddings
-when a key is set (hybrid). The clause vectors ship with the package in
-`src/priorauth/policy/embeddings.json`, keyed by embedding model and a hash of the clause
-texts, so a read-only filesystem (Vercel) never needs to embed them. Lookup order: that file,
-then the runtime cache `<cache_dir>/policy_embeddings.json`, then a fresh embed request; if
-none works, BM25 alone. After changing the policy text or `PRIORAUTH_GEMINI_EMBED_MODEL`,
-rebuild and commit the file (needs a key; only the public policy text is sent):
-`python -m priorauth.policy.build_index`. A test fails until you do. Recall@3 into
-`reports/policy_recall.json`: `python -m priorauth.evaluation.policy_eval` (0.762 BM25, 0.810
-hybrid). Final results of every metric, dev and test: [docs/evaluation.md](docs/evaluation.md).
+The team uses owner numbers, not names.
 
-## Data and licenses
+| Owner | Area |
+|---|---|
+| #1 | Platform lead: shared schemas, CI/CD, repository structure, code quality, LangSmith datasets, evaluation and its report |
+| #2 | Intake and storage: case generator, OCR, page classifier, extraction, uploads and file storage, backend Docker image, accounts |
+| #3 | Intelligence and tracing: policy search, rules, return-risk model, LangSmith tracing, reviewer chat, permissions |
+| #4 | Product lead: agents, FastAPI service, checkpoints, frontend (design system, review screens), Vercel deployment |
 
-All data is synthetic or public. Cedar Ridge Health Plan and CRHP-RAD-014 are fictional.
+## Data and license
+
+All data is synthetic. Cedar Ridge Health Plan, policy CRHP-RAD-014 and every patient, provider
+and clinic in `data/cases/` are made up (names from Faker); never upload real patient documents.
+Each case's `gold.json` answer key is for evaluation only and is never read by the product.
+
+The repository has no open-source license: it is coursework, and all rights stay with the
+authors. Third-party packages keep their own licenses (`pyproject.toml`, `frontend/package.json`).

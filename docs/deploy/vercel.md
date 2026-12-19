@@ -67,7 +67,7 @@ deployments only: redeploy after editing. Never use a `NEXT_PUBLIC_` name for an
 | `ALLOWED_ORIGINS` | api | Production, Preview | `https://priorauth-web.vercel.app` |
 | `BACKEND_URL` | web | Production, Preview | `https://prior-auth-intelligence.vercel.app` (on a preview only a fallback) |
 | `BACKEND_PROTECTION_BYPASS` | web | Preview | step 1.9 |
-| `AUTH_SECRET` | web | all | `npx auth secret` |
+| `AUTH_SECRET` | web | all | `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
 | `AUTH_SESSION_RECHECK_SECONDS`, `AUTH_MAX_SESSION_HOURS` | web | optional | defaults 300 and 12 (frontend/README.md) |
 | `APP_BASE_URL` | api | Production | `https://priorauth-web.vercel.app` (start of invite and reset links) |
 

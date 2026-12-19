@@ -10,7 +10,7 @@ check → fix**.
   [docs/runbooks/accounts-switch.md](runbooks/accounts-switch.md).
 
 This page names variables, never their values. Secret values go straight from where they are
-made (a password manager, `npx auth secret`, a provider's dashboard) into the Vercel dashboard.
+made (a password manager, `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`, a provider's dashboard) into the Vercel dashboard.
 They never go into a file in the repo, a chat, a ticket or a log.
 
 ## Where things are
@@ -98,7 +98,7 @@ old value.** Rotating in that order keeps the downtime to the redeploy.
 | Secret | Used by | Make a new one | Effect of rotating |
 |---|---|---|---|
 | `BACKEND_API_KEY` | web **and** api (the same value in both, per environment) | `openssl rand -hex 32` or a password manager | Between the two redeploys every API call gets 401 `invalid_api_key` ("Sign-in is not available"). Redeploy both back to back. |
-| `AUTH_SECRET` | web | `npx auth secret` | Everyone is signed out once. |
+| `AUTH_SECRET` | web | `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` | Everyone is signed out once. |
 | `GEMINI_API_KEY` | api | Google AI Studio → API keys → create, then delete the old one | None. Without a key, LLM steps fall back to rules and templates. |
 | `LANGSMITH_API_KEY` | api | LangSmith → Settings → API keys | Traces stop until redeployed; the app itself is unaffected. |
 | `BLOB_READ_WRITE_TOKEN` | web and api | Vercel → Storage → the Blob store → reconnect / new token | Uploads and packet downloads fail until both are redeployed. |

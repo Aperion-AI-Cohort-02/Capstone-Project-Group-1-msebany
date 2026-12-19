@@ -12,12 +12,12 @@ npm run dev   # http://localhost:3000 (sign in with an account from the backend,
 
 Set these in `frontend/.env.local` (git-ignored). All are server-only: never prefix them with
 `NEXT_PUBLIC_`. This is the whole list: `AUTH_SOURCE` and `DEMO_USERS` were removed in ACC-17
-and are ignored if still set. The backend's own variables (accounts, email, lockout) are in the
-root README, "Accounts".
+and are ignored if still set. The backend's own variables (accounts, email, lockout) are in
+[docs/development.md](../docs/development.md), "Accounts".
 
 | Variable                       | Purpose                                                                                                                                                                                                                                                                                                    |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AUTH_SECRET`                  | Auth.js cookie encryption key. Generate with `npx auth secret`.                                                                                                                                                                                                                                            |
+| `AUTH_SECRET`                  | Auth.js cookie encryption key: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.                                                                                                                                                                                           |
 | `BACKEND_URL`                  | FastAPI backend, e.g. `http://localhost:8080` (used by the `/api` proxy).                                                                                                                                                                                                                                  |
 | `BACKEND_API_KEY`              | Sent to the backend as `X-API-Key` by the proxy.                                                                                                                                                                                                                                                           |
 | `BLOB_READ_WRITE_TOKEN`        | Vercel Blob store token; `/api/uploads` uses it to issue short-lived client-upload tokens.                                                                                                                                                                                                                 |

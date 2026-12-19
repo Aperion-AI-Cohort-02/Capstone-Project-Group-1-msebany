@@ -80,7 +80,7 @@ files and private keys, and run gitleaks to stop committed secrets.
 uv sync --extra dev --extra data --extra agents --extra ml
 uv run pytest -q
 uv run ruff check src tests && uv run ruff format --check src tests
-cd frontend && npm run lint && npm run typecheck && npm test   # once the frontend exists
+cd frontend && npm run lint && npm run typecheck && npm test
 ```
 
 Tests stay offline (`PRIORAUTH_OFFLINE=1`, `LANGSMITH_TRACING=false`). Never run evaluation on the test split
